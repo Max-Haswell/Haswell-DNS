@@ -52,6 +52,7 @@ async function main() {
   });
 
   let output = '';
+  let lastFailure = 'HTTP server has not responded yet';
   let spawnError = null;
   child.stdout.on('data', (chunk) => { output += chunk.toString(); });
   child.stderr.on('data', (chunk) => { output += chunk.toString(); });
@@ -64,26 +65,28 @@ async function main() {
       if (child.exitCode !== null) throw new Error(`DNS-Pulse.exe exited with code ${child.exitCode}. ${output}`);
 
       try {
+        const info = await get(port, '/api/info');
         const page = await get(port, '/');
         const styles = await get(port, '/styles.css');
-        const info = await get(port, '/api/info');
+        const infoData = info.statusCode === 200 ? JSON.parse(info.body) : null;
         if (
+          infoData?.hostname &&
           page.statusCode === 200 &&
           page.body.includes('DNS Pulse') &&
           styles.statusCode === 200 &&
-          styles.body.includes('.page-shell') &&
-          info.statusCode === 200 &&
-          JSON.parse(info.body).hostname
+          styles.body.includes('.page-shell')
         ) {
           console.log('Portable Windows executable served the UI, stylesheet, and IP-detection API successfully.');
           return;
         }
+        lastFailure = `HTTP responses: API ${info.statusCode}, page ${page.statusCode}, stylesheet ${styles.statusCode}`;
       } catch (error) {
-        if (Date.now() >= deadline) throw new Error(`${error.message}\n${output}`);
+        lastFailure = error.message;
+        if (Date.now() >= deadline) throw new Error(`${lastFailure}\nProcess output: ${output || '(empty)'}`);
       }
       await delay(300);
     }
-    throw new Error(`DNS-Pulse.exe did not become ready within ${STARTUP_TIMEOUT_MS} ms.\n${output}`);
+    throw new Error(`DNS-Pulse.exe did not become ready within ${STARTUP_TIMEOUT_MS} ms. Last check: ${lastFailure}. Process output: ${output || '(empty)'}`);
   } finally {
     if (child.exitCode === null) {
       child.kill();
@@ -96,6 +99,6 @@ async function main() {
 main().catch((error) => {
   const message = error.stack || error.message || String(error);
   console.error(message);
-  console.error(`::error title=Windows portable smoke test::${message.replace(/[\\r\\n]/g, ' ')}`);
+  console.error(`::error title=Windows portable smoke test::${message.replace(/[\r\n]/g, ' ')}`);
   process.exitCode = 1;
 });
