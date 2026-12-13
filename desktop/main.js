@@ -83,13 +83,20 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow.webContents.on('did-finish-load', async () => {
       if (isSmokeTest) {
         try {
-          const smokeChecks = await mainWindow.webContents.executeJavaScript(`(() => {
+          const smokeChecks = await mainWindow.webContents.executeJavaScript(`(async () => {
             const english = document.getElementById('languageEnButton');
             const russian = document.getElementById('languageRuButton');
             const concurrency = document.getElementById('concurrency');
             const appVersion = document.getElementById('appVersion');
             const externalIp = document.getElementById('externalIpValue');
             if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false };
+            const infoResponse = await fetch('/api/info');
+            const info = infoResponse.ok ? await infoResponse.json() : null;
+            const expectedVersion = typeof info?.version === 'string' ? 'v' + info.version : '';
+            const versionDeadline = Date.now() + 5000;
+            while (expectedVersion && appVersion.textContent !== expectedVersion && Date.now() < versionDeadline) {
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            }
             const groups = typeof groupResultsByProvider === 'function'
               ? groupResultsByProvider([
                 { name: 'Cloudflare', address: '1.1.1.1' },
@@ -104,7 +111,7 @@ if (!app.requestSingleInstanceLock()) {
             return {
               languageSwitchWorks: switchedToEnglish && document.documentElement.lang === 'ru',
               defaultConcurrencyWorks: concurrency.value === '16',
-              versionVisible: appVersion.textContent.startsWith('v'),
+              versionVisible: Boolean(expectedVersion) && appVersion.textContent === expectedVersion,
               externalIpVisible: externalIp.textContent.length > 0,
               providerGroupingWorks: groups.length === 2 && cloudflareGroup?.results.length === 2,
             };
@@ -114,6 +121,9 @@ if (!app.requestSingleInstanceLock()) {
             loaded: true,
             languageSwitchWorks: smokeChecks.languageSwitchWorks === true,
             defaultConcurrencyWorks: smokeChecks.defaultConcurrencyWorks === true,
+            versionVisible: smokeChecks.versionVisible === true,
+            externalIpVisible: smokeChecks.externalIpVisible === true,
+            providerGroupingWorks: smokeChecks.providerGroupingWorks === true,
             url: origin,
             title: mainWindow.getTitle(),
           }), 'utf8');
