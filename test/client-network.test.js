@@ -68,6 +68,16 @@ test('JSON requests settle at their deadline even when fetch ignores abort', asy
   assert.ok(Date.now() - startedAt < 1000, 'a stalled request should not keep the UI waiting');
 });
 
+test('ISP labels are normalized across common public IP lookup response shapes', () => {
+  const getInternetProviderLabel = loadClientFunction('getInternetProviderLabel', 'loadExternalNetworkInfo');
+
+  assert.equal(getInternetProviderLabel({ connection: { isp: 'Example ISP' } }), 'Example ISP');
+  assert.equal(getInternetProviderLabel({ org: 'AS64500 Example Network' }), 'Example Network');
+  assert.equal(getInternetProviderLabel({ company: { name: 'Example Company' } }), 'Example Company');
+  assert.equal(getInternetProviderLabel({ connection: { isp: 'unknown', org: 'AS64501 Fallback Carrier' } }), 'Fallback Carrier');
+  assert.equal(getInternetProviderLabel({ org: 'unknown' }), null);
+});
+
 test('profile watchdog changes unresolved fields to unavailable instead of leaving spinners', async () => {
   const profileState = {
     profileDeadlineTimer: null,

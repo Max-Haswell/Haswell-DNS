@@ -10,7 +10,7 @@ const dns = dnsModule.promises;
 const dgram = require('node:dgram');
 const tls = require('node:tls');
 const { execFile } = require('node:child_process');
-const { randomBytes } = require('node:crypto');
+const { runInternetSpeedTest } = require('./lib/speed-test');
 const { domainToASCII } = require('node:url');
 const { createPingResult } = require('./lib/ping-output');
 const { median } = require('./lib/statistics');
@@ -24,7 +24,8 @@ const HAS_EXPLICIT_PORT = Boolean(process.env.PORT);
 const HOST = process.env.HOST || '0.0.0.0';
 const IS_DESKTOP = process.env.DNS_PULSE_DESKTOP === '1';
 const MAX_BODY_BYTES = 24 * 1024;
-const MAX_SERVERS = 32;
+const MAX_SERVERS = 96;
+const MAX_FAMILY_TEST_SERVERS = 128;
 const RESOLVE_TIMEOUT_MS = 3000;
 const DEFAULT_TIMEOUT_MS = 2000;
 const ALLOWED_ATTEMPTS = [1, 3, 5];
@@ -33,13 +34,30 @@ const ALLOWED_CONCURRENCY = [1, 4, 8, 16];
 const ALLOWED_MODES = ['both', 'dns', 'ping'];
 const SECURE_DNS_PROVIDERS = Object.freeze({
   cloudflare: { name: 'Cloudflare', dohUrl: 'https://cloudflare-dns.com/dns-query', dotHostname: 'one.one.one.one' },
+  'cloudflare-threat': { name: 'Cloudflare · malware protection', dohUrl: 'https://security.cloudflare-dns.com/dns-query', dotHostname: 'security.cloudflare-dns.com' },
+  'cloudflare-family': { name: 'Cloudflare · family filter', dohUrl: 'https://family.cloudflare-dns.com/dns-query', dotHostname: 'family.cloudflare-dns.com' },
   google: { name: 'Google', dohUrl: 'https://dns.google/dns-query', dotHostname: 'dns.google' },
   quad9: { name: 'Quad9', dohUrl: 'https://dns.quad9.net/dns-query', dotHostname: 'dns.quad9.net' },
-  opendns: { name: 'OpenDNS', dohUrl: 'https://doh.opendns.com/dns-query', dotHostname: null },
+  opendns: { name: 'OpenDNS', dohUrl: 'https://dns.opendns.com/dns-query', dotHostname: 'dns.opendns.com' },
+  'opendns-family': { name: 'OpenDNS · FamilyShield', dohUrl: 'https://familyshield.opendns.com/dns-query', dotHostname: 'familyshield.opendns.com' },
   adguard: { name: 'AdGuard', dohUrl: 'https://dns.adguard-dns.com/dns-query', dotHostname: 'dns.adguard-dns.com' },
-  yandex: { name: 'Яндекс DNS', dohUrl: 'https://common.dns.yandex.net/dns-query', dotHostname: 'common.dot.dns.yandex.net' },
+  'adguard-unfiltered': { name: 'AdGuard · unfiltered', dohUrl: 'https://unfiltered.adguard-dns.com/dns-query', dotHostname: 'unfiltered.adguard-dns.com' },
+  'adguard-family': { name: 'AdGuard · family protection', dohUrl: 'https://family.adguard-dns.com/dns-query', dotHostname: 'family.adguard-dns.com' },
+  yandex: { name: 'Яндекс DNS', dohUrl: 'https://common.dot.dns.yandex.net/dns-query', dotHostname: 'common.dot.dns.yandex.net' },
+  'yandex-safe': { name: 'Яндекс DNS · safe mode', dohUrl: 'https://safe.dot.dns.yandex.net/dns-query', dotHostname: 'safe.dot.dns.yandex.net' },
+  'yandex-family': { name: 'Яндекс DNS · family mode', dohUrl: 'https://family.dot.dns.yandex.net/dns-query', dotHostname: 'family.dot.dns.yandex.net' },
   cleanbrowsing: { name: 'CleanBrowsing', dohUrl: 'https://doh.cleanbrowsing.org/doh/security-filter/', dotHostname: 'security-filter-dns.cleanbrowsing.org' },
+  'cleanbrowsing-family': { name: 'CleanBrowsing · family filter', dohUrl: 'https://doh.cleanbrowsing.org/doh/family-filter/', dotHostname: 'family-filter-dns.cleanbrowsing.org' },
+  'cleanbrowsing-adult': { name: 'CleanBrowsing · adult filter', dohUrl: 'https://doh.cleanbrowsing.org/doh/adult-filter/', dotHostname: 'adult-filter-dns.cleanbrowsing.org' },
   comodo: { name: 'Comodo', dohUrl: null, dotHostname: null },
+  'comss-one': { name: 'Comss.one DNS', dohUrl: 'https://dns.comss.one/dns-query', dotHostname: 'dns.comss.one' },
+  controld: { name: 'Control D · unfiltered', dohUrl: 'https://freedns.controld.com/p0', dotHostname: 'p0.freedns.controld.com' },
+  'controld-malware': { name: 'Control D · malware blocking', dohUrl: 'https://freedns.controld.com/p1', dotHostname: 'p1.freedns.controld.com' },
+  'controld-ads': { name: 'Control D · malware + ads', dohUrl: 'https://freedns.controld.com/p2', dotHostname: 'p2.freedns.controld.com' },
+  'controld-social': { name: 'Control D · social filter', dohUrl: 'https://freedns.controld.com/p3', dotHostname: 'p3.freedns.controld.com' },
+  'controld-family': { name: 'Control D · family filter', dohUrl: 'https://freedns.controld.com/family', dotHostname: 'family.freedns.controld.com' },
+  'controld-uncensored': { name: 'Control D · uncensored', dohUrl: 'https://freedns.controld.com/uncensored', dotHostname: 'uncensored.freedns.controld.com' },
+  dnswatch: { name: 'DNS.WATCH', dohUrl: 'https://resolver2.dns.watch/dns-query', dotHostname: null },
 });
 
 const MIME_TYPES = {
@@ -53,7 +71,7 @@ const MIME_TYPES = {
 
 // Read the known UI assets once. This also keeps them accessible from the
 // read-only snapshot filesystem inside the packaged Windows executable.
-const PROVIDER_ICON_NAMES = ['cloudflare', 'google', 'quad9', 'opendns', 'adguard', 'yandex', 'cleanbrowsing', 'comodo'];
+const PROVIDER_ICON_NAMES = ['cloudflare', 'google', 'quad9', 'opendns', 'adguard', 'yandex', 'cleanbrowsing', 'comodo', 'dns'];
 const STATIC_FILES = [
   ['/', 'index.html'],
   ['/index.html', 'index.html'],
@@ -654,77 +672,6 @@ async function probeResolverFamily(entry, settings) {
   }
 }
 
-async function measureHttpTransfer(url, init, timeoutMs) {
-  const controller = new AbortController();
-  const startedAt = process.hrtime.bigint();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  timer.unref?.();
-  try {
-    const response = await fetch(url, { ...init, cache: 'no-store', signal: controller.signal });
-    if (!response.ok) {
-      return { ok: false, ms: null, bytes: 0, mbps: null, error: `HTTP_${response.status}` };
-    }
-    const responseBody = await response.arrayBuffer();
-    const responseBytes = responseBody.byteLength;
-    const isUpload = String(init.method || 'GET').toUpperCase() === 'POST';
-    const bytes = isUpload && Buffer.isBuffer(init.body) ? init.body.length : responseBytes;
-    const ms = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
-    const ok = isUpload || responseBytes > 0;
-    return {
-      ok,
-      ms,
-      bytes,
-      responseBytes,
-      mbps: ok && bytes > 0 && ms > 0 ? (bytes * 8) / ms / 1000 : null,
-      error: ok ? null : 'EMPTY_RESPONSE',
-    };
-  } catch (error) {
-    return {
-      ok: false,
-      ms: null,
-      bytes: 0,
-      mbps: null,
-      error: error.name === 'AbortError' ? 'TIMEOUT' : (error.cause?.code || error.code || 'NETWORK_ERROR'),
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function runInternetSpeedTest() {
-  const host = 'https://speed.cloudflare.com';
-  const timeoutMs = 25_000;
-  const downloadBytes = 5_000_000;
-  const uploadBytes = 1_000_000;
-  const cacheBust = `t=${Date.now()}`;
-  const latency = await measureHttpTransfer(`${host}/__down?bytes=1&${cacheBust}`, {
-    method: 'GET',
-    headers: { 'Cache-Control': 'no-cache', 'Accept-Encoding': 'identity' },
-  }, 8000);
-  const download = await measureHttpTransfer(`${host}/__down?bytes=${downloadBytes}&${cacheBust}`, {
-    method: 'GET',
-    headers: { 'Cache-Control': 'no-cache', 'Accept-Encoding': 'identity' },
-  }, timeoutMs);
-  const upload = await measureHttpTransfer(`${host}/__up?${cacheBust}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-cache' },
-    body: randomBytes(uploadBytes),
-  }, timeoutMs);
-  return {
-    checkedAt: new Date().toISOString(),
-    provider: 'Cloudflare speed test',
-    latencyMs: latency.ok ? latency.ms : null,
-    downloadMbps: download.ok ? download.mbps : null,
-    uploadMbps: upload.ok ? upload.mbps : null,
-    downloadBytes: download.bytes,
-    uploadBytes: upload.bytes,
-    latency,
-    download,
-    upload,
-    note: 'Скорость измеряется от компьютера, на котором запущен DNS Pulse, до ближайшего узла Cloudflare. Результат зависит от маршрута и нагрузки.',
-  };
-}
-
 function makeEntry(value, index) {
   const address = typeof value?.address === 'string' ? value.address.trim() : '';
   const name = typeof value?.name === 'string' && value.name.trim()
@@ -1075,8 +1022,8 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === '/api/address-family-test' && req.method === 'POST') {
     const body = await readJson(req);
-    if (!Array.isArray(body.servers) || body.servers.length === 0 || body.servers.length > 64) {
-      throw badRequest('Передайте от 1 до 64 DNS-адресов для IPv4/IPv6-проверки.');
+    if (!Array.isArray(body.servers) || body.servers.length === 0 || body.servers.length > MAX_FAMILY_TEST_SERVERS) {
+      throw badRequest(`Передайте от 1 до ${MAX_FAMILY_TEST_SERVERS} DNS-адресов для IPv4/IPv6-проверки.`);
     }
     const inputSettings = body.settings && typeof body.settings === 'object' ? body.settings : body;
     const settings = normalizeTestSettings({ ...inputSettings, recordType: 'A', attempts: 1, mode: 'dns' });

@@ -68,6 +68,20 @@ test('serves the advanced tools and validates the new API request shapes', async
   const secureDns = await postJson(baseUrl, '/api/secure-dns-test', { providerIds: [] });
   assert.equal(secureDns.status, 400);
 
+  const resolverIcon = await fetch(`${baseUrl}/icons/dns.svg`);
+  assert.equal(resolverIcon.status, 200);
+  assert.match(await resolverIcon.text(), /<svg/);
+
+  const oversizedTest = await postJson(baseUrl, '/api/test', {
+    servers: Array.from({ length: 97 }, (_, index) => ({ name: `DNS ${index}`, address: `192.0.2.${(index % 250) + 1}` })),
+  });
+  assert.equal(oversizedTest.status, 400);
+
+  const oversizedFamilyTest = await postJson(baseUrl, '/api/address-family-test', {
+    servers: Array.from({ length: 129 }, (_, index) => ({ name: `DNS ${index}`, address: '192.0.2.1', family: 4 })),
+  });
+  assert.equal(oversizedFamilyTest.status, 400);
+
   const trace = await postJson(baseUrl, '/api/route-trace', { address: '-n; harmless-looking-invalid-input' });
   assert.equal(trace.status, 400);
 });

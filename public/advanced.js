@@ -12,6 +12,8 @@
   const HISTORY_LIMIT = 60;
   const SPEED_HISTORY_LIMIT = 30;
   const PROFILE_LIMIT = 20;
+  const PROFILE_SERVER_LIMIT = 96;
+  const FAMILY_TEST_SERVER_LIMIT = 128;
   const PROFILE_FORMAT = 'dns-pulse-server-profiles';
   const IPV4_PATTERN = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
   const TAB_KEYS = ['history', 'secure', 'families', 'trace', 'speed', 'profiles', 'monitor', 'report'];
@@ -34,7 +36,7 @@
       dnssecTitle: 'Проверка DNSSEC домена', dnssecDescription: 'Проверяем домен через Cloudflare DoH с флагом DNSSEC и сверяем результат на подписанном и заведомо ошибочном контрольных доменах. Это проверяет валидацию резолвера, а не заменяет аудит DNS-зоны.', dnssecRun: 'Проверить DNSSEC', dnssecLoading: 'Проверяем домен и контрольные записи…', dnssecInitial: 'DNSSEC пока не проверялся.', dnssecResolverValidates: 'Контрольные проверки показывают, что резолвер валидирует DNSSEC.', dnssecResolverNotValidated: 'Контрольные проверки не подтвердили валидацию DNSSEC.', dnssecSelectedDomain: 'Выбранный домен', dnssecSignedControl: 'Подписанный контроль', dnssecBogusControl: 'Ошибочный контроль', dnssecAdFlag: 'Флаг AD', dnssecRejected: 'Отклонён резолвером', dnssecNotRejected: 'Не отклонён или нет ответа', dnssecRcode: 'Ответ: {rcode}', yes: 'да', no: 'нет',
       familyTitle: 'Отдельные тесты IPv4 и IPv6', familyDescription: 'Проверяем доступность DNS-резолвера отдельно через IPv4 и IPv6. По каждому пути отправляются запросы A и AAAA: тип ответа не зависит от семейства IP, по которому доступен резолвер.', familyRun: 'Сравнить IPv4 / IPv6 и A / AAAA', familyLoading: 'Проверяем адреса резолверов и записи…', familyInitial: 'Запустите сравнение, чтобы увидеть A- и AAAA-ответы по каждому IP-пути.', familyV4Title: 'Путь к DNS-резолверам по IPv4', familyV6Title: 'Путь к DNS-резолверам по IPv6', resolverColumn: 'DNS-резолвер', aRecordsColumn: 'A · IPv4-записи', aaaaRecordsColumn: 'AAAA · IPv6-записи', noFamilyServers: 'Нет выбранных адресов для этого семейства IP.', noRecords: 'NOERROR · записей нет', noDnsReply: 'DNS-ответ не получен',
       traceTitle: 'Трассировка маршрута', traceDescription: 'Показывает сетевые узлы по пути до выбранного DNS-резолвера. Звёздочки означают, что узел не ответил на трассировочный запрос; они не доказывают потерю обычного DNS-трафика.', traceTarget: 'DNS-резолвер', traceRun: 'Построить маршрут', traceLoading: 'Трассируем маршрут…', traceInitial: 'Выберите адрес и запустите трассировку.', traceUnavailable: 'Утилита трассировки недоступна.', traceResolveFailed: 'Не удалось разрешить имя цели в IP-адрес.', traceResolved: 'Целевой IP: {address}',
-      speedTitle: 'Тест скорости интернета', speedDescription: 'Измерение выполняется до ближайшего узла Cloudflare с компьютера, где запущен DNS Pulse. Используется ограниченный объём трафика; результат зависит от маршрута и нагрузки.', speedRun: 'Запустить тест скорости', speedLoading: 'Измеряем задержку, загрузку и отдачу. Это может занять до минуты…', speedInitial: 'Тест не запускался.', speedLatency: 'HTTP-задержка', speedDownload: 'Скорость загрузки', speedUpload: 'Скорость отдачи', speedMbit: 'Мбит/с', speedFailure: 'Ошибка измерения: {error}', speedTestComplete: 'Измерение завершено · {time}', speedTestNote: 'Тест передал около 5 МБ на загрузку и 1 МБ на отдачу. Не запускайте его автоматически, если расход трафика нежелателен.',
+      speedTitle: 'Тест скорости интернета', speedDescription: 'Тест идёт с компьютера, где запущен DNS Pulse, до узла Cloudflare: HTTP-задержка после прогрева соединения, затем отдельные этапы загрузки и отдачи, каждый — несколькими параллельными потоками. Это не ICMP ping; результаты Cloudflare и Яндекс Интернетометра не строго сопоставимы из-за разных узлов, маршрутов и методик.', speedRun: 'Запустить тест скорости', speedLoading: 'Измеряем HTTP-задержку и скорость несколькими потоками. Обычно это занимает меньше минуты; при медленном соединении — до 90 секунд…', speedInitial: 'Тест не запускался.', speedLatency: 'HTTP-задержка', speedDownload: 'Скорость загрузки', speedUpload: 'Скорость отдачи', speedMbit: 'Мбит/с', speedFailure: 'Ошибка измерения: {error}', speedTestComplete: 'Измерение завершено · {time}', speedTestNote: 'Один запуск передаёт до 40 МБ при загрузке и 12 МБ при отдаче (до 52 МБ суммарно).',
       profilesTitle: 'Сохранённые профили DNS', profilesDescription: 'Сохраняются выбранные DNS-адреса и параметры теста. Экспортируйте JSON для переноса на другое устройство.', profileName: 'Название профиля', profileNamePlaceholder: 'Например: Домашняя сеть', saveProfile: 'Сохранить профиль', exportProfiles: 'Экспорт JSON', importProfiles: 'Импорт JSON', noProfiles: 'Профилей пока нет.', loadProfile: 'Применить', deleteProfile: 'Удалить', profileSaved: 'Профиль сохранён.', profileLoaded: 'Профиль применён.', profileDeleted: 'Профиль удалён.', profileImportSuccess: 'Импортировано профилей: {count}.', profileExportEmpty: 'Нет профилей для экспорта.', profileInvalid: 'Файл не похож на профиль DNS Pulse или содержит некорректные данные.', profileTooLarge: 'Размер JSON-файла превышает 200 КБ.', profileStorageError: 'Не удалось сохранить данные в локальном хранилище.', profileServersRequired: 'Выберите хотя бы один DNS-сервер перед сохранением профиля.',
       monitorTitle: 'Фоновый мониторинг и уведомления', monitorDescription: 'Пока DNS Pulse открыт, приложение повторяет проверки по расписанию и уведомляет при переходе через порог задержки или доступности.', monitorEnabled: 'Включить мониторинг', monitorInterval: 'Интервал проверок', monitorLatencyLimit: 'Порог DNS RTT p50, мс', monitorAvailabilityLimit: 'Минимум ответивших DNS-серверов, %', monitorNotifyPermission: 'Разрешить уведомления', monitorStatusOff: 'Мониторинг выключен.', monitorStatusOn: 'Мониторинг активен · {interval}.', monitorPermissionGranted: 'Уведомления разрешены.', monitorPermissionDenied: 'Уведомления запрещены браузером; измените разрешение в настройках.', monitorPermissionDefault: 'Разрешение запрашивается только после нажатия кнопки.', monitorUnsupported: 'Этот браузер не поддерживает системные уведомления.', monitorAlertTitle: 'DNS Pulse: проблема DNS', monitorAlertAvailability: 'Успешный DNS-ответ получили от {responded} из {total} серверов ({percent}%).', monitorAlertLatency: 'DNS RTT p50 выше порога: {latency} мс.', monitorRecovered: 'Показатели DNS вернулись в заданные пределы.',
       reportTitle: 'Предпросмотр отчёта поддержки', reportDescription: 'Сначала запустите диагностику. В окне предпросмотра можно включить публичный IP, DNS-адреса и домен по отдельности; по умолчанию чувствительные поля скрыты.', openReport: 'Запустить диагностику и открыть предпросмотр', reportPrivacy: 'Отчёт не отправляется автоматически. Проверьте его и удалите нежелательные сведения перед передачей.',
@@ -58,7 +60,7 @@
       dnssecTitle: 'DNSSEC check for a domain', dnssecDescription: 'Queries the domain through Cloudflare DoH with DNSSEC enabled and compares signed and known-bogus control names. This checks resolver validation; it is not a full DNS-zone audit.', dnssecRun: 'Check DNSSEC', dnssecLoading: 'Checking the domain and control records…', dnssecInitial: 'DNSSEC has not been checked yet.', dnssecResolverValidates: 'Control checks indicate that the resolver validates DNSSEC.', dnssecResolverNotValidated: 'Control checks did not confirm DNSSEC validation.', dnssecSelectedDomain: 'Selected domain', dnssecSignedControl: 'Signed control', dnssecBogusControl: 'Bogus control', dnssecAdFlag: 'AD flag', dnssecRejected: 'Rejected by resolver', dnssecNotRejected: 'Not rejected or no reply', dnssecRcode: 'Response: {rcode}', yes: 'yes', no: 'no',
       familyTitle: 'Separate IPv4 and IPv6 tests', familyDescription: 'Checks access to DNS resolvers separately over IPv4 and IPv6. Each path sends A and AAAA queries: the answer type is independent of the IP family used to reach the resolver.', familyRun: 'Compare IPv4 / IPv6 and A / AAAA', familyLoading: 'Checking resolver addresses and records…', familyInitial: 'Run the comparison to see A and AAAA answers for each IP path.', familyV4Title: 'DNS resolver path over IPv4', familyV6Title: 'DNS resolver path over IPv6', resolverColumn: 'DNS resolver', aRecordsColumn: 'A · IPv4 records', aaaaRecordsColumn: 'AAAA · IPv6 records', noFamilyServers: 'No selected addresses for this IP family.', noRecords: 'NOERROR · no records', noDnsReply: 'No DNS reply',
       traceTitle: 'Route trace to a resolver', traceDescription: 'Shows network hops on the path to the selected DNS resolver. Asterisks mean a hop did not answer a trace probe; they do not prove DNS traffic is lost.', traceTarget: 'DNS resolver', traceRun: 'Trace route', traceLoading: 'Tracing route…', traceInitial: 'Choose an address and start the trace.', traceUnavailable: 'Traceroute utility is unavailable.', traceResolveFailed: 'Could not resolve the target hostname to an IP address.', traceResolved: 'Resolved target IP: {address}',
-      speedTitle: 'Internet speed test', speedDescription: 'Measures the connection from the computer running DNS Pulse to a nearby Cloudflare endpoint. It transfers a limited amount of data; results depend on routing and load.', speedRun: 'Run speed test', speedLoading: 'Measuring latency, download, and upload. This may take up to a minute…', speedInitial: 'No speed test has run yet.', speedLatency: 'HTTP latency', speedDownload: 'Download speed', speedUpload: 'Upload speed', speedMbit: 'Mbps', speedFailure: 'Measurement failed: {error}', speedTestComplete: 'Measurement complete · {time}', speedTestNote: 'The test transfers about 5 MB down and 1 MB up. Do not run it automatically if data usage matters.',
+      speedTitle: 'Internet speed test', speedDescription: 'The test runs from the computer hosting DNS Pulse to a Cloudflare endpoint: HTTP response time after connection warm-up, followed by separate download and upload stages, each using parallel streams. This is not ICMP ping; Cloudflare and Yandex Internetometer results are not strictly comparable because their endpoints, routes, and methods differ.', speedRun: 'Run speed test', speedLoading: 'Measuring HTTP response time and multi-stream throughput. Usually under a minute; slow connections may take up to 90 seconds…', speedInitial: 'No speed test has run yet.', speedLatency: 'HTTP response time', speedDownload: 'Download speed', speedUpload: 'Upload speed', speedMbit: 'Mbps', speedFailure: 'Measurement failed: {error}', speedTestComplete: 'Measurement complete · {time}', speedTestNote: 'One run transfers up to 40 MB down and 12 MB up (up to 52 MB total).',
       profilesTitle: 'Saved DNS profiles', profilesDescription: 'Saves selected DNS addresses and test settings. Export JSON to move a profile to another device.', profileName: 'Profile name', profileNamePlaceholder: 'For example: Home network', saveProfile: 'Save profile', exportProfiles: 'Export JSON', importProfiles: 'Import JSON', noProfiles: 'No saved profiles yet.', loadProfile: 'Apply', deleteProfile: 'Delete', profileSaved: 'Profile saved.', profileLoaded: 'Profile applied.', profileDeleted: 'Profile deleted.', profileImportSuccess: 'Imported profiles: {count}.', profileExportEmpty: 'There are no profiles to export.', profileInvalid: 'This file is not a DNS Pulse profile or contains invalid data.', profileTooLarge: 'The JSON file exceeds 200 KB.', profileStorageError: 'Could not save data to local storage.', profileServersRequired: 'Select at least one DNS server before saving a profile.',
       monitorTitle: 'Background monitoring and alerts', monitorDescription: 'While DNS Pulse is open, scheduled checks continue and notify you when latency or availability crosses a threshold.', monitorEnabled: 'Enable monitoring', monitorInterval: 'Check interval', monitorLatencyLimit: 'DNS RTT p50 threshold, ms', monitorAvailabilityLimit: 'Minimum responding DNS servers, %', monitorNotifyPermission: 'Allow notifications', monitorStatusOff: 'Monitoring is off.', monitorStatusOn: 'Monitoring is active · {interval}.', monitorPermissionGranted: 'Notifications are allowed.', monitorPermissionDenied: 'Notifications are blocked by the browser; change permission in settings.', monitorPermissionDefault: 'Permission is requested only after clicking the button.', monitorUnsupported: 'This browser does not support system notifications.', monitorAlertTitle: 'DNS Pulse: DNS issue', monitorAlertAvailability: '{responded} of {total} DNS servers returned a valid response ({percent}%).', monitorAlertLatency: 'DNS RTT p50 is above the threshold: {latency} ms.', monitorRecovered: 'DNS metrics returned within the configured thresholds.',
       reportTitle: 'Support report preview', reportDescription: 'Run diagnostics first. In the preview you can include the public IP, DNS addresses, and queried domain separately; sensitive fields are off by default.', openReport: 'Run diagnostics and open preview', reportPrivacy: 'The report is not sent automatically. Review it and remove anything you do not want to share.',
@@ -223,19 +225,24 @@
       cloudflare: 'providerCloudflare', google: 'providerGoogle', quad9: 'providerQuad9', opendns: 'providerOpenDns',
       adguard: 'providerAdGuard', yandex: 'providerYandex', cleanbrowsing: 'providerCleanBrowsing', comodo: 'providerComodo',
     };
-    return app.t(keys[provider.id]) || provider.name;
+    const key = keys[provider.id];
+    return key ? (app.t(key) || provider.name) : provider.name;
   }
 
   function renderSecureProviderOptions() {
     const container = $('#secureProviderOptions');
     if (!container) return;
     const providers = app.getProviders();
-    container.innerHTML = providers.map((provider) => `
-      <label class="advanced-provider-option">
-        <input type="checkbox" data-secure-provider="${h(provider.id)}" ${state.secureProviderIds.has(provider.id) ? 'checked' : ''}>
-        <span>${h(nameForProvider(provider))}</span>
-        <small>${provider.dohUrl ? 'DoH' : '—'}${provider.dotHostname ? ' · DoT' : ''}</small>
-      </label>`).join('');
+    container.innerHTML = providers.map((provider) => {
+      const supported = Boolean(provider.dohUrl || provider.dotHostname);
+      const endpoints = [provider.dohUrl ? 'DoH' : '', provider.dotHostname ? 'DoT' : ''].filter(Boolean).join(' · ');
+      return `
+        <label class="advanced-provider-option${supported ? '' : ' is-disabled'}">
+          <input type="checkbox" data-secure-provider="${h(provider.id)}" ${supported ? '' : 'disabled'} ${state.secureProviderIds.has(provider.id) ? 'checked' : ''}>
+          <span>${h(nameForProvider(provider))}</span>
+          <small>${h(endpoints || tr('notSupported'))}</small>
+        </label>`;
+    }).join('');
   }
 
   function renderTraceTargets() {
@@ -524,7 +531,7 @@
     if (!profile || typeof profile !== 'object' || typeof profile.name !== 'string' || !Array.isArray(profile.servers)) return null;
     const name = profile.name.trim().slice(0, 80);
     const servers = profile.servers.filter((server) => server && typeof server.address === 'string' && server.address.trim().length <= 253)
-      .slice(0, 32).map((server) => ({
+      .slice(0, PROFILE_SERVER_LIMIT).map((server) => ({
         name: typeof server.name === 'string' ? server.name.slice(0, 80) : '',
         address: server.address.trim(),
       })).filter((server) => server.address);
@@ -703,13 +710,14 @@
       container.innerHTML = '';
       return;
     }
+    const providerNames = new Map(app.getProviders().map((provider) => [provider.id, nameForProvider(provider)]));
     const rows = (state.secureResult.providers || []).map((provider) => {
       const doh = secureEndpointStatus(provider.doh);
       const dot = secureEndpointStatus(provider.dot);
       const dohCertificate = provider.doh?.certificate;
       const dotCertificate = provider.dot?.certificate;
       return `<tr>
-        <td>${h(provider.name)}</td>
+        <td>${h(providerNames.get(provider.providerId) || provider.name)}</td>
         <td><span class="advanced-badge ${doh.className}">${h(doh.text)}</span></td>
         <td><span class="advanced-certificate ${dohCertificate?.valid ? 'is-good' : (dohCertificate ? 'is-warn' : '')}">${h(certificateStatus(dohCertificate))}</span></td>
         <td><span class="advanced-badge ${dot.className}">${h(dot.text)}</span></td>
@@ -790,7 +798,7 @@
     const seen = new Set();
     const add = (name, address, family) => {
       const key = `${family}|${String(address).toLowerCase()}`;
-      if (!address || seen.has(key) || targets.length >= 64) return;
+      if (!address || seen.has(key) || targets.length >= FAMILY_TEST_SERVER_LIMIT) return;
       seen.add(key);
       targets.push({ name, address, family });
     };

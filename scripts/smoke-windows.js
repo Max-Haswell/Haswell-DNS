@@ -127,9 +127,10 @@ async function main() {
     if (!marker.providerGroupingWorks) throw new Error('DNS addresses from one provider are not grouped together.');
     if (!marker.brandIconLoaded) throw new Error('The DNS Pulse app icon did not load in the desktop UI.');
     if (!marker.providerIconsLoaded) throw new Error('One or more DNS provider logos did not load in the desktop UI.');
+    if (!marker.internetProviderParsingWorks) throw new Error('ISP provider names from the supported lookup response formats were not recognized.');
     if (!marker.networkLookupsFinished) throw new Error(`Network-profile fields remained pending after their deadline: ${JSON.stringify({ values: marker.networkProfileValues || [], diagnostics: marker.networkProfileDiagnostics || null })}.`);
     if (!marker.initialTestFinished) throw new Error('The first automatic DNS test did not finish within its deadline.');
-    if (marker.initialTestResultGroups !== 8) throw new Error(`The first automatic DNS test rendered ${marker.initialTestResultGroups} provider groups instead of 8.`);
+    if (marker.initialTestResultGroups !== marker.expectedProviderGroups) throw new Error(`The first automatic DNS test rendered ${marker.initialTestResultGroups} provider groups instead of ${marker.expectedProviderGroups}.`);
 
     const origin = new URL(marker.url);
     if (origin.hostname !== '127.0.0.1' || !origin.port) throw new Error(`Unexpected desktop UI address: ${marker.url}`);
@@ -141,6 +142,7 @@ async function main() {
     const advancedScript = await get(port, '/advanced.js');
     const appIcon = await get(port, '/app-icon.svg');
     const providerIcon = await get(port, '/icons/cloudflare.svg');
+    const genericProviderIcon = await get(port, '/icons/dns.svg');
     const networkProfile = await get(port, '/api/network-profile');
     const networkProfileData = networkProfile.statusCode === 200 ? JSON.parse(networkProfile.body) : null;
     const streamedTest = await postJson(port, '/api/test', {
@@ -179,7 +181,9 @@ async function main() {
       appIcon.statusCode !== 200 ||
       !appIcon.body.includes('<svg') ||
       providerIcon.statusCode !== 200 ||
-      !providerIcon.body.includes('<svg')
+      !providerIcon.body.includes('<svg') ||
+      genericProviderIcon.statusCode !== 200 ||
+      !genericProviderIcon.body.includes('<svg')
     ) {
       throw new Error(`Desktop smoke checks failed: API ${info.statusCode}, page ${page.statusCode}, stylesheet ${styles.statusCode}, script ${script.statusCode}.`);
     }

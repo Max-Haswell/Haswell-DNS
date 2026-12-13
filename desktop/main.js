@@ -93,7 +93,16 @@ if (!app.requestSingleInstanceLock()) {
             const externalIp = document.getElementById('externalIpValue');
             const brandIcon = document.querySelector('.brand-mark');
             const providerIcons = [...document.querySelectorAll('.provider-logo')];
-            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false, brandIconLoaded: false, providerIconsLoaded: false, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
+            const providers = window.DNSPulse?.getProviders?.() || [];
+            const expectedProviderGroups = providers.length;
+            const providerLabel = window.DNSPulse?.getInternetProviderLabel;
+            const internetProviderParsingWorks = typeof providerLabel === 'function' &&
+              providerLabel({ connection: { isp: 'Example ISP' } }) === 'Example ISP' &&
+              providerLabel({ org: 'AS64500 Example Network' }) === 'Example Network' &&
+              providerLabel({ company: { name: 'Example Company' } }) === 'Example Company' &&
+              providerLabel({ connection: { isp: 'unknown', org: 'AS64501 Fallback Carrier' } }) === 'Fallback Carrier' &&
+              providerLabel({ org: 'unknown' }) === null;
+            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false, brandIconLoaded: false, providerIconsLoaded: false, internetProviderParsingWorks, expectedProviderGroups, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
             const infoResponse = await fetch('/api/info');
             const info = infoResponse.ok ? await infoResponse.json() : null;
             const expectedVersion = typeof info?.version === 'string' ? 'v' + info.version : '';
@@ -132,7 +141,7 @@ if (!app.requestSingleInstanceLock()) {
               documentVisibility: document.visibilityState,
             };
             const scanIndicator = document.getElementById('scanIndicator');
-            const testDeadline = Date.now() + 20000;
+            const testDeadline = Date.now() + 60000;
             while (scanIndicator?.classList.contains('is-running') && Date.now() < testDeadline) {
               await new Promise((resolve) => setTimeout(resolve, 100));
             }
@@ -147,7 +156,9 @@ if (!app.requestSingleInstanceLock()) {
               externalIpVisible: externalIp.textContent.length > 0,
               providerGroupingWorks: groups.length === 2 && cloudflareGroup?.results.length === 2,
               brandIconLoaded: brandIcon instanceof HTMLImageElement && brandIcon.complete && brandIcon.naturalWidth > 0,
-              providerIconsLoaded: providerIcons.length === 8 && providerIcons.every((icon) => icon.complete && icon.naturalWidth > 0),
+              providerIconsLoaded: providerIcons.length === expectedProviderGroups && providerIcons.every((icon) => icon.complete && icon.naturalWidth > 0),
+              internetProviderParsingWorks,
+              expectedProviderGroups,
               networkLookupsFinished,
               networkProfileValues,
               networkProfileDiagnostics,
@@ -167,6 +178,8 @@ if (!app.requestSingleInstanceLock()) {
             providerGroupingWorks: smokeChecks.providerGroupingWorks === true,
             brandIconLoaded: smokeChecks.brandIconLoaded === true,
             providerIconsLoaded: smokeChecks.providerIconsLoaded === true,
+            internetProviderParsingWorks: smokeChecks.internetProviderParsingWorks === true,
+            expectedProviderGroups: smokeChecks.expectedProviderGroups,
             networkLookupsFinished: smokeChecks.networkLookupsFinished === true,
             networkProfileValues: smokeChecks.networkProfileValues,
             networkProfileDiagnostics: smokeChecks.networkProfileDiagnostics,

@@ -2,13 +2,37 @@
 
 const PROVIDERS = [
   { id: 'cloudflare', name: 'Cloudflare', short: 'CF', icon: 'cloudflare', addresses: ['1.1.1.1', '1.0.0.1'], addressesV6: ['2606:4700:4700::1111', '2606:4700:4700::1001'], dohUrl: 'https://cloudflare-dns.com/dns-query', dotHostname: 'one.one.one.one' },
+  { id: 'cloudflare-threat', name: 'Cloudflare · security', nameRu: 'Cloudflare · защита от вредоносных сайтов', nameEn: 'Cloudflare · malware protection', short: 'CF', icon: 'cloudflare', addresses: ['1.1.1.2', '1.0.0.2'], addressesV6: ['2606:4700:4700::1112', '2606:4700:4700::1002'], dohUrl: 'https://security.cloudflare-dns.com/dns-query', dotHostname: 'security.cloudflare-dns.com' },
+  { id: 'cloudflare-family', name: 'Cloudflare · family', nameRu: 'Cloudflare · семейный фильтр', nameEn: 'Cloudflare · family filter', short: 'CF', icon: 'cloudflare', addresses: ['1.1.1.3', '1.0.0.3'], addressesV6: ['2606:4700:4700::1113', '2606:4700:4700::1003'], dohUrl: 'https://family.cloudflare-dns.com/dns-query', dotHostname: 'family.cloudflare-dns.com' },
   { id: 'google', name: 'Google', short: 'G', icon: 'google', addresses: ['8.8.8.8', '8.8.4.4'], addressesV6: ['2001:4860:4860::8888', '2001:4860:4860::8844'], dohUrl: 'https://dns.google/dns-query', dotHostname: 'dns.google' },
   { id: 'quad9', name: 'Quad9', short: 'Q9', icon: 'quad9', addresses: ['9.9.9.9', '149.112.112.112'], addressesV6: ['2620:fe::fe', '2620:fe::9'], dohUrl: 'https://dns.quad9.net/dns-query', dotHostname: 'dns.quad9.net' },
-  { id: 'opendns', name: 'OpenDNS', short: 'OD', icon: 'opendns', addresses: ['208.67.222.222', '208.67.220.220'], addressesV6: ['2620:119:35::35', '2620:119:53::53'], dohUrl: 'https://doh.opendns.com/dns-query', dotHostname: null },
+  { id: 'opendns', name: 'OpenDNS', short: 'OD', icon: 'opendns', addresses: ['208.67.222.222', '208.67.220.220'], addressesV6: ['2620:119:35::35', '2620:119:53::53'], dohUrl: 'https://dns.opendns.com/dns-query', dotHostname: 'dns.opendns.com' },
+  { id: 'opendns-family', name: 'OpenDNS · FamilyShield', nameRu: 'OpenDNS · FamilyShield', nameEn: 'OpenDNS · FamilyShield', short: 'OD', icon: 'opendns', addresses: ['208.67.222.123', '208.67.220.123'], addressesV6: ['2620:119:35::123', '2620:119:53::123'], dohUrl: 'https://familyshield.opendns.com/dns-query', dotHostname: 'familyshield.opendns.com' },
   { id: 'adguard', name: 'AdGuard', short: 'AG', icon: 'adguard', addresses: ['94.140.14.14', '94.140.15.15'], addressesV6: ['2a10:50c0::ad1:ff', '2a10:50c0::ad2:ff'], dohUrl: 'https://dns.adguard-dns.com/dns-query', dotHostname: 'dns.adguard-dns.com' },
-  { id: 'yandex', name: 'Яндекс DNS', short: 'Я', icon: 'yandex', addresses: ['77.88.8.8', '77.88.8.1'], addressesV6: ['2a02:6b8::feed:0ff', '2a02:6b8:0:1::feed:0ff'], dohUrl: 'https://common.dns.yandex.net/dns-query', dotHostname: 'common.dot.dns.yandex.net' },
+  { id: 'adguard-unfiltered', name: 'AdGuard · unfiltered', nameRu: 'AdGuard · без фильтрации', nameEn: 'AdGuard · unfiltered', short: 'AG', icon: 'adguard', addresses: ['94.140.14.140', '94.140.14.141'], addressesV6: ['2a10:50c0::1:ff', '2a10:50c0::2:ff'], dohUrl: 'https://unfiltered.adguard-dns.com/dns-query', dotHostname: 'unfiltered.adguard-dns.com' },
+  { id: 'adguard-family', name: 'AdGuard · family', nameRu: 'AdGuard · семейная защита', nameEn: 'AdGuard · family protection', short: 'AG', icon: 'adguard', addresses: ['94.140.14.15', '94.140.15.16'], addressesV6: ['2a10:50c0::bad1:ff', '2a10:50c0::bad2:ff'], dohUrl: 'https://family.adguard-dns.com/dns-query', dotHostname: 'family.adguard-dns.com' },
+  { id: 'yandex', name: 'Яндекс DNS', short: 'Я', icon: 'yandex', addresses: ['77.88.8.8', '77.88.8.1'], addressesV6: ['2a02:6b8::feed:0ff', '2a02:6b8:0:1::feed:0ff'], dohUrl: 'https://common.dot.dns.yandex.net/dns-query', dotHostname: 'common.dot.dns.yandex.net' },
+  { id: 'yandex-safe', name: 'Яндекс DNS · Safe', nameRu: 'Яндекс DNS · безопасный режим', nameEn: 'Yandex DNS · Safe mode', short: 'Я', icon: 'yandex', addresses: ['77.88.8.88', '77.88.8.2'], addressesV6: ['2a02:6b8::feed:bad', '2a02:6b8:0:1::feed:bad'], dohUrl: 'https://safe.dot.dns.yandex.net/dns-query', dotHostname: 'safe.dot.dns.yandex.net' },
+  { id: 'yandex-family', name: 'Яндекс DNS · Family', nameRu: 'Яндекс DNS · семейный режим', nameEn: 'Yandex DNS · Family mode', short: 'Я', icon: 'yandex', addresses: ['77.88.8.3', '77.88.8.7'], addressesV6: ['2a02:6b8::feed:a11', '2a02:6b8:0:1::feed:a11'], dohUrl: 'https://family.dot.dns.yandex.net/dns-query', dotHostname: 'family.dot.dns.yandex.net' },
   { id: 'cleanbrowsing', name: 'CleanBrowsing', short: 'CB', icon: 'cleanbrowsing', addresses: ['185.228.168.9', '185.228.169.9'], addressesV6: ['2a0d:2a00:1::2', '2a0d:2a00:2::2'], dohUrl: 'https://doh.cleanbrowsing.org/doh/security-filter/', dotHostname: 'security-filter-dns.cleanbrowsing.org' },
+  { id: 'cleanbrowsing-family', name: 'CleanBrowsing · family', nameRu: 'CleanBrowsing · семейный фильтр', nameEn: 'CleanBrowsing · family filter', short: 'CB', icon: 'cleanbrowsing', addresses: ['185.228.168.168', '185.228.169.168'], addressesV6: ['2a0d:2a00:1::', '2a0d:2a00:2::'], dohUrl: 'https://doh.cleanbrowsing.org/doh/family-filter/', dotHostname: 'family-filter-dns.cleanbrowsing.org' },
+  { id: 'cleanbrowsing-adult', name: 'CleanBrowsing · adult', nameRu: 'CleanBrowsing · фильтр контента для взрослых', nameEn: 'CleanBrowsing · adult filter', short: 'CB', icon: 'cleanbrowsing', addresses: ['185.228.168.10', '185.228.169.11'], addressesV6: ['2a0d:2a00:1::1', '2a0d:2a00:2::1'], dohUrl: 'https://doh.cleanbrowsing.org/doh/adult-filter/', dotHostname: 'adult-filter-dns.cleanbrowsing.org' },
   { id: 'comodo', name: 'Comodo', short: 'CS', icon: 'comodo', addresses: ['8.26.56.26', '8.20.247.20'], dohUrl: null, dotHostname: null },
+  { id: 'comss-one', name: 'Comss.one DNS', nameRu: 'Comss.one DNS', nameEn: 'Comss.one DNS', short: 'CO', icon: 'dns', addresses: ['dns.comss.one'], dohUrl: 'https://dns.comss.one/dns-query', dotHostname: 'dns.comss.one' },
+  { id: 'gcore', name: 'Gcore Public DNS', nameRu: 'Gcore Public DNS', nameEn: 'Gcore Public DNS', short: 'GC', icon: 'dns', addresses: ['95.85.95.85', '2.56.220.2'], addressesV6: ['2a03:90c0:999d::1', '2a03:90c0:9992::1'], dohUrl: null, dotHostname: null },
+  { id: 'controld', name: 'Control D · unfiltered', nameRu: 'Control D · без фильтрации', nameEn: 'Control D · unfiltered', short: 'CD', icon: 'dns', addresses: ['76.76.2.0', '76.76.10.0'], addressesV6: ['2606:1a40::', '2606:1a40:1::'], dohUrl: 'https://freedns.controld.com/p0', dotHostname: 'p0.freedns.controld.com' },
+  { id: 'controld-malware', name: 'Control D · malware', nameRu: 'Control D · блокировка вредоносных сайтов', nameEn: 'Control D · malware blocking', short: 'CD', icon: 'dns', addresses: ['76.76.2.1', '76.76.10.1'], addressesV6: ['2606:1a40::1', '2606:1a40:1::1'], dohUrl: 'https://freedns.controld.com/p1', dotHostname: 'p1.freedns.controld.com' },
+  { id: 'controld-ads', name: 'Control D · Ads & Tracking', nameRu: 'Control D · реклама и трекеры', nameEn: 'Control D · Ads & Tracking', short: 'CD', icon: 'dns', addresses: ['76.76.2.2', '76.76.10.2'], addressesV6: ['2606:1a40::2', '2606:1a40:1::2'], dohUrl: 'https://freedns.controld.com/p2', dotHostname: 'p2.freedns.controld.com' },
+  { id: 'controld-social', name: 'Control D · social filter', nameRu: 'Control D · фильтр соцсетей', nameEn: 'Control D · social filter', short: 'CD', icon: 'dns', addresses: ['76.76.2.3', '76.76.10.3'], addressesV6: ['2606:1a40::3', '2606:1a40:1::3'], dohUrl: 'https://freedns.controld.com/p3', dotHostname: 'p3.freedns.controld.com' },
+  { id: 'controld-family', name: 'Control D · family', nameRu: 'Control D · родительский контроль', nameEn: 'Control D · family filter', short: 'CD', icon: 'dns', addresses: ['76.76.2.4', '76.76.10.4'], addressesV6: ['2606:1a40::4', '2606:1a40:1::4'], dohUrl: 'https://freedns.controld.com/family', dotHostname: 'family.freedns.controld.com' },
+  { id: 'controld-uncensored', name: 'Control D · uncensored', nameRu: 'Control D · обход DNS-блокировок', nameEn: 'Control D · uncensored', short: 'CD', icon: 'dns', addresses: ['76.76.2.5', '76.76.10.5'], addressesV6: ['2606:1a40::5', '2606:1a40:1::5'], dohUrl: 'https://freedns.controld.com/uncensored', dotHostname: 'uncensored.freedns.controld.com' },
+  { id: 'alternate-dns', name: 'Alternate DNS', nameRu: 'Alternate DNS', nameEn: 'Alternate DNS', short: 'AD', icon: 'dns', addresses: ['44.222.89.164', '76.223.122.150'], dohUrl: null, dotHostname: null },
+  { id: 'neustar', name: 'Neustar UltraDNS · standard (formerly VeriSign)', nameRu: 'Neustar UltraDNS · стандартный (ранее VeriSign)', nameEn: 'Neustar UltraDNS · standard (formerly VeriSign)', short: 'NU', icon: 'dns', addresses: ['64.6.64.6', '64.6.65.6'], addressesV6: ['2620:74:1b::1:1', '2620:74:1c::2:2'], dohUrl: null, dotHostname: null },
+  { id: 'neustar-threat', name: 'Neustar UltraDNS · threat protection', nameRu: 'Neustar UltraDNS · защита от угроз', nameEn: 'Neustar UltraDNS · threat protection', short: 'NU', icon: 'dns', addresses: ['156.154.70.2', '156.154.71.2'], addressesV6: ['2610:a1:1018::2', '2610:a1:1019::2'], dohUrl: null, dotHostname: null },
+  { id: 'neustar-family', name: 'Neustar UltraDNS · family', nameRu: 'Neustar UltraDNS · семейная защита', nameEn: 'Neustar UltraDNS · family protection', short: 'NU', icon: 'dns', addresses: ['156.154.70.3', '156.154.71.3'], addressesV6: ['2610:a1:1018::3', '2610:a1:1019::3'], dohUrl: null, dotHostname: null },
+  { id: 'dnswatch', name: 'DNS.WATCH', nameRu: 'DNS.WATCH', nameEn: 'DNS.WATCH', short: 'DW', icon: 'dns', addresses: ['84.200.69.80', '84.200.70.40'], addressesV6: ['2001:1608:10:25::1c04:b12f', '2001:1608:10:25::9249:d69b'], dohUrl: 'https://resolver2.dns.watch/dns-query', dotHostname: null },
+  { id: 'safesurfer', name: 'Safe Surfer DNS', nameRu: 'Safe Surfer DNS', nameEn: 'Safe Surfer DNS', short: 'SS', icon: 'dns', addresses: ['104.197.28.121', '104.155.237.225'], dohUrl: null, dotHostname: null },
+  { id: 'freenom', name: 'Freenom World DNS', nameRu: 'Freenom World DNS', nameEn: 'Freenom World DNS', short: 'FW', icon: 'dns', addresses: ['80.80.80.80', '80.80.81.81'], dohUrl: null, dotHostname: null },
 ];
 
 const TRANSLATIONS = {
@@ -101,7 +125,7 @@ const TRANSLATIONS = {
     selectedCount: '{count} выбрано',
     selectedDnsCount: 'Выбрано {count}',
     noServersSelected: 'Выберите серверы',
-    maxServersLabel: 'Лимит — 32 адреса',
+    maxServersLabel: 'Лимит — 96 адресов',
     runTest: 'Проверить серверы',
     popularDns: 'Популярные DNS',
     chooseProviders: 'Выберите провайдеров',
@@ -172,7 +196,7 @@ const TRANSLATIONS = {
     chartNeedsDns: 'Включите DNS-запросы, чтобы построить диаграмму',
     chartItemTitle: '{name} · {address} — лучший DNS RTT {time} мс ({transport})',
     allResults: 'Все результаты',
-    tableDescriptionInitial: 'Проверяется 16 DNS-адресов',
+    tableDescriptionInitial: 'Проверяются выбранные DNS-адреса',
     tableLive: 'ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ',
     columnServer: 'DNS-сервер',
     columnIp: 'Определённый IP',
@@ -186,8 +210,8 @@ const TRANSLATIONS = {
     footerLocal: '— локальный инструмент диагностики сети',
     footerDevice: 'Серверы тестируются с устройства, где запущено приложение',
     selectServersToast: 'Выберите DNS-провайдера или добавьте адрес.',
-    maxServersError: 'Можно проверять не более 32 адресов за раз',
-    reduceServersToast: 'Сократите список до 32 DNS-адресов.',
+    maxServersError: 'Можно проверять не более 96 адресов за раз',
+    reduceServersToast: 'Сократите список до 96 DNS-адресов.',
     domainRequired: 'Введите домен, для которого проверять DNS-запись.',
     buttonChecking: 'Проверяем…',
     modeBothLabel: 'DNS + ICMP',
@@ -223,7 +247,7 @@ const TRANSLATIONS = {
     lastUpdated: 'Последнее измерение · {time}',
     resultDescription: '{count} · {recordType} {domain}{repeat}',
     settingsChanged: 'Настройки изменены — нажмите «Проверить серверы»',
-    scanLimitError: 'Можно проверять не более 32 адресов за раз',
+    scanLimitError: 'Можно проверять не более 96 адресов за раз',
     statusIpNotFound: 'IP не найден',
     statusDnsAvailable: 'DNS доступен',
     statusError: 'ошибка',
@@ -251,7 +275,7 @@ const TRANSLATIONS = {
     unavailable: 'недоступно',
     resolveFailed: 'Не удалось определить IP.',
     enterServerAddress: 'Введите IP-адрес или доменное имя DNS-сервера.',
-    serverLimitToast: 'Можно проверять не более 32 адресов за один запуск; остальные пропущены.',
+    serverLimitToast: 'Можно проверять не более 96 адресов за один запуск; остальные пропущены.',
     tooLongAddress: 'Слишком длинный адрес пропущен: {address}',
     duplicateServers: 'Такие адреса уже добавлены или выбраны.',
     customAddedToast: 'Добавлено: {count}. IP определяются автоматически.',
@@ -461,7 +485,7 @@ const TRANSLATIONS = {
     selectedCount: '{count} selected',
     selectedDnsCount: '{count} selected',
     noServersSelected: 'Select servers',
-    maxServersLabel: 'Limit: 32 addresses',
+    maxServersLabel: 'Limit: 96 addresses',
     runTest: 'Test servers',
     popularDns: 'Popular DNS',
     chooseProviders: 'Choose providers',
@@ -532,7 +556,7 @@ const TRANSLATIONS = {
     chartNeedsDns: 'Enable DNS queries to build this chart',
     chartItemTitle: '{name} · {address} — best DNS RTT {time} ms ({transport})',
     allResults: 'All results',
-    tableDescriptionInitial: 'Testing 16 DNS addresses',
+    tableDescriptionInitial: 'Testing selected DNS addresses',
     tableLive: 'LIVE UPDATES',
     columnServer: 'DNS server',
     columnIp: 'Resolved IP',
@@ -546,8 +570,8 @@ const TRANSLATIONS = {
     footerLocal: '— local network diagnostics tool',
     footerDevice: 'Servers are tested from the device running this app',
     selectServersToast: 'Select a DNS provider or add a server address.',
-    maxServersError: 'You can test no more than 32 addresses at once',
-    reduceServersToast: 'Reduce the selection to 32 DNS addresses or fewer.',
+    maxServersError: 'You can test no more than 96 addresses at once',
+    reduceServersToast: 'Reduce the selection to 96 DNS addresses or fewer.',
     domainRequired: 'Enter a domain to query for DNS records.',
     buttonChecking: 'Testing…',
     modeBothLabel: 'DNS + ICMP',
@@ -583,7 +607,7 @@ const TRANSLATIONS = {
     lastUpdated: 'Last measurement · {time}',
     resultDescription: '{count} · {recordType} {domain}{repeat}',
     settingsChanged: 'Settings changed — click “Test servers” to run again',
-    scanLimitError: 'You can test no more than 32 addresses at once',
+    scanLimitError: 'You can test no more than 96 addresses at once',
     statusIpNotFound: 'IP not found',
     statusDnsAvailable: 'DNS available',
     statusError: 'error',
@@ -611,7 +635,7 @@ const TRANSLATIONS = {
     unavailable: 'unavailable',
     resolveFailed: 'Could not resolve the IP address.',
     enterServerAddress: 'Enter a DNS server IP address or domain name.',
-    serverLimitToast: 'Only 32 addresses can be tested at once; the remaining entries were skipped.',
+    serverLimitToast: 'Only 96 addresses can be tested at once; the remaining entries were skipped.',
     tooLongAddress: 'Address is too long and was skipped: {address}',
     duplicateServers: 'These addresses are already selected or added.',
     customAddedToast: 'Added: {count}. Resolving IP addresses automatically.',
@@ -1081,7 +1105,7 @@ function getSelectedServers() {
   const servers = [];
   for (const provider of PROVIDERS) {
     if (!state.selectedProviders.has(provider.id)) continue;
-    for (const address of provider.addresses) servers.push({ name: provider.name, address });
+    for (const address of provider.addresses) servers.push({ name: getProviderName(provider), address });
   }
   for (const item of state.customServers) servers.push({ name: item.name, address: item.address });
   const seen = new Set();
@@ -1156,7 +1180,7 @@ function renderCustomTags() {
 
 function updateSelectedCount() {
   const count = getSelectedServers().length;
-  const exceedsLimit = count > 32;
+  const exceedsLimit = count > 96;
   const addresses = `${count} ${pluralize(count, 'адрес', 'адреса', 'адресов', 'address', 'addresses')}`;
   const dnsAddresses = `${count} ${pluralize(count, 'DNS-адрес', 'DNS-адреса', 'DNS-адресов', 'DNS address', 'DNS addresses')}`;
   elements.selectedCount.textContent = t('selectedCount', { count: addresses });
@@ -1196,7 +1220,9 @@ function getProviderName(provider) {
     cleanbrowsing: 'providerCleanBrowsing',
     comodo: 'providerComodo',
   };
-  return t(keys[provider.id] || 'customServer');
+  const key = keys[provider.id];
+  if (key) return t(key);
+  return state.language === 'en' ? (provider.nameEn || provider.name) : (provider.nameRu || provider.name);
 }
 
 function openProviderDetails(provider, customAddress = '') {
@@ -1246,7 +1272,7 @@ function markSettingsChanged() {
     if (state.lastTestStatus) setScanState('done', state.lastTestStatus, state.lastTestDuration);
     return;
   }
-  if (getSelectedServers().length > 32) {
+  if (getSelectedServers().length > 96) {
     setScanState('error', t('scanLimitError'));
     return;
   }
@@ -2084,7 +2110,7 @@ async function runTest({ automatic = false } = {}) {
     showToast(t('selectServersToast'), true);
     return;
   }
-  if (servers.length > 32) {
+  if (servers.length > 96) {
     setScanState('error', t('maxServersError'));
     showToast(t('reduceServersToast'), true);
     return;
@@ -2410,6 +2436,18 @@ async function fetchExternalJson(url, timeoutMs = 2000) {
   return data;
 }
 
+function getInternetProviderLabel(profile) {
+  const connection = profile?.connection && typeof profile.connection === 'object' ? profile.connection : {};
+  const company = profile?.company && typeof profile.company === 'object' ? profile.company : {};
+  const asn = profile?.asn && typeof profile.asn === 'object' ? profile.asn : {};
+  for (const candidate of [connection.isp, connection.org, profile?.org, company.name, asn.name, asn.org]) {
+    if (typeof candidate !== 'string' || !candidate.trim()) continue;
+    const cleaned = candidate.trim().replace(/^AS\s*\d+\s*/i, '').replace(/\s*\(AS\s*\d+\)$/i, '').trim();
+    if (cleaned && !/^(?:unknown|n\/a|not available|none|-)$/i.test(cleaned)) return cleaned;
+  }
+  return null;
+}
+
 async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
   state.externalIpChecked = false;
   state.externalIp = null;
@@ -2418,23 +2456,30 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
   let totalTimer;
   try {
     const lookup = (async () => {
-      try {
-        const profile = await fetchExternalJson('https://ipwho.is/', 2000);
-        if (profile?.success === false) throw new Error('ISP lookup unavailable.');
-        const address = typeof profile?.ip === 'string' ? profile.ip.trim() : '';
-        if (!isPublicIpAddress(address)) throw new Error('Public IP response was invalid.');
-        const connection = profile.connection && typeof profile.connection === 'object' ? profile.connection : {};
-        const provider = [connection.isp, connection.org].find((value) => typeof value === 'string' && value.trim());
-        return { address, providerName: provider ? provider.trim() : null };
-      } catch {
-        const fallback = await fetchExternalJson('https://api64.ipify.org?format=json', 2000);
-        const address = typeof fallback?.ip === 'string' ? fallback.ip.trim() : '';
-        if (!isPublicIpAddress(address)) throw new Error('Public IP response was invalid.');
-        return { address, providerName: null };
+      let address = null;
+      for (const url of ['https://ipapi.co/json/', 'https://ipwho.is/']) {
+        try {
+          const profile = await fetchExternalJson(url, 1700);
+          if (profile?.success === false || profile?.error === true) continue;
+          const candidateAddress = typeof profile?.ip === 'string' ? profile.ip.trim() : '';
+          if (!isPublicIpAddress(candidateAddress)) continue;
+          address = candidateAddress;
+          const providerName = getInternetProviderLabel(profile);
+          if (providerName) return { address, providerName };
+        } catch {
+          // Try the next public profile source without blocking network checks.
+        }
       }
+      if (!address) {
+        const fallback = await fetchExternalJson('https://api64.ipify.org?format=json', 1700);
+        const candidateAddress = typeof fallback?.ip === 'string' ? fallback.ip.trim() : '';
+        if (!isPublicIpAddress(candidateAddress)) throw new Error('Public IP response was invalid.');
+        address = candidateAddress;
+      }
+      return { address, providerName: null };
     })();
     const deadline = new Promise((_, reject) => {
-      totalTimer = setTimeout(() => reject(new Error(t('requestTimedOut'))), 4500);
+      totalTimer = setTimeout(() => reject(new Error(t('requestTimedOut'))), 5400);
     });
     const result = await Promise.race([lookup, deadline]);
     if (requestId === state.profileRequestId) {
@@ -2465,7 +2510,7 @@ async function refreshNetworkProfile() {
   state.internetProvider = null;
   renderNetworkProfile();
   const requestId = ++state.profileRequestId;
-  armNetworkProfileDeadline(requestId, 5500);
+  armNetworkProfileDeadline(requestId, 6000);
   try {
     await Promise.allSettled([loadNetworkProfile(requestId), loadExternalNetworkInfo(requestId)]);
   } finally {
@@ -2520,7 +2565,7 @@ function addCustomServers() {
   ]);
   const added = [];
   const invalid = [];
-  let remaining = Math.max(0, 32 - currentCount);
+  let remaining = Math.max(0, 96 - currentCount);
   let limitReached = false;
   for (const address of addresses) {
     if (existing.has(address.toLowerCase())) continue;
@@ -2698,7 +2743,7 @@ function applyServerProfile(profile) {
   state.selectedProviders.clear();
   state.customServers = [];
   const seen = new Set();
-  for (const item of servers.slice(0, 32)) {
+  for (const item of servers.slice(0, 96)) {
     const address = typeof item?.address === 'string' ? item.address.trim() : '';
     if (!address || address.length > 253) continue;
     const key = address.toLowerCase();
@@ -2749,7 +2794,8 @@ window.DNSPulse = {
   t,
   getLanguage: () => state.language,
   translateBackendError,
-  getProviders: () => PROVIDERS.map((provider) => ({ ...provider, addresses: [...provider.addresses], addressesV6: [...(provider.addressesV6 || [])] })),
+  getProviders: () => PROVIDERS.map((provider) => ({ ...provider, name: getProviderName(provider), addresses: [...provider.addresses], addressesV6: [...(provider.addressesV6 || [])] })),
+  getInternetProviderLabel,
   getSelectedProviderIds: () => [...state.selectedProviders],
   getSelectedServers: () => getSelectedServers().map(({ name, address }) => ({ name, address })),
   getSettings: () => ({ ...readSettings() }),
