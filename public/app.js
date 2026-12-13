@@ -1,14 +1,14 @@
 'use strict';
 
 const PROVIDERS = [
-  { id: 'cloudflare', name: 'Cloudflare', short: 'CF', className: 'cloudflare', addresses: ['1.1.1.1', '1.0.0.1'] },
-  { id: 'google', name: 'Google', short: 'G', className: 'google', addresses: ['8.8.8.8', '8.8.4.4'] },
-  { id: 'quad9', name: 'Quad9', short: 'Q9', className: 'quad9', addresses: ['9.9.9.9', '149.112.112.112'] },
-  { id: 'opendns', name: 'OpenDNS', short: 'OD', className: 'opendns', addresses: ['208.67.222.222', '208.67.220.220'] },
-  { id: 'adguard', name: 'AdGuard', short: 'AG', className: 'adguard', addresses: ['94.140.14.14', '94.140.15.15'] },
-  { id: 'yandex', name: 'Яндекс DNS', short: 'Я', className: 'yandex', addresses: ['77.88.8.8', '77.88.8.1'] },
-  { id: 'cleanbrowsing', name: 'CleanBrowsing', short: 'CB', className: 'cleanbrowsing', addresses: ['185.228.168.9', '185.228.169.9'] },
-  { id: 'comodo', name: 'Comodo', short: 'CS', className: 'comodo', addresses: ['8.26.56.26', '8.20.247.20'] },
+  { id: 'cloudflare', name: 'Cloudflare', short: 'CF', className: 'cloudflare', addresses: ['1.1.1.1', '1.0.0.1'], dohUrl: 'https://cloudflare-dns.com/dns-query', dotHostname: 'one.one.one.one' },
+  { id: 'google', name: 'Google', short: 'G', className: 'google', addresses: ['8.8.8.8', '8.8.4.4'], dohUrl: 'https://dns.google/dns-query', dotHostname: 'dns.google' },
+  { id: 'quad9', name: 'Quad9', short: 'Q9', className: 'quad9', addresses: ['9.9.9.9', '149.112.112.112'], dohUrl: 'https://dns.quad9.net/dns-query', dotHostname: 'dns.quad9.net' },
+  { id: 'opendns', name: 'OpenDNS', short: 'OD', className: 'opendns', addresses: ['208.67.222.222', '208.67.220.220'], dohUrl: 'https://doh.opendns.com/dns-query', dotHostname: null },
+  { id: 'adguard', name: 'AdGuard', short: 'AG', className: 'adguard', addresses: ['94.140.14.14', '94.140.15.15'], dohUrl: 'https://dns.adguard-dns.com/dns-query', dotHostname: 'dns.adguard-dns.com' },
+  { id: 'yandex', name: 'Яндекс DNS', short: 'Я', className: 'yandex', addresses: ['77.88.8.8', '77.88.8.1'], dohUrl: 'https://common.dns.yandex.net/dns-query', dotHostname: 'common.dot.dns.yandex.net' },
+  { id: 'cleanbrowsing', name: 'CleanBrowsing', short: 'CB', className: 'cleanbrowsing', addresses: ['185.228.168.9', '185.228.169.9'], dohUrl: 'https://doh.cleanbrowsing.org/doh/security-filter/', dotHostname: 'security-filter-dns.cleanbrowsing.org' },
+  { id: 'comodo', name: 'Comodo', short: 'CS', className: 'comodo', addresses: ['8.26.56.26', '8.20.247.20'], dohUrl: null, dotHostname: null },
 ];
 
 const TRANSLATIONS = {
@@ -26,18 +26,29 @@ const TRANSLATIONS = {
     heroTitleFirst: 'Найдите DNS,',
     heroTitleSecond: 'который отвечает быстрее.',
     heroDescription: 'Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.',
-    ipCardAria: 'Внешний и локальные IP-адреса устройства',
-    ipCardLabel: 'IP-адреса устройства',
-    ipAutoTitle: 'Определяется автоматически',
-    ipDetecting: 'Определяем адреса…',
-    publicIpLabel: 'Внешний IP',
-    publicIpSource: 'Запрос к api64.ipify.org; сервис увидит ваш IP',
+    networkProfileAria: 'Публичный IP, интернет-провайдер и DNS-серверы',
+    networkProfileTitle: 'Сетевой профиль',
+    refreshNetworkProfile: 'Обновить сетевой профиль',
+    publicIpLabel: 'Публичный IP',
+    publicIpSource: 'ipwho.is получает публичный IP для определения провайдера; при сбое используется ipify.org.',
     publicIpLoading: 'Определяем…',
     publicIpUnavailable: 'Не удалось определить',
-    localAddressesLabel: 'Локальные IP',
+    internetProviderLabel: 'Интернет-провайдер',
+    providerDetecting: 'Определяем…',
+    networkProfilePrivacy: 'Публичный IP отправляется внешнему сервису для определения провайдера; IP сетевых интерфейсов не показываются и не включаются в отчёт. При VPN может отображаться провайдер VPN-сервера.',
+    networkProfileUnavailable: 'Не определено',
+    systemDnsLabel: 'DNS в настройках Windows',
+    systemDnsEmpty: 'Не найдены в настройках ОС',
+    upstreamDnsLabel: 'Внешний DNS-резолвер',
+    upstreamDnsUnavailable: 'Не удалось определить через системный DNS',
+    upstreamDetectionCaveat: 'Это оценка через whoami.akamai.net; VPN, DoH/DoT или перехват DNS могут повлиять. Если Windows использует роутер, его upstream неизвестен, пока контрольный запрос не сработает. Адрес роутера не выдаётся за внешний DNS.',
+    localDnsRelay: 'локальный DNS (возможно, роутер)',
+    localResolverLoopback: 'локальный DNS-сервис на этом компьютере',
+    localResolverHidden: 'DNS на этом компьютере (адрес скрыт)',
+    unknownDnsProvider: 'провайдер не распознан',
+    ispExitNote: 'При включённом VPN может отображаться провайдер VPN-сервера.',
     settingsKicker: 'ПАРАМЕТРЫ ИЗМЕРЕНИЯ',
     settingsTitle: 'Настройте тест под свою сеть',
-    settingsSaved: 'Автосохранение включено',
     resetSettings: 'Сбросить',
     fieldDomain: 'Домен для запроса',
     domainHint: 'Домен, который будем запрашивать',
@@ -51,9 +62,9 @@ const TRANSLATIONS = {
     recordHint: 'Запись в DNS-запросе',
     fieldAttempts: 'Измерений на сервер',
     attemptOne: '1 запрос',
-    attemptThree: '3 запроса · среднее',
-    attemptFive: '5 запросов · среднее',
-    attemptsHint: 'Повторы повышают точность',
+    attemptThree: '3 запроса · медиана',
+    attemptFive: '5 запросов · медиана',
+    attemptsHint: 'Медиана; диапазон min–max',
     fieldTimeout: 'Таймаут ответа',
     timeoutOne: '1 секунда',
     timeoutTwo: '2 секунды',
@@ -135,13 +146,14 @@ const TRANSLATIONS = {
     statUdp: 'UDP · порт 53',
     statBestDns: 'Лучший DNS RTT',
     statBestPing: 'Лучший ICMP ping',
-    statAverageDns: 'Средний DNS RTT',
-    statAverageFoot: 'По ответившим серверам',
+    statAverageDns: 'Медианный DNS RTT',
+    statAverageFoot: 'Медиана ответивших серверов',
     milliseconds: 'мс',
     chartTitle: 'Самые быстрые ответы DNS',
-    chartSubtitle: 'Меньше — быстрее · измерение UDP-запросом',
+    chartSubtitle: 'Меньше — быстрее · медиана UDP-запросов',
     chartEmptyInitial: 'Диаграмма появится после проверки',
     chartNoDns: 'Нет DNS-ответов для диаграммы',
+    chartNoDnsDetail: 'ICMP ping может проходить, даже если UDP/53 фильтруется. Это не доказывает, что DNS-сервер недоступен.',
     chartNeedsDns: 'Включите DNS-запросы, чтобы построить диаграмму',
     chartItemTitle: '{name} · {address} — лучший DNS RTT {time} мс',
     allResults: 'Все результаты',
@@ -211,13 +223,7 @@ const TRANSLATIONS = {
     metricRange: 'Минимум {min} мс, максимум {max} мс.',
     replyCount: 'Ответов {received} из {attempts}. ',
     receivedCount: '{received}/{attempts}',
-    getIpFailed: 'Не удалось получить IP.',
-    noIpFound: 'IP не найден',
-    noInterface: 'активный интерфейс не обнаружен',
-    localIpSuffix: 'локальный IP',
-    localEnvironment: 'Среда запуска',
     unavailable: 'недоступно',
-    localIpFailed: 'Не удалось определить локальный IP',
     resolveFailed: 'Не удалось определить IP.',
     enterServerAddress: 'Введите IP-адрес или доменное имя DNS-сервера.',
     serverLimitToast: 'Можно проверять не более 32 адресов за один запуск; остальные пропущены.',
@@ -244,6 +250,76 @@ const TRANSLATIONS = {
     providerYandex: 'Яндекс DNS',
     providerCleanBrowsing: 'CleanBrowsing',
     providerComodo: 'Comodo',
+    diagnosticsButton: 'Диагностика',
+    diagnosticsButtonAria: 'Запустить диагностику сети',
+    diagnosticsTitle: 'Диагностика сетевого пути',
+    diagnosticsInitial: 'Сравните системный DNS и прямые запросы по UDP/53 и TCP/53; ICMP проверяется отдельно.',
+    diagnosticInitial: 'Запустите диагностику, чтобы сравнить системное разрешение, прямые DNS-запросы и ICMP.',
+    diagnosticsLoading: 'Проверяем системное разрешение, UDP/53, TCP/53 и ICMP…',
+    diagnosticsUpdated: 'Проверено · {time}',
+    diagnosticsError: 'Не удалось выполнить диагностику.',
+    closeDiagnostics: 'Скрыть диагностику',
+    exportReport: 'Скачать отчёт',
+    systemLookupLabel: 'Системный DNS-запрос',
+    configuredDnsLabel: 'DNS в настройках Windows',
+    configuredDnsNote: 'Серверы, настроенные в операционной системе',
+    upstreamDnsNote: 'Проверка через whoami.akamai.net',
+    diagnosticWaiting: 'Ожидание',
+    diagnosticReply: 'Ответ',
+    diagnosticFailed: 'Не ответил',
+    diagnosticNoServers: 'Не настроены',
+    diagnosticNoUpstream: 'Не определён',
+    diagnosticUdp: 'UDP/53',
+    diagnosticTcp: 'TCP/53',
+    diagnosticIcmp: 'ICMP ping',
+    diagnosticSystemRole: 'DNS из настроек Windows',
+    diagnosticReferenceRole: 'Контрольный сервер Cloudflare',
+    diagnosticSharedRole: 'Системный DNS и контрольный адрес',
+    diagStatusReply: 'Ответ · {time} мс',
+    diagStatusReplyNoTime: 'Ответ получен',
+    diagStatusRcode: 'Ответ DNS: {rcode}',
+    diagStatusUnavailable: 'Не запускался',
+    diagStatusNoReply: 'Ответ не получен',
+    diagStatusTimeout: 'Таймаут',
+    diagStatusRefused: 'Соединение отклонено',
+    diagStatusNetwork: 'Сеть недоступна',
+    diagStatusHost: 'Узел недоступен',
+    diagStatusAccess: 'Доступ запрещён',
+    diagStatusNotFound: 'Утилита ping не найдена',
+    diagStatusNameNotFound: 'Имя не найдено',
+    diagStatusTemporaryDns: 'Временная ошибка системного DNS',
+    diagStatusOther: 'Сетевая ошибка · {code}',
+    diagSystemSuccess: 'Системный DNS разрешил {domain}: {addresses}.',
+    diagSystemFailed: 'Системный DNS не разрешил {domain}: {error}.',
+    diagUdpOnly: 'UDP/53 не отвечает, но TCP/53 работает. Вероятно, фильтруется UDP-трафик DNS.',
+    diagTcpOnly: 'TCP/53 не отвечает, но UDP/53 работает.',
+    diagAllDnsFailedPing: 'UDP/53 и TCP/53 не ответили, хотя ICMP проходит. Возможна фильтрация DNS-порта или недоступность резолвера.',
+    diagDnsWorks: 'Как минимум один прямой DNS-запрос получил ответ.',
+    diagNoDnsPingWorks: 'Прямые DNS-запросы не ответили, но ICMP проходит. Это не доказывает, что сервер выключен.',
+    diagNoDnsNoPing: 'Не ответили ни DNS, ни ICMP. Возможны фильтрация или отсутствие маршрута.',
+    diagSystemWorksDirectFails: 'Системное разрешение работает, но прямые запросы к выбранным серверам нет.',
+    chartDiagnoseAction: 'Открыть диагностику сети',
+    providerDetailsKicker: 'СВЕДЕНИЯ О DNS-ПРОВАЙДЕРЕ',
+    providerInfoButton: 'Показать DNS и инструкции по шифрованию для {name}',
+    providerAddressesLabel: 'Адреса обычного DNS',
+    plainDnsLabel: 'Обычный DNS',
+    encryptedDnsLabel: 'Шифрование и защищённые адреса',
+    dohLabel: 'DNS over HTTPS (DoH)',
+    dotLabel: 'DNS over TLS (DoT)',
+    endpointNotCatalogued: 'Подтверждённый endpoint не внесён в каталог',
+    windowsSetupTitle: 'Как настроить в Windows 11',
+    androidSetupTitle: 'Как настроить на Android 9+',
+    windowsSetupWithDoh: 'Параметры → Сеть и Интернет → Wi-Fi/Ethernet → Назначение DNS → Изменить → Вручную. Введите IP-адреса выше; включите DNS over HTTPS или режим «Только зашифрованный», если Windows предлагает его для провайдера. Для ручного шаблона используйте указанный DoH URL, если поле доступно.',
+    windowsSetupNoDoh: 'В каталоге нет подтверждённого DoH URL для этого провайдера. Ввод IP-адреса в Windows использует обычный незашифрованный DNS.',
+    androidSetupWithDot: 'Настройки → Сеть и Интернет → Частный DNS → Имя хоста поставщика. Введите {hostname}. Это включает DoT; системная настройка Android Private DNS не использует DoH.',
+    androidSetupNoDot: 'Для Android Private DNS требуется имя DoT-провайдера. Подтверждённое имя не указано; проверьте актуальную документацию поставщика.',
+    encryptionNote: 'Защищённые DNS-адреса могут отличаться от IP обычного DNS. Простая замена IP не включает шифрование.',
+    customProviderDetails: 'Для пользовательского IP нельзя надёжно определить поддержку DoH/DoT. Уточните у поставщика точный hostname или URL; не угадывайте его.',
+    closeDialog: 'Закрыть',
+    groupExpand: 'Показать результаты каждого IP',
+    groupCollapse: 'Свернуть результаты IP',
+    includePublicIpInReport: 'Включить публичный IP и провайдера в отчёт',
+    reportPrivacyNote: 'Публичный IP и провайдер исключены по умолчанию; адреса интерфейсов не показываются и не включаются в отчёт.',
   },
   en: {
     documentTitle: 'DNS Pulse — DNS Server Tester',
@@ -259,18 +335,29 @@ const TRANSLATIONS = {
     heroTitleFirst: 'Find the DNS',
     heroTitleSecond: 'server that responds fastest.',
     heroDescription: 'Measure popular DNS servers, add your own addresses, and compare results in one place.',
-    ipCardAria: 'Public and local device IP addresses',
-    ipCardLabel: 'Device IP addresses',
-    ipAutoTitle: 'Detected automatically',
-    ipDetecting: 'Detecting addresses…',
+    networkProfileAria: 'Public IP, internet provider, and DNS resolvers',
+    networkProfileTitle: 'Network profile',
+    refreshNetworkProfile: 'Refresh network profile',
     publicIpLabel: 'Public IP',
-    publicIpSource: 'Lookup via api64.ipify.org; the service sees your IP',
+    publicIpSource: 'ipwho.is receives your public IP to identify the provider; ipify.org is used if that lookup fails.',
     publicIpLoading: 'Detecting…',
     publicIpUnavailable: 'Could not determine',
-    localAddressesLabel: 'Local IP addresses',
+    internetProviderLabel: 'Internet provider',
+    providerDetecting: 'Detecting…',
+    networkProfilePrivacy: 'The public IP is sent to an external service for provider detection; interface IPs are never shown or included in the report. With a VPN, the VPN exit provider may appear.',
+    networkProfileUnavailable: 'Not detected',
+    systemDnsLabel: 'DNS configured in Windows',
+    systemDnsEmpty: 'No DNS servers found in OS settings',
+    upstreamDnsLabel: 'External recursive resolver',
+    upstreamDnsUnavailable: 'Could not detect through system DNS',
+    upstreamDetectionCaveat: 'This is a best-effort whoami.akamai.net check; VPNs, DoH/DoT, proxies, or DNS interception can affect it. If Windows points to a router, its upstream is unknown unless the independent lookup succeeds. The router is never labelled as an external DNS resolver.',
+    localDnsRelay: 'local DNS (possibly router)',
+    localResolverLoopback: 'local DNS service on this computer',
+    localResolverHidden: 'DNS resolver on this computer (address hidden)',
+    unknownDnsProvider: 'provider not recognized',
+    ispExitNote: 'With a VPN enabled, this may show the VPN exit provider.',
     settingsKicker: 'TEST SETTINGS',
     settingsTitle: 'Tune the test for your network',
-    settingsSaved: 'Auto-save enabled',
     resetSettings: 'Reset',
     fieldDomain: 'Query domain',
     domainHint: 'Domain to query on each DNS server',
@@ -284,9 +371,9 @@ const TRANSLATIONS = {
     recordHint: 'Record type sent in the DNS query',
     fieldAttempts: 'Measurements per server',
     attemptOne: '1 request',
-    attemptThree: '3 requests · average',
-    attemptFive: '5 requests · average',
-    attemptsHint: 'Repeats improve reliability',
+    attemptThree: '3 requests · median',
+    attemptFive: '5 requests · median',
+    attemptsHint: 'Median; min–max range',
     fieldTimeout: 'Response timeout',
     timeoutOne: '1 second',
     timeoutTwo: '2 seconds',
@@ -368,13 +455,14 @@ const TRANSLATIONS = {
     statUdp: 'UDP · port 53',
     statBestDns: 'Best DNS RTT',
     statBestPing: 'Best ICMP ping',
-    statAverageDns: 'Average DNS RTT',
-    statAverageFoot: 'Across responding servers',
+    statAverageDns: 'Median DNS RTT',
+    statAverageFoot: 'Median across responding servers',
     milliseconds: 'ms',
     chartTitle: 'Fastest DNS responses',
-    chartSubtitle: 'Lower is faster · measured with UDP queries',
+    chartSubtitle: 'Lower is faster · median UDP query time',
     chartEmptyInitial: 'The chart will appear after a test',
     chartNoDns: 'No DNS responses to chart',
+    chartNoDnsDetail: 'ICMP ping can work even when UDP/53 is filtered. This does not prove the DNS server is unavailable.',
     chartNeedsDns: 'Enable DNS queries to build this chart',
     chartItemTitle: '{name} · {address} — best DNS RTT {time} ms',
     allResults: 'All results',
@@ -444,13 +532,7 @@ const TRANSLATIONS = {
     metricRange: 'Min {min} ms, max {max} ms.',
     replyCount: '{received} of {attempts} responses. ',
     receivedCount: '{received}/{attempts}',
-    getIpFailed: 'Could not retrieve local IP information.',
-    noIpFound: 'No IP address found',
-    noInterface: 'no active network interface detected',
-    localIpSuffix: 'local IP',
-    localEnvironment: 'Runtime environment',
     unavailable: 'unavailable',
-    localIpFailed: 'Could not detect a local IP address',
     resolveFailed: 'Could not resolve the IP address.',
     enterServerAddress: 'Enter a DNS server IP address or domain name.',
     serverLimitToast: 'Only 32 addresses can be tested at once; the remaining entries were skipped.',
@@ -477,6 +559,76 @@ const TRANSLATIONS = {
     providerYandex: 'Yandex DNS',
     providerCleanBrowsing: 'CleanBrowsing',
     providerComodo: 'Comodo',
+    diagnosticsButton: 'Diagnostics',
+    diagnosticsButtonAria: 'Run network diagnostics',
+    diagnosticsTitle: 'Network path diagnostics',
+    diagnosticsInitial: 'Compare system DNS with direct UDP/53 and TCP/53 requests; ICMP is tested separately.',
+    diagnosticInitial: 'Run diagnostics to compare system name resolution, direct DNS requests, and ICMP.',
+    diagnosticsLoading: 'Testing system resolution, UDP/53, TCP/53, and ICMP…',
+    diagnosticsUpdated: 'Checked · {time}',
+    diagnosticsError: 'Could not run diagnostics.',
+    closeDiagnostics: 'Hide diagnostics',
+    exportReport: 'Download report',
+    systemLookupLabel: 'System DNS lookup',
+    configuredDnsLabel: 'DNS configured in Windows',
+    configuredDnsNote: 'Resolvers configured in the operating system',
+    upstreamDnsNote: 'Checked via whoami.akamai.net',
+    diagnosticWaiting: 'Waiting',
+    diagnosticReply: 'Response',
+    diagnosticFailed: 'No response',
+    diagnosticNoServers: 'Not configured',
+    diagnosticNoUpstream: 'Not detected',
+    diagnosticUdp: 'UDP/53',
+    diagnosticTcp: 'TCP/53',
+    diagnosticIcmp: 'ICMP ping',
+    diagnosticSystemRole: 'DNS configured in Windows',
+    diagnosticReferenceRole: 'Cloudflare reference server',
+    diagnosticSharedRole: 'System DNS and reference address',
+    diagStatusReply: 'Reply · {time} ms',
+    diagStatusReplyNoTime: 'Response received',
+    diagStatusRcode: 'DNS response: {rcode}',
+    diagStatusUnavailable: 'Not tested',
+    diagStatusNoReply: 'No response received',
+    diagStatusTimeout: 'Timed out',
+    diagStatusRefused: 'Connection refused',
+    diagStatusNetwork: 'Network unreachable',
+    diagStatusHost: 'Host unreachable',
+    diagStatusAccess: 'Access denied',
+    diagStatusNotFound: 'ping utility not found',
+    diagStatusNameNotFound: 'Name not found',
+    diagStatusTemporaryDns: 'Temporary system DNS error',
+    diagStatusOther: 'Network error · {code}',
+    diagSystemSuccess: 'System DNS resolved {domain}: {addresses}.',
+    diagSystemFailed: 'System DNS could not resolve {domain}: {error}.',
+    diagUdpOnly: 'UDP/53 did not respond, but TCP/53 works. DNS UDP traffic may be filtered.',
+    diagTcpOnly: 'TCP/53 did not respond, but UDP/53 works.',
+    diagAllDnsFailedPing: 'Neither UDP/53 nor TCP/53 responded, although ICMP works. DNS traffic may be filtered or the resolver may be unreachable.',
+    diagDnsWorks: 'At least one direct DNS request received a response.',
+    diagNoDnsPingWorks: 'Direct DNS requests did not respond, but ICMP works. This does not prove the server is down.',
+    diagNoDnsNoPing: 'Neither DNS nor ICMP responded. Traffic may be filtered or there may be no route.',
+    diagSystemWorksDirectFails: 'System name resolution works, but direct requests to the selected servers do not.',
+    chartDiagnoseAction: 'Open network diagnostics',
+    providerDetailsKicker: 'DNS PROVIDER DETAILS',
+    providerInfoButton: 'Show DNS and encryption setup for {name}',
+    providerAddressesLabel: 'Standard DNS addresses',
+    plainDnsLabel: 'Standard DNS',
+    encryptedDnsLabel: 'Encryption and secure endpoints',
+    dohLabel: 'DNS over HTTPS (DoH)',
+    dotLabel: 'DNS over TLS (DoT)',
+    endpointNotCatalogued: 'No verified endpoint is listed in the catalog',
+    windowsSetupTitle: 'Windows 11 setup',
+    androidSetupTitle: 'Android 9+ setup',
+    windowsSetupWithDoh: 'Settings → Network & Internet → Wi-Fi/Ethernet → DNS server assignment → Edit → Manual. Enter the IP addresses above; enable DNS over HTTPS or “Encrypted only” if Windows offers it for this provider. Use the DoH URL as a manual template if that field is available.',
+    windowsSetupNoDoh: 'The catalog has no verified DoH URL for this provider. Entering an IP address in Windows uses standard, unencrypted DNS.',
+    androidSetupWithDot: 'Settings → Network & Internet → Private DNS → Private DNS provider hostname. Enter {hostname}. This enables DoT; Android Private DNS does not use DoH.',
+    androidSetupNoDot: 'Android Private DNS requires a DoT provider hostname. No verified hostname is listed; check the provider’s current documentation.',
+    encryptionNote: 'Secure DNS endpoints may differ from the IPs used for standard DNS. Replacing an IP alone does not enable encryption.',
+    customProviderDetails: 'DoH/DoT support cannot be reliably determined from a custom IP. Ask the provider for its exact hostname or URL; do not guess.',
+    closeDialog: 'Close',
+    groupExpand: 'Show per-IP results',
+    groupCollapse: 'Collapse per-IP results',
+    includePublicIpInReport: 'Include public IP and provider in the report',
+    reportPrivacyNote: 'The public IP and ISP are excluded by default; interface IPs are never shown or included in the report.',
   },
 };
 
@@ -507,10 +659,20 @@ const state = {
   lastTestStatus: '',
   lastTestDuration: '',
   lastCheckedAt: null,
-  localInfo: null,
+  appInfo: null,
+  networkProfile: null,
+  diagnostics: null,
+  diagnosticsError: null,
+  diagnosticsRunning: false,
+  expandedProviders: new Set(),
+  providerDialogProviderId: null,
+  providerDialogCustomAddress: '',
   appVersion: '',
   externalIp: null,
   externalIpChecked: false,
+  internetProvider: null,
+  profileLoading: false,
+  profileRequestId: 0,
   language: 'ru',
   currentTestAutomatic: false,
 };
@@ -528,10 +690,13 @@ const elements = {
   scanIndicator: document.getElementById('scanIndicator'),
   scanStatus: document.getElementById('scanStatus'),
   scanDuration: document.getElementById('scanDuration'),
-  localIpList: document.getElementById('localIpList'),
-  localHostname: document.getElementById('localHostname'),
   appVersion: document.getElementById('appVersion'),
   externalIpValue: document.getElementById('externalIpValue'),
+  ispValue: document.getElementById('ispValue'),
+  systemDnsValue: document.getElementById('systemDnsValue'),
+  upstreamDnsValue: document.getElementById('upstreamDnsValue'),
+  networkProfileSource: document.getElementById('networkProfileSource'),
+  refreshNetworkProfileButton: document.getElementById('refreshNetworkProfileButton'),
   lastUpdated: document.getElementById('lastUpdated'),
   respondedStat: document.getElementById('respondedStat'),
   respondedTotal: document.querySelector('.stat-blue .stat-unit'),
@@ -539,13 +704,30 @@ const elements = {
   bestDnsName: document.getElementById('bestDnsName'),
   bestPingStat: document.getElementById('bestPingStat'),
   bestPingName: document.getElementById('bestPingName'),
-  averageDnsStat: document.getElementById('averageDnsStat'),
+  medianDnsStat: document.getElementById('medianDnsStat'),
+  chartPanel: document.getElementById('chartPanel'),
   latencyChart: document.getElementById('latencyChart'),
   resultsBody: document.getElementById('resultsBody'),
   networkNotice: document.getElementById('networkNotice'),
-  tableDescription: document.getElementById('tableDescription'),
+  diagnosticsButton: document.getElementById('diagnosticsButton'),
+  diagnosticsPanel: document.getElementById('diagnosticsPanel'),
+  diagnosticsLastUpdated: document.getElementById('diagnosticsLastUpdated'),
+  diagnosticSystemStatus: document.getElementById('diagnosticSystemStatus'),
+  diagnosticSystemDetails: document.getElementById('diagnosticSystemDetails'),
+  diagnosticConfiguredDns: document.getElementById('diagnosticConfiguredDns'),
+  diagnosticUpstreamDns: document.getElementById('diagnosticUpstreamDns'),
+  diagnosticConclusion: document.getElementById('diagnosticConclusion'),
+  diagnosticTargets: document.getElementById('diagnosticTargets'),
+  closeDiagnosticsButton: document.getElementById('closeDiagnosticsButton'),
+  exportReportButton: document.getElementById('exportReportButton'),
+  includePublicIpInReport: document.getElementById('includePublicIpInReport'),
   sortButton: document.getElementById('sortButton'),
   exportButton: document.getElementById('exportButton'),
+  providerDialog: document.getElementById('providerDialog'),
+  providerDialogKicker: document.getElementById('providerDialogKicker'),
+  providerDialogTitle: document.getElementById('providerDialogTitle'),
+  providerDialogBody: document.getElementById('providerDialogBody'),
+  closeProviderDialogButton: document.getElementById('closeProviderDialogButton'),
   toast: document.getElementById('toast'),
   queryDomain: document.getElementById('queryDomain'),
   recordType: document.getElementById('recordType'),
@@ -646,7 +828,7 @@ function applyStaticTranslations() {
     element.setAttribute('aria-label', t(element.dataset.i18nAria));
   });
   renderAppVersion();
-  renderExternalIp();
+  renderNetworkProfile();
   elements.languageRuButton.classList.toggle('is-active', state.language === 'ru');
   elements.languageEnButton.classList.toggle('is-active', state.language === 'en');
   elements.languageRuButton.setAttribute('aria-pressed', String(state.language === 'ru'));
@@ -677,7 +859,13 @@ function setLanguage(language) {
   renderCustomTags();
   updateSelectedCount();
   configureAutoRun();
-  renderLocalInfo();
+  renderNetworkProfile();
+  if (state.diagnostics) renderDiagnostics(state.diagnostics);
+  else if (state.diagnosticsError) renderDiagnostics(null);
+  if (elements.providerDialog.open) {
+    const selectedProvider = PROVIDERS.find((provider) => provider.id === state.providerDialogProviderId) || null;
+    openProviderDetails(selectedProvider, state.providerDialogCustomAddress);
+  }
   if (state.isTesting) {
     const settings = readSettings();
     const mode = getModeLabel(settings.mode);
@@ -794,14 +982,17 @@ function getSelectedServers() {
 function renderProviders() {
   elements.providerList.innerHTML = PROVIDERS.map((provider) => {
     const selected = state.selectedProviders.has(provider.id);
+    const providerName = getProviderName(provider);
+    const infoLabel = t('providerInfoButton', { name: providerName });
     return `<div class="provider-card${selected ? ' is-selected' : ''}">
       <label class="provider-label" for="provider-${provider.id}">
         <input id="provider-${provider.id}" type="checkbox" data-provider="${provider.id}" ${selected ? 'checked' : ''}>
         <span class="provider-check" aria-hidden="true"></span>
         <span class="provider-monogram provider-${provider.className}">${escapeHtml(provider.short)}</span>
-        <span class="provider-copy"><strong>${escapeHtml(getProviderName(provider))}</strong><small>${provider.addresses.map(escapeHtml).join(' · ')}</small></span>
+        <span class="provider-copy"><strong>${escapeHtml(providerName)}</strong><small>${provider.addresses.map(escapeHtml).join(' · ')}</small></span>
         <span class="provider-count">${provider.addresses.length}</span>
       </label>
+      <button class="provider-info-button" type="button" data-provider-info="${provider.id}" aria-label="${escapeHtml(infoLabel)}" title="${escapeHtml(infoLabel)}">i</button>
     </div>`;
   }).join('');
 
@@ -814,6 +1005,12 @@ function renderProviders() {
       markSettingsChanged();
     });
   });
+  elements.providerList.querySelectorAll('[data-provider-info]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const provider = PROVIDERS.find((item) => item.id === button.dataset.providerInfo);
+      if (provider) openProviderDetails(provider);
+    });
+  });
 }
 
 function renderCustomTags() {
@@ -821,9 +1018,11 @@ function renderCustomTags() {
     const hint = item.resolving ? t('customResolving') : (item.ip ? `→ ${item.ip}` : (item.error ? t('ipNotFound') : t('customAdded')));
     const hasError = Boolean(item.error);
     const removeLabel = t('removeAddressAria', { address: item.address });
+    const infoLabel = t('providerInfoButton', { name: item.address });
     return `<span class="custom-tag" title="${escapeHtml(item.address)}${item.ip ? ` → ${escapeHtml(item.ip)}` : ''}">
       <span class="custom-tag-text">${escapeHtml(item.address)}</span>
       <small${hasError ? ' class="dns-error"' : ''}>${escapeHtml(hint)}</small>
+      <button class="custom-info-button" type="button" data-custom-info="${escapeHtml(item.address)}" aria-label="${escapeHtml(infoLabel)}" title="${escapeHtml(infoLabel)}">i</button>
       <button class="remove-tag" type="button" data-remove-custom="${index}" aria-label="${escapeHtml(removeLabel)}" title="${escapeHtml(t('removeTitle'))}">×</button>
     </span>`;
   }).join('');
@@ -834,6 +1033,9 @@ function renderCustomTags() {
       updateSelectedCount();
       markSettingsChanged();
     });
+  });
+  elements.customTags.querySelectorAll('[data-custom-info]').forEach((button) => {
+    button.addEventListener('click', () => openProviderDetails(null, button.dataset.customInfo));
   });
 }
 
@@ -882,6 +1084,47 @@ function getProviderName(provider) {
   return t(keys[provider.id] || 'customServer');
 }
 
+function openProviderDetails(provider, customAddress = '') {
+  state.providerDialogProviderId = provider?.id || null;
+  state.providerDialogCustomAddress = customAddress;
+  const name = provider ? getProviderName(provider) : t('customServer');
+  const addresses = provider?.addresses || (customAddress ? [customAddress] : []);
+  const dohUrl = provider?.dohUrl || '';
+  const dotHostname = provider?.dotHostname || '';
+  const encryptedEndpoint = (label, value) => `<div class="provider-protocol-row"><span>${escapeHtml(label)}</span><code>${value ? escapeHtml(value) : escapeHtml(t('endpointNotCatalogued'))}</code></div>`;
+  const addressList = addresses.length
+    ? addresses.map((address) => `<code class="provider-address-chip">${escapeHtml(address)}</code>`).join('')
+    : `<span>${escapeHtml(t('endpointNotCatalogued'))}</span>`;
+  const windowsInstructions = provider
+    ? (dohUrl ? t('windowsSetupWithDoh') : t('windowsSetupNoDoh'))
+    : t('customProviderDetails');
+  const androidInstructions = provider
+    ? (dotHostname ? t('androidSetupWithDot', { hostname: dotHostname }) : t('androidSetupNoDot'))
+    : t('customProviderDetails');
+
+  elements.providerDialogTitle.textContent = name;
+  elements.providerDialogBody.innerHTML = `<section class="provider-info-section">
+      <h3>${escapeHtml(t('plainDnsLabel'))}</h3>
+      <p class="provider-info-muted">${escapeHtml(t('providerAddressesLabel'))}</p>
+      <div class="provider-address-list">${addressList}</div>
+    </section>
+    <section class="provider-info-section">
+      <h3>${escapeHtml(t('encryptedDnsLabel'))}</h3>
+      ${encryptedEndpoint(t('dohLabel'), dohUrl)}
+      ${encryptedEndpoint(t('dotLabel'), dotHostname)}
+      <p class="provider-info-muted">${escapeHtml(t(provider ? 'encryptionNote' : 'customProviderDetails'))}</p>
+    </section>
+    <div class="provider-setup-grid">
+      <section class="provider-setup-card"><h3>${escapeHtml(t('windowsSetupTitle'))}</h3><p>${escapeHtml(windowsInstructions)}</p></section>
+      <section class="provider-setup-card"><h3>${escapeHtml(t('androidSetupTitle'))}</h3><p>${escapeHtml(androidInstructions)}</p></section>
+    </div>`;
+  if (typeof elements.providerDialog.showModal === 'function') {
+    if (!elements.providerDialog.open) elements.providerDialog.showModal();
+  } else {
+    elements.providerDialog.setAttribute('open', '');
+  }
+}
+
 function markSettingsChanged() {
   if (!state.results.length || state.isTesting || !state.lastTestSignature) return;
   if (getTestSignature() === state.lastTestSignature) {
@@ -903,6 +1146,15 @@ function showToast(message, isError = false) {
   elements.toast.classList.toggle('is-error', isError);
   elements.toast.classList.add('is-visible');
   state.toastTimer = setTimeout(() => elements.toast.classList.remove('is-visible'), 3400);
+}
+
+function median(values) {
+  const sorted = values.filter(Number.isFinite).slice().sort((left, right) => left - right);
+  if (!sorted.length) return null;
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 function formatMs(value, digits = 1) {
@@ -1015,9 +1267,7 @@ function renderStats() {
   const dnsWithTime = dnsResponded.filter((result) => Number.isFinite(result.dns.ms));
   const bestDns = dnsWithTime.reduce((best, result) => !best || result.dns.ms < best.dns.ms ? result : best, null);
   const bestPing = pings.reduce((best, result) => !best || result.ping.ms < best.ping.ms ? result : best, null);
-  const average = dnsWithTime.length
-    ? dnsWithTime.reduce((sum, result) => sum + result.dns.ms, 0) / dnsWithTime.length
-    : null;
+  const medianDnsMs = median(dnsWithTime.map((result) => result.dns.ms));
 
   elements.respondedStat.textContent = dnsTested ? String(dnsResponded.length) : '—';
   elements.respondedTotal.textContent = dnsTested ? `/ ${count}` : '/ —';
@@ -1029,14 +1279,21 @@ function renderStats() {
   elements.bestPingName.textContent = !pingTested
     ? t('icmpDisabled')
     : (bestPing ? `${getLocalizedResultName(bestPing)} · ${bestPing.address}` : (count ? t('icmpNoAnswer') : t('icmpMayBeDisabled')));
-  elements.averageDnsStat.textContent = !dnsTested || average === null ? '—' : formatMs(average);
+  elements.medianDnsStat.textContent = !dnsTested || medianDnsMs === null ? '—' : formatMs(medianDnsMs);
   renderChart(dnsWithTime);
 }
 
 function renderChart(results) {
   if (!results.length) {
-    const message = state.lastSettings.mode === 'ping' ? t('chartNeedsDns') : t('chartNoDns');
-    elements.latencyChart.innerHTML = `<div class="chart-empty"><span class="empty-pulse"></span>${escapeHtml(message)}</div>`;
+    const dnsDisabled = state.lastSettings.mode === 'ping';
+    const message = dnsDisabled ? t('chartNeedsDns') : t('chartNoDns');
+    const detail = dnsDisabled ? '' : t('chartNoDnsDetail');
+    const action = `<button class="chart-diagnostics-button" type="button" data-open-diagnostics>${escapeHtml(t('chartDiagnoseAction'))}</button>`;
+    elements.latencyChart.innerHTML = `<div class="chart-empty-state">
+      <span class="chart-empty-icon" aria-hidden="true">${dnsDisabled ? '↗' : '!'}</span>
+      <div class="chart-empty-copy"><strong>${escapeHtml(message)}</strong>${detail ? `<p>${escapeHtml(detail)}</p>` : ''}</div>
+      ${action}
+    </div>`;
     return;
   }
   const fastestByProvider = groupResultsByProvider(results).map((group) => {
@@ -1057,12 +1314,36 @@ function renderChart(results) {
   }).join('');
 }
 
+function getMetricFailureLabel(metric, kind) {
+  const code = String(metric?.errorCode || '').toUpperCase();
+  if (code === 'TIMEOUT' || code === 'ETIMEDOUT') return t('diagStatusTimeout');
+  if (code === 'ECONNREFUSED') return t('diagStatusRefused');
+  if (code === 'ENETUNREACH') return t('diagStatusNetwork');
+  if (code === 'EHOSTUNREACH') return t('diagStatusHost');
+  if (code === 'EACCES' || code === 'EPERM') return t('diagStatusAccess');
+  if (code === 'PING_NOT_FOUND' || code === 'ENOENT') return t('diagStatusNotFound');
+  if (code === 'ENOTFOUND') return t('diagStatusNameNotFound');
+  if (code === 'EAI_AGAIN') return t('diagStatusTemporaryDns');
+  if (code === 'NO_REPLY') return t('diagStatusNoReply');
+  if (code.startsWith('RCODE_')) {
+    return t('diagStatusRcode', { rcode: metric.rcodeName || code.slice(6) });
+  }
+  if (metric?.error) {
+    const raw = translateBackendError(metric.error);
+    if (raw !== metric.error) return raw;
+  }
+  if (code) return t('diagStatusOther', { code });
+  return kind === 'ping' ? t('diagStatusNoReply') : t('diagStatusTimeout');
+}
+
 function formatMetric(metric, kind) {
   if (!metric?.tested) return { text: '—', className: 'latency-muted', title: t('metricNotRun') };
   const responded = kind === 'dns' ? metric.responded : metric.reachable;
   if (!responded) {
-    const text = kind === 'ping' && metric.error === 'Утилита ping не найдена' ? t('pingUnavailable') : t('timeout');
-    return { text, className: 'latency-muted', title: translateBackendError(metric.error) || t('noReply') };
+    const text = getMetricFailureLabel(metric, kind);
+    const translated = translateBackendError(metric.error);
+    const title = state.language === 'en' && translated === metric.error ? text : (translated || text);
+    return { text, className: 'latency-muted', title };
   }
   const time = metric.display
     ? metric.display.replace(/\s*(?:ms|мс)$/i, ` ${t('milliseconds')}`)
@@ -1076,6 +1357,7 @@ function formatMetric(metric, kind) {
     : '';
   return {
     text,
+    rangeText: attempts > 1 ? range : '',
     className: kind === 'dns' ? (metric.rcode === 0 ? 'dns-good' : 'dns-error') : '',
     title: `${attempts > 1 ? t('replyCount', { received: replyCount, attempts }) : ''}${range}`.trim() || t('answer'),
   };
@@ -1085,7 +1367,8 @@ function renderStackedCell(results, formatter) {
   const items = results.map((result) => {
     const value = formatter(result);
     const detail = value.title ? `${result.address} · ${value.title}` : result.address;
-    return `<span class="result-stack-item ${escapeHtml(value.className || '')}" title="${escapeHtml(detail)}">${escapeHtml(value.text)}</span>`;
+    const range = value.rangeText ? `<small class="result-stack-range">${escapeHtml(value.rangeText)}</small>` : '';
+    return `<span class="result-stack-item ${escapeHtml(value.className || '')}" title="${escapeHtml(detail)}"><span>${escapeHtml(value.text)}</span>${range}</span>`;
   });
   return results.length > 1 ? `<div class="result-stack">${items.join('')}</div>` : items[0];
 }
@@ -1104,6 +1387,28 @@ function getGroupedStatus(results) {
   return { className, label, title };
 }
 
+function metricDetailText(metric, kind) {
+  if (!metric?.tested) return t('metricNotRun');
+  const responded = kind === 'dns' ? metric.responded : metric.reachable;
+  if (!responded) return getMetricFailureLabel(metric, kind);
+  if (Number.isFinite(metric.minMs) && Number.isFinite(metric.maxMs)) {
+    return t('metricRange', { min: formatMs(metric.minMs), max: formatMs(metric.maxMs) });
+  }
+  return Number.isFinite(metric.ms) ? `${formatMs(metric.ms)} ${t('milliseconds')}` : t('answer');
+}
+
+function renderExpandedResult(result) {
+  const dns = formatMetric(result.dns, 'dns');
+  const ping = formatMetric(result.ping, 'ping');
+  return `<article class="expanded-result-card">
+    <header><code>${escapeHtml(result.address)}</code><span>${escapeHtml(t('csvResolvedIp'))}: <code>${escapeHtml(result.ip || '—')}</code></span></header>
+    <div class="expanded-result-metrics">
+      <div class="expanded-result-metric"><span>${escapeHtml(t('columnDnsRtt'))}</span><strong class="${escapeHtml(dns.className || '')}">${escapeHtml(dns.text)}</strong><small>${escapeHtml(metricDetailText(result.dns, 'dns'))}</small></div>
+      <div class="expanded-result-metric"><span>${escapeHtml(t('columnPing'))}</span><strong class="${escapeHtml(ping.className || '')}">${escapeHtml(ping.text)}</strong><small>${escapeHtml(metricDetailText(result.ping, 'ping'))}</small></div>
+    </div>
+  </article>`;
+}
+
 function renderTable() {
   if (!state.results.length) {
     elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>${escapeHtml(t('initialResults'))}</span></td></tr>`;
@@ -1115,16 +1420,29 @@ function renderTable() {
     const name = provider ? getProviderName(provider) : getLocalizedResultName(first);
     const addresses = results.map((result) => result.address).join(' · ');
     const status = getGroupedStatus(results);
+    const expandable = Boolean(provider && results.length > 1);
+    const expanded = expandable && state.expandedProviders.has(provider.id);
+    const infoLabel = t('providerInfoButton', { name });
+    const toggle = expandable
+      ? `<button class="group-expand-button" type="button" data-toggle-provider="${provider.id}" aria-expanded="${expanded}" aria-label="${escapeHtml(t(expanded ? 'groupCollapse' : 'groupExpand'))}" title="${escapeHtml(t(expanded ? 'groupCollapse' : 'groupExpand'))}">${expanded ? '−' : '+'}</button>`
+      : '';
+    const infoButton = provider
+      ? `<button class="server-info-button" type="button" data-provider-info="${provider.id}" aria-label="${escapeHtml(infoLabel)}" title="${escapeHtml(infoLabel)}">i</button>`
+      : `<button class="server-info-button" type="button" data-custom-info="${escapeHtml(first.address)}" aria-label="${escapeHtml(infoLabel)}" title="${escapeHtml(infoLabel)}">i</button>`;
     const ipCell = renderStackedCell(results, (result) => ({ text: result.ip || '—', title: '' }));
     const pingCell = renderStackedCell(results, (result) => formatMetric(result.ping, 'ping'));
     const dnsCell = renderStackedCell(results, (result) => formatMetric(result.dns, 'dns'));
-    return `<tr>
-      <td><div class="server-cell"><span class="server-mark">${escapeHtml(initials)}</span><span class="server-name-copy"><strong>${escapeHtml(name)}</strong><small class="group-addresses" title="${escapeHtml(addresses)}">${escapeHtml(addresses)}</small></span></div></td>
+    const summary = `<tr class="provider-result-row${expanded ? ' is-expanded' : ''}">
+      <td><div class="server-cell">${toggle}<span class="server-mark">${escapeHtml(initials)}</span><span class="server-name-copy"><strong>${escapeHtml(name)}</strong><small class="group-addresses" title="${escapeHtml(addresses)}">${escapeHtml(addresses)}</small></span>${infoButton}</div></td>
       <td class="ip-cell">${ipCell}</td>
       <td class="latency-cell">${pingCell}</td>
       <td class="latency-cell">${dnsCell}</td>
       <td><span class="status-badge ${status.className}" title="${escapeHtml(status.title || status.label)}">${escapeHtml(status.label)}</span></td>
     </tr>`;
+    const details = expanded
+      ? `<tr class="expanded-results-row"><td colspan="5"><div class="expanded-result-list">${results.map(renderExpandedResult).join('')}</div></td></tr>`
+      : '';
+    return `${summary}${details}`;
   });
   elements.resultsBody.innerHTML = rows.join('');
 }
@@ -1154,8 +1472,201 @@ function renderNetworkNotice() {
     : (pingToolAvailable && pingResults.length
       ? t(state.externalIp ? 'networkNoDnsNoPingHttps' : 'networkNoDnsNoPing')
       : t(state.externalIp ? 'networkNoDnsReplyHttps' : 'networkNoDnsReply'));
-  elements.networkNotice.textContent = message;
+  elements.networkNotice.innerHTML = `<span>${escapeHtml(message)}</span><button type="button" class="network-diagnostics-link" data-open-diagnostics>${escapeHtml(t('chartDiagnoseAction'))}</button>`;
   elements.networkNotice.hidden = false;
+}
+
+function diagnosticProbeStatus(metric, kind) {
+  if (!metric?.tested) return { text: t('diagStatusUnavailable'), className: 'is-idle', detail: '' };
+  const responded = kind === 'ping' ? metric.reachable : metric.responded;
+  if (!responded) {
+    const text = getMetricFailureLabel(metric, kind);
+    const translated = translateBackendError(metric.error);
+    const detail = state.language === 'en' && translated === metric.error ? text : (translated || text);
+    return { text, className: 'is-failed', detail };
+  }
+  if (kind === 'dns' && metric.rcode !== 0) {
+    const text = t('diagStatusRcode', { rcode: metric.rcodeName || 'RCODE' });
+    return { text, className: 'is-warning', detail: text };
+  }
+  const text = Number.isFinite(metric.ms)
+    ? t('diagStatusReply', { time: formatMs(metric.ms) })
+    : t('diagStatusReplyNoTime');
+  const detail = Number.isFinite(metric.minMs) && Number.isFinite(metric.maxMs)
+    ? t('metricRange', { min: formatMs(metric.minMs), max: formatMs(metric.maxMs) })
+    : '';
+  return { text, className: 'is-success', detail };
+}
+
+function getDiagnosticConclusion(data) {
+  const probes = Array.isArray(data.probes) ? data.probes : [];
+  const udpWorks = probes.some((probe) => probe.udp?.responded);
+  const tcpWorks = probes.some((probe) => probe.tcp?.responded);
+  const pingWorks = probes.some((probe) => probe.ping?.reachable);
+  const systemWorks = data.systemLookup?.responded;
+  if (systemWorks && !udpWorks && !tcpWorks) return t('diagSystemWorksDirectFails');
+  if (!udpWorks && tcpWorks) return t('diagUdpOnly');
+  if (udpWorks && !tcpWorks) return t('diagTcpOnly');
+  if (udpWorks || tcpWorks) return t('diagDnsWorks');
+  if (pingWorks) return t('diagAllDnsFailedPing');
+  return t('diagNoDnsNoPing');
+}
+
+function getDiagnosticRoleLabel(role) {
+  if (role === 'system') return t('diagnosticSystemRole');
+  if (role === 'system-and-reference') return t('diagnosticSharedRole');
+  return t('diagnosticReferenceRole');
+}
+
+function renderDiagnosticTargets(data) {
+  if (!Array.isArray(data.probes) || !data.probes.length) {
+    elements.diagnosticTargets.innerHTML = `<p class="diagnostic-no-targets">${escapeHtml(t('diagnosticNoServers'))}</p>`;
+    return;
+  }
+  elements.diagnosticTargets.innerHTML = data.probes.map((probe) => {
+    const udp = diagnosticProbeStatus(probe.udp, 'dns');
+    const tcp = diagnosticProbeStatus(probe.tcp, 'dns');
+    const ping = diagnosticProbeStatus(probe.ping, 'ping');
+    const metric = (label, status) => `<div class="diagnostic-probe ${status.className}" title="${escapeHtml(status.detail || status.text)}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(status.text)}</strong></div>`;
+    const targetLabel = probe.local || !probe.address ? t('localResolverHidden') : probe.address;
+    return `<article class="diagnostic-target-card">
+      <div class="diagnostic-target-heading"><strong><code>${escapeHtml(targetLabel)}</code></strong><small>${escapeHtml(getDiagnosticRoleLabel(probe.role))}</small></div>
+      <div class="diagnostic-probe-grid">${metric(t('diagnosticUdp'), udp)}${metric(t('diagnosticTcp'), tcp)}${metric(t('diagnosticIcmp'), ping)}</div>
+    </article>`;
+  }).join('');
+}
+
+function renderDiagnostics(data = state.diagnostics) {
+  elements.exportReportButton.disabled = !data || state.diagnosticsRunning;
+  if (!data) {
+    const failed = Boolean(state.diagnosticsError) && !state.diagnosticsRunning;
+    const errorText = failed ? (translateBackendError(state.diagnosticsError) || t('diagnosticsError')) : '';
+    elements.diagnosticSystemStatus.textContent = failed ? t('diagnosticFailed') : (state.diagnosticsRunning ? t('diagnosticsLoading') : t('diagnosticWaiting'));
+    elements.diagnosticSystemStatus.className = `diagnostic-status ${failed ? 'is-failed' : 'is-idle'}`;
+    elements.diagnosticSystemDetails.textContent = failed ? errorText : '—';
+    elements.diagnosticConfiguredDns.textContent = '—';
+    elements.diagnosticUpstreamDns.textContent = '—';
+    elements.diagnosticConclusion.textContent = failed ? errorText : (state.diagnosticsRunning ? t('diagnosticsLoading') : t('diagnosticInitial'));
+    if (failed) elements.diagnosticsLastUpdated.textContent = t('diagnosticsError');
+    elements.diagnosticTargets.innerHTML = '';
+    return;
+  }
+
+  const lookup = data.systemLookup || {};
+  const lookupSucceeded = Boolean(lookup.responded);
+  const lookupStatus = lookupSucceeded
+    ? (Number.isFinite(lookup.ms) ? t('diagStatusReply', { time: formatMs(lookup.ms) }) : t('diagStatusReplyNoTime'))
+    : getMetricFailureLabel(lookup, 'dns');
+  elements.diagnosticSystemStatus.textContent = lookupStatus;
+  elements.diagnosticSystemStatus.className = `diagnostic-status ${lookupSucceeded ? 'is-success' : 'is-failed'}`;
+  elements.diagnosticSystemDetails.textContent = lookupSucceeded
+    ? t('diagSystemSuccess', { domain: data.settings?.domain || '', addresses: (lookup.addresses || []).join(', ') })
+    : t('diagSystemFailed', { domain: data.settings?.domain || '', error: lookupStatus });
+
+  const systemDnsServers = Array.isArray(data.systemDnsServers) ? data.systemDnsServers : [];
+  elements.diagnosticConfiguredDns.textContent = systemDnsServers.length
+    ? systemDnsServers.map((server) => {
+      const address = typeof server === 'string' ? server : server?.address;
+      if (server?.local || !address || isLoopbackAddress(address)) return t('localResolverHidden');
+      return `${address}${isPrivateNetworkAddress(address) ? ` · ${t('localDnsRelay')}` : ''}`;
+    }).join(', ')
+    : t('diagnosticNoServers');
+  const upstream = data.upstreamResolver?.addresses;
+  elements.diagnosticUpstreamDns.textContent = Array.isArray(upstream) && upstream.length
+    ? `${upstream.join(', ')}${Number.isFinite(data.upstreamResolver.ms) ? ` · ${formatMs(data.upstreamResolver.ms)} ${t('milliseconds')}` : ''}`
+    : t('diagnosticNoUpstream');
+
+  elements.diagnosticConclusion.textContent = getDiagnosticConclusion(data);
+  elements.diagnosticsLastUpdated.textContent = t('diagnosticsUpdated', { time: formatDate(data.checkedAt) });
+  renderDiagnosticTargets(data);
+}
+
+async function runDiagnostics() {
+  if (state.diagnosticsRunning) return;
+  const settings = readSettings();
+  const diagnosticSettings = {
+    domain: settings.domain || DEFAULT_SETTINGS.domain,
+    recordType: settings.recordType,
+    timeoutMs: settings.timeoutMs,
+  };
+  state.diagnosticsRunning = true;
+  state.diagnostics = null;
+  state.diagnosticsError = null;
+  elements.diagnosticsLastUpdated.textContent = t('diagnosticsLoading');
+  renderDiagnostics(null);
+  elements.diagnosticsButton.disabled = true;
+  try {
+    const response = await fetch('/api/diagnostics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(diagnosticSettings),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || t('diagnosticsError'));
+    state.diagnostics = data;
+    renderDiagnostics(data);
+  } catch (error) {
+    state.diagnosticsError = error.message || t('diagnosticsError');
+    const errorText = translateBackendError(state.diagnosticsError) || t('diagnosticsError');
+    elements.diagnosticsLastUpdated.textContent = t('diagnosticsError');
+    elements.diagnosticSystemStatus.textContent = t('diagnosticFailed');
+    elements.diagnosticSystemStatus.className = 'diagnostic-status is-failed';
+    elements.diagnosticSystemDetails.textContent = errorText;
+    elements.diagnosticConclusion.textContent = errorText;
+    elements.diagnosticTargets.innerHTML = '';
+    showToast(errorText, true);
+  } finally {
+    state.diagnosticsRunning = false;
+    elements.diagnosticsButton.disabled = false;
+    if (state.diagnostics) renderDiagnostics(state.diagnostics);
+    else elements.exportReportButton.disabled = true;
+  }
+}
+
+function showDiagnosticsPanel() {
+  elements.diagnosticsPanel.hidden = false;
+  elements.diagnosticsButton.setAttribute('aria-expanded', 'true');
+  return runDiagnostics();
+}
+
+function downloadDiagnosticReport() {
+  if (!state.diagnostics) return;
+  const publicInfoIncluded = elements.includePublicIpInReport.checked;
+  const report = {
+    reportType: 'DNS Pulse diagnostic report',
+    generatedAt: new Date().toISOString(),
+    appVersion: state.appVersion || null,
+    language: state.language,
+    settings: {
+      current: readApiSettings(),
+      selectedServers: getSelectedServers().map(({ name, address }) => ({ name, address })),
+      lastTest: state.lastSettings ? readApiSettings(state.lastSettings) : null,
+      diagnostics: state.diagnostics.settings,
+    },
+    lastTest: {
+      checkedAt: state.lastCheckedAt,
+      duration: state.lastTestDuration,
+      results: state.results,
+    },
+    network: {
+      systemDnsServers: state.networkProfile?.systemDnsServers || state.diagnostics.systemDnsServers || [],
+      upstreamResolver: state.networkProfile?.upstreamResolver || state.diagnostics.upstreamResolver || null,
+    },
+    diagnostics: state.diagnostics,
+    privacy: {
+      publicIpAndProviderIncluded: publicInfoIncluded,
+      localInterfaceAddressesIncluded: false,
+    },
+  };
+  if (publicInfoIncluded) {
+    report.publicNetwork = { ip: state.externalIp || null, provider: state.internetProvider || null };
+  }
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `dns-pulse-diagnostics-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 function setScanState(kind, text, duration = '') {
@@ -1261,66 +1772,168 @@ function configureAutoRun() {
   }
 }
 
-function renderLocalInfo() {
-  state.appVersion = typeof state.localInfo?.version === 'string' ? state.localInfo.version : '';
+function isLoopbackAddress(address) {
+  const value = String(address || '').toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
+  if (value === '::1') return true;
+  const parts = value.split('.').map(Number);
+  return parts.length === 4 && parts[0] === 127;
+}
+
+function isPrivateNetworkAddress(address) {
+  const value = String(address || '').toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
+  const parts = value.split('.').map(Number);
+  if (parts.length === 4 && parts.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)) {
+    const [a, b] = parts;
+    return a === 0 || a === 10 || a === 127 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168 || a === 100 && b >= 64 && b <= 127;
+  }
+  if (value.startsWith('::ffff:')) return isPrivateNetworkAddress(value.slice(7));
+  return value === '::' || value === '::1' || /^f[cd]/.test(value) || /^fe[89ab]/.test(value) || /^ff/.test(value);
+}
+
+function isPublicIpAddress(address) {
+  if (typeof address !== 'string' || address.length > 45 || !/^[0-9a-f:.]+$/i.test(address)) return false;
+  const hasV4Shape = address.includes('.') && !address.includes(':');
+  const hasV6Shape = address.includes(':');
+  return (hasV4Shape || hasV6Shape) && !isPrivateNetworkAddress(address);
+}
+
+function renderNetworkProfile() {
+  state.appVersion = typeof state.appInfo?.version === 'string' ? state.appInfo.version : '';
   renderAppVersion();
-  if (!state.localInfo) {
-    elements.localIpList.innerHTML = '<span class="ip-skeleton"></span>';
-    elements.localHostname.textContent = t('ipDetecting');
-    return;
-  }
-  if (state.localInfo.error) {
-    elements.localIpList.innerHTML = `<span class="ip-address-chip">${escapeHtml(t('unavailable'))}</span>`;
-    elements.localHostname.textContent = t('localIpFailed');
-    return;
-  }
-  const addresses = state.localInfo.localAddresses || [];
-  if (addresses.length) {
-    elements.localIpList.innerHTML = addresses.map((item) => `<span class="ip-address-chip" title="${escapeHtml(item.interface || '')} · ${escapeHtml(item.family)}">${escapeHtml(item.address)}</span>`).join('');
-    elements.localHostname.textContent = `${state.localInfo.hostname || t('localEnvironment')} · ${t('localIpSuffix')}`;
+  renderExternalIp();
+  elements.ispValue.textContent = state.internetProvider || (state.externalIpChecked ? t('networkProfileUnavailable') : t('providerDetecting'));
+  elements.ispValue.title = state.internetProvider || '';
+
+  if (!state.networkProfile) {
+    elements.systemDnsValue.innerHTML = `<span class="network-profile-loading">${escapeHtml(t('providerDetecting'))}</span>`;
+    elements.upstreamDnsValue.innerHTML = `<span class="network-profile-loading">${escapeHtml(t('providerDetecting'))}</span>`;
+    elements.upstreamDnsValue.removeAttribute('title');
+  } else if (state.networkProfile.error) {
+    elements.systemDnsValue.innerHTML = `<span class="network-profile-unavailable">${escapeHtml(t('networkProfileUnavailable'))}</span>`;
+    elements.upstreamDnsValue.innerHTML = `<span class="network-profile-unavailable">${escapeHtml(t('upstreamDnsUnavailable'))}</span>`;
+    elements.upstreamDnsValue.removeAttribute('title');
   } else {
-    elements.localIpList.innerHTML = `<span class="ip-address-chip">${escapeHtml(t('noIpFound'))}</span>`;
-    elements.localHostname.textContent = `${state.localInfo.hostname || t('localEnvironment')} · ${t('noInterface')}`;
+    const servers = Array.isArray(state.networkProfile.systemDnsServers) ? state.networkProfile.systemDnsServers : [];
+    elements.systemDnsValue.innerHTML = servers.length
+      ? servers.map((server) => {
+        const address = typeof server === 'string' ? server : server?.address;
+        const isLocal = Boolean(server?.local) || !address || isLoopbackAddress(address);
+        if (isLocal) return `<span class="network-address-chip"><small>${escapeHtml(t('localResolverHidden'))}</small></span>`;
+        const note = isPrivateNetworkAddress(address) ? t('localDnsRelay') : '';
+        return `<span class="network-address-chip"><code>${escapeHtml(address)}</code>${note ? `<small>${escapeHtml(note)}</small>` : ''}</span>`;
+      }).join('')
+      : `<span class="network-profile-unavailable">${escapeHtml(t('systemDnsEmpty'))}</span>`;
+
+    const upstream = state.networkProfile.upstreamResolver?.addresses;
+    elements.upstreamDnsValue.innerHTML = Array.isArray(upstream) && upstream.length
+      ? upstream.map((address) => `<span class="network-address-chip"><code>${escapeHtml(address)}</code></span>`).join('')
+      : `<span class="network-profile-unavailable">${escapeHtml(t('upstreamDnsUnavailable'))}</span>`;
+    const upstreamError = state.networkProfile.upstreamResolver?.error;
+    if (upstreamError) {
+      elements.upstreamDnsValue.title = getMetricFailureLabel({
+        errorCode: state.networkProfile.upstreamResolver?.errorCode,
+        error: upstreamError,
+      }, 'dns');
+    } else elements.upstreamDnsValue.removeAttribute('title');
   }
+
+  elements.refreshNetworkProfileButton.disabled = state.profileLoading;
+  elements.refreshNetworkProfileButton.classList.toggle('is-loading', state.profileLoading);
+  elements.networkProfileSource.textContent = t('networkProfilePrivacy');
 }
 
-async function loadLocalInfo() {
+async function loadAppInfo() {
   try {
-    const response = await fetch('/api/info');
+    const response = await fetch('/api/info', { cache: 'no-store' });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || t('getIpFailed'));
-    state.localInfo = data;
+    if (!response.ok) throw new Error(data.error || 'Application info unavailable.');
+    state.appInfo = data;
   } catch {
-    state.localInfo = { error: true };
+    state.appInfo = { error: true };
   }
-  renderLocalInfo();
+  renderNetworkProfile();
 }
 
-async function loadExternalIp() {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4500);
+async function loadNetworkProfile(requestId = state.profileRequestId) {
   try {
-    const response = await fetch('https://api64.ipify.org?format=json', {
+    const response = await fetch('/api/network-profile', { cache: 'no-store' });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Network profile unavailable.');
+    if (requestId === state.profileRequestId) state.networkProfile = data;
+  } catch {
+    if (requestId === state.profileRequestId) state.networkProfile = { error: true };
+  }
+  if (requestId === state.profileRequestId) renderNetworkProfile();
+}
+
+async function fetchExternalJson(url, timeoutMs = 4500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
       cache: 'no-store',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error('Public IP lookup failed.');
-    const data = await response.json();
-    const address = typeof data?.ip === 'string' ? data.ip.trim() : '';
-    if (!address || address.length > 45 || !/^[0-9a-f:.]+$/i.test(address)) {
-      throw new Error('Public IP response was invalid.');
-    }
-    state.externalIp = address;
-  } catch {
-    state.externalIp = null;
+    if (!response.ok) throw new Error('External profile lookup failed.');
+    return await response.json();
   } finally {
     clearTimeout(timer);
-    state.externalIpChecked = true;
-    renderExternalIp();
-    if (state.results.length) renderNetworkNotice();
   }
+}
+
+async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
+  state.externalIpChecked = false;
+  state.externalIp = null;
+  state.internetProvider = null;
+  renderNetworkProfile();
+  try {
+    let address = '';
+    let providerName = null;
+    try {
+      const profile = await fetchExternalJson('https://ipwho.is/');
+      if (profile?.success === false) throw new Error('ISP lookup unavailable.');
+      address = typeof profile?.ip === 'string' ? profile.ip.trim() : '';
+      if (!isPublicIpAddress(address)) throw new Error('Public IP response was invalid.');
+      const connection = profile.connection && typeof profile.connection === 'object' ? profile.connection : {};
+      const provider = [connection.isp, connection.org].find((value) => typeof value === 'string' && value.trim());
+      providerName = provider ? provider.trim() : null;
+    } catch {
+      const fallback = await fetchExternalJson('https://api64.ipify.org?format=json');
+      address = typeof fallback?.ip === 'string' ? fallback.ip.trim() : '';
+      if (!isPublicIpAddress(address)) throw new Error('Public IP response was invalid.');
+    }
+    if (requestId === state.profileRequestId) {
+      state.externalIp = address;
+      state.internetProvider = providerName;
+    }
+  } catch {
+    if (requestId === state.profileRequestId) {
+      state.externalIp = null;
+      state.internetProvider = null;
+    }
+  } finally {
+    if (requestId === state.profileRequestId) {
+      state.externalIpChecked = true;
+      renderNetworkProfile();
+      if (state.results.length) renderNetworkNotice();
+    }
+  }
+}
+
+async function refreshNetworkProfile() {
+  state.profileLoading = true;
+  renderNetworkProfile();
+  state.networkProfile = null;
+  state.externalIpChecked = false;
+  state.externalIp = null;
+  state.internetProvider = null;
+  renderNetworkProfile();
+  const requestId = ++state.profileRequestId;
+  await Promise.all([loadNetworkProfile(requestId), loadExternalNetworkInfo(requestId)]);
+  state.profileLoading = false;
+  renderNetworkProfile();
 }
 
 async function resolveCustomServers(items) {
@@ -1481,6 +2094,41 @@ function bindEvents() {
     elements.sortButton.querySelector('span').textContent = state.sorting === 'dns' ? t('sortDns') : t('sortPing');
   });
   elements.exportButton.addEventListener('click', downloadCsv);
+  elements.diagnosticsButton.addEventListener('click', showDiagnosticsPanel);
+  elements.closeDiagnosticsButton.addEventListener('click', () => {
+    elements.diagnosticsPanel.hidden = true;
+    elements.diagnosticsButton.setAttribute('aria-expanded', 'false');
+  });
+  elements.exportReportButton.addEventListener('click', downloadDiagnosticReport);
+  elements.refreshNetworkProfileButton.addEventListener('click', refreshNetworkProfile);
+  elements.closeProviderDialogButton.addEventListener('click', () => {
+    if (typeof elements.providerDialog.close === 'function') elements.providerDialog.close();
+    else elements.providerDialog.removeAttribute('open');
+  });
+  elements.providerDialog.addEventListener('click', (event) => {
+    if (event.target === elements.providerDialog && typeof elements.providerDialog.close === 'function') elements.providerDialog.close();
+  });
+  elements.resultsBody.addEventListener('click', (event) => {
+    const toggleButton = event.target.closest('[data-toggle-provider]');
+    if (toggleButton) {
+      const providerId = toggleButton.dataset.toggleProvider;
+      if (state.expandedProviders.has(providerId)) state.expandedProviders.delete(providerId);
+      else state.expandedProviders.add(providerId);
+      renderTable();
+      return;
+    }
+    const providerInfoButton = event.target.closest('[data-provider-info]');
+    if (providerInfoButton) {
+      const provider = PROVIDERS.find((item) => item.id === providerInfoButton.dataset.providerInfo);
+      if (provider) openProviderDetails(provider);
+      return;
+    }
+    const customInfoButton = event.target.closest('[data-custom-info]');
+    if (customInfoButton) openProviderDetails(null, customInfoButton.dataset.customInfo);
+  });
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-open-diagnostics]')) showDiagnosticsPanel();
+  });
   elements.languageRuButton.addEventListener('click', () => setLanguage('ru'));
   elements.languageEnButton.addEventListener('click', () => setLanguage('en'));
 }
@@ -1493,8 +2141,10 @@ function start() {
   bindEvents();
   updateSelectedCount();
   configureAutoRun();
-  loadLocalInfo();
-  loadExternalIp();
+  const profileRequestId = ++state.profileRequestId;
+  loadAppInfo();
+  loadNetworkProfile(profileRequestId);
+  loadExternalNetworkInfo(profileRequestId);
   runTest();
 }
 

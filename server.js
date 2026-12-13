@@ -5,11 +5,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const net = require('node:net');
-const dns = require('node:dns').promises;
+const dnsModule = require('node:dns');
+const dns = dnsModule.promises;
 const dgram = require('node:dgram');
 const { execFile } = require('node:child_process');
 const { domainToASCII } = require('node:url');
 const { createPingResult } = require('./lib/ping-output');
+const { median } = require('./lib/statistics');
+const { isLocalDeviceAddress, isPublicIpv4, maskLocalSystemDnsServers } = require('./lib/network-profile');
 const { randomInt } = require('node:crypto');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -174,7 +177,11 @@ function normalizeTestSettings(value) {
 
 function withTimeout(promise, timeoutMs, message) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+    const timer = setTimeout(() => {
+      const error = new Error(message);
+      error.code = 'ETIMEDOUT';
+      reject(error);
+    }, timeoutMs);
     timer.unref?.();
     promise.then(
       (value) => {
@@ -246,11 +253,54 @@ function makeDnsQuery(domain, recordType) {
   return { id, packet: Buffer.concat([header, questionName, question]) };
 }
 
+function dnsFailure(error, errorCode) {
+  return {
+    tested: true,
+    responded: false,
+    ms: null,
+    rcode: null,
+    rcodeName: null,
+    errorCode,
+    error,
+  };
+}
+
+function networkErrorDetails(error, transport) {
+  const protocol = `${transport.toUpperCase()}/53`;
+  const errorCode = error?.code || 'SOCKET_ERROR';
+  const messages = {
+    EACCES: `${protocol}: доступ запрещён брандмауэром или системой`,
+    EPERM: `${protocol}: доступ запрещён брандмауэром или системой`,
+    ECONNREFUSED: `${protocol}: соединение отклонено`,
+    ENETUNREACH: `${protocol}: сеть недоступна`,
+    EHOSTUNREACH: `${protocol}: узел недоступен`,
+    ETIMEDOUT: `${protocol}: истекло время подключения`,
+  };
+  return { errorCode, error: messages[errorCode] || `${protocol}: сетевая ошибка (${errorCode})` };
+}
+
+function parseDnsResponse(message, queryId, startedAt) {
+  if (message.length < 12 || message.readUInt16BE(0) !== queryId) return null;
+  const flags = message.readUInt16BE(2);
+  if ((flags & 0x8000) === 0) return null;
+  const rcode = flags & 0x000f;
+  const rcodeName = RCODE_NAMES[rcode] || `RCODE ${rcode}`;
+  return {
+    tested: true,
+    responded: true,
+    ms: Number(process.hrtime.bigint() - startedAt) / 1_000_000,
+    rcode,
+    rcodeName,
+    errorCode: rcode === 0 ? null : `RCODE_${rcode}`,
+    error: rcode === 0 ? null : rcodeName,
+  };
+}
+
 function queryDns(address, settings) {
   return new Promise((resolve) => {
     const family = net.isIP(address);
     if (!family) {
-      resolve({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось определить адрес DNS-сервера.' });
+      resolve(dnsFailure('Не удалось определить адрес DNS-сервера.', 'INVALID_ADDRESS'));
       return;
     }
 
@@ -258,13 +308,14 @@ function queryDns(address, settings) {
     try {
       query = makeDnsQuery(settings.domain, settings.recordType);
     } catch (error) {
-      resolve({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: error.message });
+      resolve(dnsFailure(error.message, 'INVALID_QUERY'));
       return;
     }
 
     const socket = dgram.createSocket(family === 6 ? 'udp6' : 'udp4');
     const startedAt = process.hrtime.bigint();
     let finished = false;
+    let timer;
     const finish = (result) => {
       if (finished) return;
       finished = true;
@@ -276,39 +327,91 @@ function queryDns(address, settings) {
       }
       resolve(result);
     };
-    const timer = setTimeout(() => {
-      finish({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: 'Таймаут DNS-запроса' });
-    }, settings.timeoutMs);
+    timer = setTimeout(() => finish(dnsFailure('Таймаут DNS-запроса по UDP/53.', 'TIMEOUT')), settings.timeoutMs);
 
-    socket.on('error', () => {
-      finish({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось отправить DNS-запрос' });
+    socket.on('error', (error) => {
+      finish(dnsFailure(networkErrorDetails(error, 'udp').error, networkErrorDetails(error, 'udp').errorCode));
     });
     socket.on('message', (message) => {
-      if (message.length < 12 || message.readUInt16BE(0) !== query.id) return;
-      const flags = message.readUInt16BE(2);
-      if ((flags & 0x8000) === 0) return;
-      const rcode = flags & 0x000f;
-      const elapsed = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
-      finish({
-        tested: true,
-        responded: true,
-        ms: elapsed,
-        rcode,
-        rcodeName: RCODE_NAMES[rcode] || `RCODE ${rcode}`,
-        error: rcode === 0 ? null : (RCODE_NAMES[rcode] || `RCODE ${rcode}`),
-      });
+      const result = parseDnsResponse(message, query.id, startedAt);
+      if (result) finish(result);
     });
 
     try {
       socket.connect(53, address, () => {
         socket.send(query.packet, (error) => {
           if (error) {
-            finish({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось отправить DNS-запрос' });
+            const details = networkErrorDetails(error, 'udp');
+            finish(dnsFailure(details.error, details.errorCode));
           }
         });
       });
-    } catch {
-      finish({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось подключиться к DNS-серверу' });
+    } catch (error) {
+      const details = networkErrorDetails(error, 'udp');
+      finish(dnsFailure(details.error, details.errorCode));
+    }
+  });
+}
+
+function queryDnsTcp(address, settings) {
+  return new Promise((resolve) => {
+    const family = net.isIP(address);
+    if (!family) {
+      resolve(dnsFailure('Не удалось определить адрес DNS-сервера.', 'INVALID_ADDRESS'));
+      return;
+    }
+
+    let query;
+    try {
+      query = makeDnsQuery(settings.domain, settings.recordType);
+    } catch (error) {
+      resolve(dnsFailure(error.message, 'INVALID_QUERY'));
+      return;
+    }
+
+    const startedAt = process.hrtime.bigint();
+    let socket;
+    let timer;
+    let received = Buffer.alloc(0);
+    let finished = false;
+    const finish = (result) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      socket?.destroy();
+      resolve(result);
+    };
+    timer = setTimeout(() => finish(dnsFailure('Таймаут DNS-запроса по TCP/53.', 'TIMEOUT')), settings.timeoutMs);
+
+    try {
+      socket = net.createConnection({ host: address, port: 53, family });
+      socket.setNoDelay(true);
+      socket.on('connect', () => {
+        const frame = Buffer.allocUnsafe(query.packet.length + 2);
+        frame.writeUInt16BE(query.packet.length, 0);
+        query.packet.copy(frame, 2);
+        socket.write(frame, (error) => {
+          if (error) {
+            const details = networkErrorDetails(error, 'tcp');
+            finish(dnsFailure(details.error, details.errorCode));
+          }
+        });
+      });
+      socket.on('data', (chunk) => {
+        received = Buffer.concat([received, chunk]);
+        if (received.length < 2) return;
+        const messageLength = received.readUInt16BE(0);
+        if (received.length < messageLength + 2) return;
+        const result = parseDnsResponse(received.subarray(2, messageLength + 2), query.id, startedAt);
+        if (result) finish(result);
+      });
+      socket.on('error', (error) => {
+        const details = networkErrorDetails(error, 'tcp');
+        finish(dnsFailure(details.error, details.errorCode));
+      });
+    } catch (error) {
+      const details = networkErrorDetails(error, 'tcp');
+      finish(dnsFailure(details.error, details.errorCode));
     }
   });
 }
@@ -340,13 +443,14 @@ async function queryDnsRepeated(address, settings) {
   return {
     tested: true,
     responded: responses.length > 0,
-    ms: times.length ? times.reduce((sum, value) => sum + value, 0) / times.length : null,
+    ms: median(times),
     minMs: times.length ? Math.min(...times) : null,
     maxMs: times.length ? Math.max(...times) : null,
     replies: responses.length,
     attempts: settings.attempts,
     rcode: successful?.rcode ?? lastResponse?.rcode ?? null,
     rcodeName: successful?.rcodeName ?? lastResponse?.rcodeName ?? null,
+    errorCode: successful ? null : (lastResponse?.errorCode || measurements.at(-1)?.errorCode || 'TIMEOUT'),
     error: successful ? null : (lastResponse?.error || measurements.at(-1)?.error || 'Нет DNS-ответа'),
   };
 }
@@ -397,30 +501,154 @@ async function mapLimit(items, limit, mapper) {
   return results;
 }
 
-function getLocalAddresses() {
-  const addresses = [];
-  for (const [interfaceName, records] of Object.entries(os.networkInterfaces())) {
-    for (const record of records || []) {
-      const family = typeof record.family === 'number'
-        ? (record.family === 4 ? 'IPv4' : 'IPv6')
-        : record.family;
-      if (!record.internal && (family === 'IPv4' || family === 'IPv6')) {
-        addresses.push({ address: record.address, family, interface: interfaceName });
-      }
-    }
+function getConfiguredDnsServerAddresses() {
+  try {
+    return [...new Set(dnsModule.getServers().filter((address) => typeof address === 'string' && address.trim()))].slice(0, 8);
+  } catch {
+    return [];
   }
-  addresses.sort((a, b) => (a.family === 'IPv4' ? 0 : 1) - (b.family === 'IPv4' ? 0 : 1));
-  return addresses;
+}
+
+function getLocalInterfaceAddresses() {
+  try {
+    return Object.values(os.networkInterfaces()).flatMap((records) =>
+      (records || []).map((record) => record.address).filter(Boolean)
+    );
+  } catch {
+    return [];
+  }
+}
+
+function getSystemDnsServers() {
+  return maskLocalSystemDnsServers(getConfiguredDnsServerAddresses(), getLocalInterfaceAddresses());
+}
+
+async function resolveThroughSystemDns(domain, timeoutMs) {
+  const startedAt = process.hrtime.bigint();
+  try {
+    const records = await withTimeout(
+      dns.lookup(domain, { all: true, verbatim: false }),
+      timeoutMs,
+      'Истекло время системного DNS-запроса.'
+    );
+    const addresses = [...new Set(records.map((record) => record.address))];
+    return {
+      tested: true,
+      responded: addresses.length > 0,
+      addresses,
+      ms: Number(process.hrtime.bigint() - startedAt) / 1_000_000,
+      errorCode: addresses.length ? null : 'NO_ADDRESS',
+      error: addresses.length ? null : 'Системный DNS не вернул IP-адрес.',
+    };
+  } catch (error) {
+    return {
+      tested: true,
+      responded: false,
+      addresses: [],
+      ms: null,
+      errorCode: error.code || 'SYSTEM_DNS_ERROR',
+      error: error.message || 'Не удалось разрешить имя через системный DNS.',
+    };
+  }
+}
+
+async function discoverUpstreamResolvers(timeoutMs = 2000) {
+  const startedAt = process.hrtime.bigint();
+  try {
+    const addresses = await withTimeout(
+      dns.resolve4('whoami.akamai.net'),
+      timeoutMs,
+      'Таймаут определения внешнего DNS-резолвера.'
+    );
+    const publicAddresses = [...new Set(addresses.filter(isPublicIpv4))];
+    return {
+      addresses: publicAddresses,
+      method: 'whoami.akamai.net',
+      ms: Number(process.hrtime.bigint() - startedAt) / 1_000_000,
+      errorCode: publicAddresses.length ? null : 'NON_PUBLIC_RESULT',
+      error: publicAddresses.length ? null : 'DNS не вернул публичный адрес внешнего резолвера.',
+    };
+  } catch (error) {
+    return {
+      addresses: [],
+      method: 'whoami.akamai.net',
+      ms: null,
+      errorCode: error.code || 'UPSTREAM_LOOKUP_FAILED',
+      error: error.message || 'Не удалось определить внешний DNS-резолвер.',
+    };
+  }
+}
+
+function normalizeDiagnosticSettings(input) {
+  const domain = normalizeQueryDomain(input?.domain ?? 'example.com');
+  const recordType = String(input?.recordType ?? 'A').toUpperCase();
+  const timeoutMs = Number(input?.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  if (!Object.hasOwn(DNS_RECORD_TYPES, recordType)) throw badRequest('Выберите поддерживаемый тип DNS-записи.');
+  if (!ALLOWED_TIMEOUTS.includes(timeoutMs)) throw badRequest('Таймаут должен быть 1, 2, 3 или 5 секунд.');
+  return { domain, recordType, timeoutMs, attempts: 1 };
+}
+
+async function runNetworkDiagnostics(settings) {
+  const configuredAddresses = getConfiguredDnsServerAddresses();
+  const localInterfaceAddresses = getLocalInterfaceAddresses();
+  const systemDnsServers = maskLocalSystemDnsServers(configuredAddresses, localInterfaceAddresses);
+  const targets = new Map();
+  for (const address of configuredAddresses.slice(0, 4)) {
+    if (net.isIP(address)) targets.set(address, { address, local: isLocalDeviceAddress(address, localInterfaceAddresses), role: 'system' });
+  }
+  if (!targets.has('1.1.1.1')) targets.set('1.1.1.1', { address: '1.1.1.1', local: false, role: 'reference' });
+  else targets.get('1.1.1.1').role = 'system-and-reference';
+
+  const [systemLookup, upstreamResolver, probes] = await Promise.all([
+    resolveThroughSystemDns(settings.domain, settings.timeoutMs),
+    discoverUpstreamResolvers(Math.min(settings.timeoutMs, 2500)),
+    Promise.all([...targets.values()].map(async (target) => {
+      const [udp, tcp, ping] = await Promise.all([
+        queryDns(target.address, settings),
+        queryDnsTcp(target.address, settings),
+        pingHost(target.address, settings),
+      ]);
+      return {
+        address: target.local ? null : target.address,
+        local: target.local,
+        role: target.role,
+        udp,
+        tcp,
+        ping,
+      };
+    })),
+  ]);
+
+  return {
+    checkedAt: new Date().toISOString(),
+    settings: { domain: settings.domain, recordType: settings.recordType, timeoutMs: settings.timeoutMs },
+    systemDnsServers,
+    systemLookup,
+    upstreamResolver,
+    probes,
+  };
 }
 
 async function handleApi(req, res, pathname) {
   if (pathname === '/api/info' && req.method === 'GET') {
+    json(res, 200, { version: APP_VERSION });
+    return;
+  }
+
+  if (pathname === '/api/network-profile' && req.method === 'GET') {
+    const upstreamResolver = await discoverUpstreamResolvers();
     json(res, 200, {
-      hostname: os.hostname(),
-      localAddresses: getLocalAddresses(),
-      platform: os.platform(),
-      version: APP_VERSION,
+      checkedAt: new Date().toISOString(),
+      systemDnsServers: getSystemDnsServers(),
+      upstreamResolver,
     });
+    return;
+  }
+
+  if (pathname === '/api/diagnostics' && req.method === 'POST') {
+    const body = await readJson(req);
+    const settings = normalizeDiagnosticSettings(body);
+    json(res, 200, await runNetworkDiagnostics(settings));
     return;
   }
 

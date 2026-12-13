@@ -40,26 +40,32 @@
           <h1><span data-i18n="heroTitleFirst">Найдите DNS,</span><br><span data-i18n="heroTitleSecond">который отвечает быстрее.</span></h1>
           <p class="hero-description" data-i18n="heroDescription">Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.</p>
         </div>
-        <aside class="ip-card" aria-label="Автоматически определённые IP-адреса" data-i18n-aria="ipCardAria">
+        <aside class="ip-card network-card" aria-label="Сетевой профиль" data-i18n-aria="networkProfileAria">
           <div class="ip-card-top">
             <span class="ip-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-4.4 7-11a7 7 0 1 0-14 0c0 6.6 7 11 7 11Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.7"/></svg>
             </span>
-            <span class="ip-card-label" data-i18n="ipCardLabel">IP-адреса устройства</span>
-            <span class="live-dot" title="Определяется автоматически" data-i18n-title="ipAutoTitle"></span>
+            <span class="ip-card-label" data-i18n="networkProfileTitle">Сетевой профиль</span>
+            <button id="refreshNetworkProfileButton" class="profile-refresh" type="button" title="Обновить сетевой профиль" aria-label="Обновить сетевой профиль" data-i18n-title="refreshNetworkProfile" data-i18n-aria="refreshNetworkProfile">↻</button>
           </div>
-          <div class="ip-field public-ip-field">
-            <span class="ip-field-label" data-i18n="publicIpLabel">Внешний IP</span>
-            <span id="externalIpValue" class="ip-address-chip ip-public-address" role="status" aria-live="polite" data-i18n="ipDetecting">Определяем…</span>
+          <div class="ip-field">
+            <span class="ip-field-label" data-i18n="publicIpLabel">Публичный IP</span>
+            <span id="externalIpValue" class="ip-address-chip ip-public-address" role="status" aria-live="polite" data-i18n="publicIpLoading">Определяем…</span>
           </div>
-          <div class="ip-field local-ip-field">
-            <span class="ip-field-label" data-i18n="localAddressesLabel">Локальные IP</span>
-            <div id="localIpList" class="local-ip-list">
-              <span class="ip-skeleton"></span>
-            </div>
+          <div class="network-profile-row">
+            <span class="ip-field-label" data-i18n="internetProviderLabel">Интернет-провайдер</span>
+            <strong id="ispValue" class="network-profile-value" data-i18n="providerDetecting">Определяем…</strong>
           </div>
-          <div id="localHostname" class="local-hostname" data-i18n="ipDetecting">Определяем адреса…</div>
-          <small class="ip-source" data-i18n="publicIpSource">Для внешнего IP отправляется запрос к api64.ipify.org</small>
+          <div class="network-profile-row">
+            <span class="ip-field-label" data-i18n="systemDnsLabel">DNS, настроенные в Windows</span>
+            <div id="systemDnsValue" class="network-address-list"><span class="network-profile-loading" data-i18n="providerDetecting">Определяем…</span></div>
+          </div>
+          <div class="network-profile-row">
+            <span class="ip-field-label" data-i18n="upstreamDnsLabel">Внешний DNS-резолвер</span>
+            <div id="upstreamDnsValue" class="network-address-list"><span class="network-profile-loading" data-i18n="providerDetecting">Определяем…</span></div>
+          </div>
+          <small id="networkProfileSource" class="ip-source" data-i18n="networkProfilePrivacy">Публичный IP отправляется внешнему сервису для определения провайдера; адреса интерфейсов не показываются и не включаются в отчёт.</small>
+          <small class="ip-source network-profile-caveat" data-i18n="upstreamDetectionCaveat">Если Windows использует роутер как DNS, его upstream показывается только при успешном контрольном запросе.</small>
         </aside>
       </section>
 
@@ -75,7 +81,6 @@
             </div>
           </div>
           <div class="settings-header-actions">
-            <span id="settingsSaved" class="settings-saved"><span></span><span data-i18n="settingsSaved">Настройки сохраняются</span></span>
             <button id="resetSettingsButton" class="text-button" type="button" data-i18n="resetSettings">Сбросить</button>
           </div>
         </div>
@@ -217,6 +222,10 @@
               <p id="lastUpdated" class="last-updated" data-i18n="lastUpdatedInitial">Ожидание первого измерения</p>
             </div>
             <div class="results-actions">
+              <button id="diagnosticsButton" class="diagnostics-button" type="button" aria-label="Запустить диагностику сети" aria-controls="diagnosticsPanel" aria-expanded="false" data-i18n-aria="diagnosticsButtonAria">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16 5v4.4c0 4-2.4 6.6-6 8.1-3.6-1.5-6-4.1-6-8.1V5l6-2.5Z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.7 10h2l1.2-2.3 2.1 4.6 1.2-2.3h2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span data-i18n="diagnosticsButton">Диагностика</span>
+              </button>
               <button id="sortButton" class="sort-button" type="button" aria-label="Изменить сортировку" data-i18n-aria="sortAria">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5h10M7 10h8M9 15h6M4 5v10m0 0-2-2m2 2 2-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>DNS RTT ↑</span>
@@ -227,6 +236,42 @@
             </div>
           </div>
           <div id="networkNotice" class="network-notice" role="status" aria-live="polite" hidden></div>
+
+          <section id="diagnosticsPanel" class="diagnostics-panel" aria-labelledby="diagnosticsTitle" hidden>
+            <div class="diagnostics-panel-heading">
+              <div>
+                <h3 id="diagnosticsTitle" data-i18n="diagnosticsTitle">Диагностика сетевого пути</h3>
+                <p id="diagnosticsLastUpdated" data-i18n="diagnosticsInitial">Проверьте системный DNS, UDP/53, TCP/53 и ICMP.</p>
+              </div>
+              <div class="diagnostics-panel-actions">
+                <button id="exportReportButton" class="report-button" type="button" disabled data-i18n="exportReport">Скачать отчёт</button>
+                <button id="closeDiagnosticsButton" class="dialog-close-button" type="button" aria-label="Скрыть диагностику" data-i18n-aria="closeDiagnostics">×</button>
+              </div>
+            </div>
+            <div class="diagnostic-summary-grid">
+              <article class="diagnostic-summary-card">
+                <span data-i18n="systemLookupLabel">Системное разрешение</span>
+                <strong id="diagnosticSystemStatus" data-i18n="diagnosticWaiting">Ожидание</strong>
+                <small id="diagnosticSystemDetails">—</small>
+              </article>
+              <article class="diagnostic-summary-card">
+                <span data-i18n="configuredDnsLabel">DNS в настройках ОС</span>
+                <strong id="diagnosticConfiguredDns">—</strong>
+                <small data-i18n="configuredDnsNote">Адрес, к которому обращается система</small>
+              </article>
+              <article class="diagnostic-summary-card">
+                <span data-i18n="upstreamDnsLabel">Внешний DNS-резолвер</span>
+                <strong id="diagnosticUpstreamDns">—</strong>
+                <small data-i18n="upstreamDnsNote">Определяется через whoami.akamai.net</small>
+              </article>
+            </div>
+            <p id="diagnosticConclusion" class="diagnostic-conclusion" data-i18n="diagnosticInitial">Запустите диагностику, чтобы сравнить сетевые пути.</p>
+            <div id="diagnosticTargets" class="diagnostic-targets"></div>
+            <div class="diagnostics-footer">
+              <label class="report-private-option"><input id="includePublicIpInReport" type="checkbox"><span data-i18n="includePublicIpInReport">Включить публичный IP и провайдера в отчёт</span></label>
+              <small data-i18n="reportPrivacyNote">Публичный IP и провайдер исключены по умолчанию; адреса интерфейсов не показываются и не включаются в отчёт.</small>
+            </div>
+          </section>
 
           <div class="stats-grid">
             <article class="stat-card stat-blue">
@@ -245,17 +290,17 @@
               <div id="bestPingName" class="stat-foot" data-i18n="icmpMayBeDisabled">Может быть отключён</div>
             </article>
             <article class="stat-card stat-amber">
-              <div class="stat-label" data-i18n="statAverageDns">Средний DNS RTT</div>
-              <div class="stat-value"><span id="averageDnsStat">—</span><span class="stat-unit" data-i18n="milliseconds">мс</span></div>
-              <div class="stat-foot" data-i18n="statAverageFoot">По ответившим серверам</div>
+              <div class="stat-label" data-i18n="statAverageDns">Медианный DNS RTT</div>
+              <div class="stat-value"><span id="medianDnsStat">—</span><span class="stat-unit" data-i18n="milliseconds">мс</span></div>
+              <div class="stat-foot" data-i18n="statAverageFoot">Медиана ответивших серверов</div>
             </article>
           </div>
 
-          <section class="chart-panel" aria-labelledby="chartTitle">
+          <section id="chartPanel" class="chart-panel" aria-labelledby="chartTitle">
             <div class="chart-heading">
               <div>
                 <h3 id="chartTitle" data-i18n="chartTitle">Самые быстрые ответы DNS</h3>
-                <p data-i18n="chartSubtitle">Меньше — быстрее · измерение UDP-запросом</p>
+                <p data-i18n="chartSubtitle">Меньше — быстрее · медиана UDP-запросов</p>
               </div>
               <span class="chart-unit" data-i18n="milliseconds">мс</span>
             </div>
@@ -300,6 +345,16 @@
       </footer>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <dialog id="providerDialog" class="provider-dialog" aria-labelledby="providerDialogTitle">
+      <div class="provider-dialog-heading">
+        <div>
+          <div id="providerDialogKicker" class="panel-kicker" data-i18n="providerDetailsKicker">DNS-ПРОВАЙДЕР</div>
+          <h2 id="providerDialogTitle">DNS-провайдер</h2>
+        </div>
+        <button id="closeProviderDialogButton" class="dialog-close-button" type="button" aria-label="Закрыть" data-i18n-aria="closeDialog">×</button>
+      </div>
+      <div id="providerDialogBody" class="provider-dialog-body"></div>
+    </dialog>
   </div>
 </body>
 </html>

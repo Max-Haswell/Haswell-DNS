@@ -30,6 +30,20 @@ test('decodes Russian CP1251 output', () => {
   assert.equal(parsed.samples[0].ms, 14);
 });
 
+test('uses median RTT and preserves the range for repeated ping replies', () => {
+  const output = Buffer.from([
+    'Reply from 1.1.1.1: bytes=32 time=2ms TTL=58',
+    'Reply from 1.1.1.1: bytes=32 time=100ms TTL=58',
+    'Reply from 1.1.1.1: bytes=32 time=14ms TTL=58',
+  ].join('\r\n'));
+  const result = createPingResult(null, output, 3, 'win32');
+
+  assert.equal(result.ms, 14);
+  assert.equal(result.minMs, 2);
+  assert.equal(result.maxMs, 100);
+  assert.equal(result.replies, 3);
+});
+
 test('uses a successful ping exit code when the output code page is unknown', () => {
   const result = createPingResult(null, Buffer.from('unrecognized ping output'), 3, 'win32');
 
@@ -44,5 +58,6 @@ test('does not treat a failed ping process as a reply', () => {
   const result = createPingResult(error, Buffer.from('Request timed out.\r\n'), 1, 'win32');
 
   assert.equal(result.reachable, false);
+  assert.equal(result.errorCode, 'NO_REPLY');
   assert.equal(result.error, 'Нет ICMP-ответа');
 });
