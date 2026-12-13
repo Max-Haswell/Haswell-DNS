@@ -96,6 +96,14 @@ if (!app.requestSingleInstanceLock()) {
             const pingSortButton = document.querySelector('[data-sort-key="ping"]');
             const dnsSortButton = document.querySelector('[data-sort-key="dns"]');
             const providerIcons = [...document.querySelectorAll('.provider-logo')];
+            const providerIconFailures = providerIcons.filter((icon) => {
+              if (icon.classList.contains('provider-logo-fallback')) return !icon.textContent.trim();
+              return !(icon instanceof HTMLImageElement && icon.complete && icon.naturalWidth > 0);
+            }).map((icon) => ({
+              provider: icon.closest('[data-provider-card]')?.getAttribute('data-provider-card') || '',
+              source: icon.getAttribute('src') || '',
+              type: icon.tagName.toLowerCase(),
+            }));
             const providers = window.DNSPulse?.getProviders?.() || [];
             const expectedProviderGroups = providers.length;
             const providerLabel = window.DNSPulse?.getInternetProviderLabel;
@@ -105,7 +113,7 @@ if (!app.requestSingleInstanceLock()) {
               providerLabel({ company: { name: 'Example Company' } }) === 'Example Company' &&
               providerLabel({ connection: { isp: 'unknown', org: 'AS64501 Fallback Carrier' } }) === 'Fallback Carrier' &&
               providerLabel({ org: 'unknown' }) === null;
-            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false, brandIconLoaded: false, brandAuthorVisible: false, headerSortWorks: false, providerIconsLoaded: false, internetProviderParsingWorks, expectedProviderGroups, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
+            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false, brandIconLoaded: false, brandAuthorVisible: false, headerSortWorks: false, providerIconsLoaded: false, providerIconFailures, internetProviderParsingWorks, expectedProviderGroups, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
             const infoResponse = await fetch('/api/info');
             const info = infoResponse.ok ? await infoResponse.json() : null;
             const expectedVersion = typeof info?.version === 'string' ? 'v' + info.version : '';
@@ -170,7 +178,8 @@ if (!app.requestSingleInstanceLock()) {
               brandIconLoaded: brandIcon instanceof HTMLImageElement && brandIcon.complete && brandIcon.naturalWidth > 0,
               brandAuthorVisible: brandAuthor?.textContent.trim() === 'Автор: Max_Haswell',
               headerSortWorks,
-              providerIconsLoaded: providerIcons.length === expectedProviderGroups && providerIcons.every((icon) => icon.complete && icon.naturalWidth > 0),
+              providerIconsLoaded: providerIcons.length === expectedProviderGroups && providerIconFailures.length === 0,
+              providerIconFailures,
               internetProviderParsingWorks,
               expectedProviderGroups,
               networkLookupsFinished,
@@ -194,6 +203,7 @@ if (!app.requestSingleInstanceLock()) {
             brandAuthorVisible: smokeChecks.brandAuthorVisible === true,
             headerSortWorks: smokeChecks.headerSortWorks === true,
             providerIconsLoaded: smokeChecks.providerIconsLoaded === true,
+            providerIconFailures: smokeChecks.providerIconFailures || [],
             internetProviderParsingWorks: smokeChecks.internetProviderParsingWorks === true,
             expectedProviderGroups: smokeChecks.expectedProviderGroups,
             networkLookupsFinished: smokeChecks.networkLookupsFinished === true,
