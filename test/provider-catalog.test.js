@@ -73,6 +73,15 @@ test('COMSS resolver catalog includes every previously missing provider without 
   assert.ok(familyAddressCount <= 128, 'The expanded catalog must fit within the IPv4/IPv6 API limit.');
 });
 
+test('standard OpenDNS secure endpoints match Cisco documentation', () => {
+  const provider = readProviderCatalog().find((item) => item.id === 'opendns');
+  assert.ok(provider, 'The standard OpenDNS profile must remain in the browser catalog.');
+  assert.deepEqual(Array.from(provider.addresses), ['208.67.222.222', '208.67.220.220']);
+  assert.deepEqual(Array.from(provider.addressesV6), ['2620:119:35::35', '2620:119:53::53']);
+  assert.equal(provider.dohUrl, 'https://dns.opendns.com/dns-query');
+  assert.equal(provider.dotHostname, 'dns.opendns.com');
+});
+
 test('browser and server agree on DoH and DoT endpoints for supported providers', () => {
   const providers = readProviderCatalog();
   const secureProviders = readSecureDnsCatalog();
