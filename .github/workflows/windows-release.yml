@@ -5,6 +5,12 @@ on:
     branches:
       - '**'
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish a stable GitHub release after the Windows build and smoke test
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: write
@@ -24,7 +30,7 @@ jobs:
           cache: npm
 
       - name: Set application and release version
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
@@ -54,14 +60,14 @@ jobs:
         run: npm run smoke:windows
 
       - name: Rename release artifact
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         shell: pwsh
         run: |
           Rename-Item -Path "dist/DNS.Pulse.exe" -NewName $env:RELEASE_FILE
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Stable release $env:RELEASE_TAG`n`nBuilt the standalone Windows x64 desktop application $env:RELEASE_FILE. This is a stable release, not a prerelease."
 
       - name: Publish GitHub release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
