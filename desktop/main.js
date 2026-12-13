@@ -60,6 +60,7 @@ if (!app.requestSingleInstanceLock()) {
       show: false,
       autoHideMenuBar: true,
       backgroundColor: '#f4f7fb',
+      icon: path.join(__dirname, '..', 'public', 'app-icon.png'),
       webPreferences: {
         contextIsolation: true,
         nodeIntegration: false,
@@ -89,7 +90,9 @@ if (!app.requestSingleInstanceLock()) {
             const concurrency = document.getElementById('concurrency');
             const appVersion = document.getElementById('appVersion');
             const externalIp = document.getElementById('externalIpValue');
-            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false };
+            const brandIcon = document.querySelector('.brand-mark');
+            const providerIcons = [...document.querySelectorAll('.provider-logo')];
+            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false, brandIconLoaded: false, providerIconsLoaded: false };
             const infoResponse = await fetch('/api/info');
             const info = infoResponse.ok ? await infoResponse.json() : null;
             const expectedVersion = typeof info?.version === 'string' ? 'v' + info.version : '';
@@ -116,6 +119,8 @@ if (!app.requestSingleInstanceLock()) {
               displayedVersion: appVersion.textContent,
               externalIpVisible: externalIp.textContent.length > 0,
               providerGroupingWorks: groups.length === 2 && cloudflareGroup?.results.length === 2,
+              brandIconLoaded: brandIcon instanceof HTMLImageElement && brandIcon.complete && brandIcon.naturalWidth > 0,
+              providerIconsLoaded: providerIcons.length === 8 && providerIcons.every((icon) => icon.complete && icon.naturalWidth > 0),
             };
           })()`);
           fs.mkdirSync(path.dirname(smokeFile), { recursive: true });
@@ -128,6 +133,8 @@ if (!app.requestSingleInstanceLock()) {
             displayedVersion: smokeChecks.displayedVersion,
             externalIpVisible: smokeChecks.externalIpVisible === true,
             providerGroupingWorks: smokeChecks.providerGroupingWorks === true,
+            brandIconLoaded: smokeChecks.brandIconLoaded === true,
+            providerIconsLoaded: smokeChecks.providerIconsLoaded === true,
             url: origin,
             title: mainWindow.getTitle(),
           }), 'utf8');

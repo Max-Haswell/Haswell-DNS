@@ -48,14 +48,18 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
 };
 
-// Read the three known UI files once. This also keeps them accessible from the
+// Read the known UI assets once. This also keeps them accessible from the
 // read-only snapshot filesystem inside the packaged Windows executable.
-const STATIC_ASSETS = new Map([
+const PROVIDER_ICON_NAMES = ['cloudflare', 'google', 'quad9', 'opendns', 'adguard', 'yandex', 'cleanbrowsing', 'comodo'];
+const STATIC_FILES = [
   ['/', 'index.html'],
   ['/index.html', 'index.html'],
   ['/styles.css', 'styles.css'],
   ['/app.js', 'app.js'],
-].map(([route, fileName]) => {
+  ['/app-icon.svg', 'app-icon.svg'],
+  ...PROVIDER_ICON_NAMES.map((name) => [`/icons/${name}.svg`, path.join('icons', `${name}.svg`)]),
+];
+const STATIC_ASSETS = new Map(STATIC_FILES.map(([route, fileName]) => {
   const extension = path.extname(fileName).toLowerCase();
   return [route, {
     body: fs.readFileSync(path.join(PUBLIC_DIR, fileName)),
@@ -487,6 +491,83 @@ async function probeServer(entry, settings) {
   return { ...base, ip, family, ping, dns: dnsResult };
 }
 
+async function probeServerSafely(entry, settings) {
+  const deadlineMs = RESOLVE_TIMEOUT_MS + (settings.timeoutMs * settings.attempts) + 4000;
+  try {
+    return await withTimeout(
+      probeServer(entry, settings),
+      deadlineMs,
+      'Превышено время ожидания проверки DNS-сервера.'
+    );
+  } catch (error) {
+    const message = error.message || 'Не удалось завершить проверку DNS-сервера.';
+    const errorCode = error.code || 'ETIMEDOUT';
+    const pingTested = settings.mode !== 'dns';
+    const dnsTested = settings.mode !== 'ping';
+    return {
+      name: entry.name,
+      address: entry.address,
+      ip: null,
+      family: null,
+      ping: {
+        tested: pingTested,
+        reachable: false,
+        ms: null,
+        minMs: null,
+        maxMs: null,
+        replies: 0,
+        attempts: settings.attempts,
+        display: null,
+        error: pingTested ? message : null,
+        errorCode: pingTested ? errorCode : null,
+      },
+      dns: {
+        tested: dnsTested,
+        responded: false,
+        ms: null,
+        minMs: null,
+        maxMs: null,
+        replies: 0,
+        attempts: settings.attempts,
+        rcode: null,
+        rcodeName: null,
+        error: dnsTested ? message : null,
+        errorCode: dnsTested ? errorCode : null,
+      },
+      error: null,
+    };
+  }
+}
+
+function writeNdjson(res, event) {
+  if (res.destroyed || res.writableEnded) return;
+  res.write(`${JSON.stringify(event)}\n`);
+}
+
+async function streamTestResults(res, entries, settings) {
+  res.writeHead(200, {
+    'Content-Type': 'application/x-ndjson; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Accel-Buffering': 'no',
+  });
+  const startedAt = Date.now();
+  writeNdjson(res, { type: 'start', total: entries.length });
+  await mapLimit(entries, settings.concurrency, async (entry, index) => {
+    const result = await probeServerSafely(entry, settings);
+    writeNdjson(res, { type: 'result', index, result });
+    return result;
+  });
+  if (res.destroyed || res.writableEnded) return;
+  writeNdjson(res, {
+    type: 'done',
+    settings,
+    durationMs: Date.now() - startedAt,
+    checkedAt: new Date().toISOString(),
+  });
+  res.end();
+}
+
 async function mapLimit(items, limit, mapper) {
   const results = new Array(items.length);
   let nextIndex = 0;
@@ -680,8 +761,12 @@ async function handleApi(req, res, pathname) {
     }
     const settings = normalizeTestSettings(body.settings);
     const entries = body.servers.map(makeEntry);
+    if (body.stream === true) {
+      await streamTestResults(res, entries, settings);
+      return;
+    }
     const startedAt = Date.now();
-    const results = await mapLimit(entries, settings.concurrency, (entry) => probeServer(entry, settings));
+    const results = await mapLimit(entries, settings.concurrency, (entry) => probeServerSafely(entry, settings));
     json(res, 200, { results, settings, durationMs: Date.now() - startedAt, checkedAt: new Date().toISOString() });
     return;
   }

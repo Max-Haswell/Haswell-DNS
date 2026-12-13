@@ -1,12 +1,3 @@
-.provider-cloudflare { --provider-ink: #b96827; --provider-bg: #fff2e8; }
-.provider-google { --provider-ink: #4f75bd; --provider-bg: #edf3ff; }
-.provider-quad9 { --provider-ink: #418d70; --provider-bg: #eaf7f0; }
-.provider-opendns { --provider-ink: #5c73c1; --provider-bg: #eef1ff; }
-.provider-adguard { --provider-ink: #2e8b86; --provider-bg: #eaf8f6; }
-.provider-yandex { --provider-ink: #d14d4d; --provider-bg: #fff0f0; }
-.provider-cleanbrowsing { --provider-ink: #5c9a73; --provider-bg: #edf8f0; }
-.provider-comodo { --provider-ink: #5570ab; --provider-bg: #edf2fb; }
-
 :root {
   color-scheme: light;
   --ink: #17243b;
@@ -53,8 +44,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible + .toggle-trac
 }
 
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
-.brand-mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, #6193ff, #3766ee); box-shadow: 0 5px 12px rgba(62, 109, 239, .24); }
-.brand-mark svg { width: 24px; height: 24px; }
+.brand-mark { flex: 0 0 34px; width: 34px; height: 34px; display: block; border-radius: 11px; object-fit: cover; box-shadow: 0 5px 12px rgba(62, 109, 239, .24); }
 .brand-name { font-size: 17px; font-weight: 760; letter-spacing: -.55px; }
 .brand-name span { color: var(--blue); }
 .brand-version { padding: 3px 6px; border: 1px solid #e4eaf2; border-radius: 6px; color: #8794a7; background: rgba(255, 255, 255, .72); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; font-weight: 650; letter-spacing: 0; }
@@ -83,7 +73,6 @@ button:focus-visible, textarea:focus-visible, input:focus-visible + .toggle-trac
 .ip-field-label { color: #8b98aa; font-size: 10px; font-weight: 650; }
 .ip-address-chip { display: inline-flex; align-items: center; padding: 3px 7px; color: #344866; background: #f3f6fb; border: 1px solid #e9eef5; border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 650; }
 .ip-public-address { max-width: 100%; overflow-wrap: anywhere; }
-.ip-source { display: block; margin: 6px 0 0 33px; color: #929fb1; font-size: 9px; line-height: 1.35; }
 
 .workspace { display: grid; grid-template-columns: minmax(315px, 356px) minmax(0, 1fr); gap: 18px; align-items: start; }
 .panel { border: 1px solid #e5ebf3; border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
@@ -124,7 +113,7 @@ h2 { margin: 6px 0 0; color: #1d2a42; font-size: 17px; line-height: 1.25; letter
 .section-hint { color: #a1abba; font-size: 11px; }
 .provider-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .provider-card { min-width: 0; }
-.provider-label { position: relative; display: flex; align-items: center; min-height: 51px; padding: 7px 7px; gap: 7px; border: 1px solid #e9eef5; border-radius: 9px; background: #fff; cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, background .16s ease; }
+.provider-label { position: relative; display: flex; align-items: center; min-height: 56px; padding: 7px 7px; gap: 6px; border: 1px solid #e9eef5; border-radius: 9px; background: #fff; cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, background .16s ease; }
 .provider-label:hover { border-color: #c9d8f7; background: #fbfcff; }
 .provider-card input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .provider-card input:focus-visible + .provider-check { outline: 3px solid rgba(61, 114, 246, .28); outline-offset: 2px; }
@@ -133,11 +122,10 @@ h2 { margin: 6px 0 0; color: #1d2a42; font-size: 17px; line-height: 1.25; letter
 .provider-card.is-selected .provider-check { border-color: #4d7bf0; background: #4d7bf0; }
 .provider-check::after { content: ""; width: 5px; height: 3px; border-left: 1.4px solid #fff; border-bottom: 1.4px solid #fff; transform: rotate(-45deg) translate(0,-1px); opacity: 0; }
 .provider-card.is-selected .provider-check::after { opacity: 1; }
-.provider-monogram { flex: 0 0 24px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; color: var(--provider-ink); background: var(--provider-bg); font-size: 10px; font-weight: 800; letter-spacing: -.2px; }
+.provider-logo { flex: 0 0 24px; width: 24px; height: 24px; padding: 2px; border-radius: 6px; object-fit: contain; background: #fff; }
 .provider-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.provider-copy strong { overflow: hidden; color: #45546b; font-size: 11px; line-height: 1.1; font-weight: 710; text-overflow: ellipsis; white-space: nowrap; }
+.provider-copy strong { overflow: visible; color: #45546b; font-size: 11px; line-height: 1.15; font-weight: 710; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; }
 .provider-copy small { overflow: hidden; color: #99a5b5; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
-.provider-count { margin-left: auto; align-self: flex-start; padding-top: 1px; color: #aab4c1; font-size: 10px; }
 
 .custom-section { margin-top: 2px; }
 .custom-label-row { margin-top: 18px; }
@@ -236,6 +224,7 @@ td { height: 43px; padding: 6px 10px; border-top: 1px solid #eff2f6; color: #697
 tbody tr:first-child td { border-top: 0; }
 .server-cell { display: flex; align-items: center; gap: 7px; }
 .server-mark { flex: 0 0 22px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; color: #5c78bb; background: #edf3ff; font-size: 9px; font-weight: 800; }
+.server-mark-logo { padding: 2px; border: 1px solid #e7edf5; object-fit: contain; background: #fff; }
 .server-name-copy { display: flex; flex-direction: column; gap: 2px; }
 .server-name-copy strong { color: #526179; font-size: 11px; font-weight: 700; }
 .server-name-copy small { color: #a1abba; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
@@ -340,7 +329,6 @@ tbody tr:first-child td { border-top: 0; }
 .settings-footnote,
 .section-hint,
 .provider-copy small,
-.provider-count,
 .input-note,
 .auto-copy small,
 .scan-state,
@@ -375,7 +363,6 @@ th,
 .network-address-chip code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 680; overflow-wrap: anywhere; }
 .network-address-chip small { color: #8c6e3c; font-size: 9px; line-height: 1.2; }
 .network-profile-loading, .network-profile-unavailable { color: #8996a8; font-size: 10px; }
-.network-profile-caveat { margin-top: 4px; }
 
 /* Keep the settings reset control isolated from status text at every width. */
 .settings-header-actions { flex: 0 0 auto; justify-content: flex-end; }

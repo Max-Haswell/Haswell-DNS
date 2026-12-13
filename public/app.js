@@ -1,14 +1,14 @@
 'use strict';
 
 const PROVIDERS = [
-  { id: 'cloudflare', name: 'Cloudflare', short: 'CF', className: 'cloudflare', addresses: ['1.1.1.1', '1.0.0.1'], dohUrl: 'https://cloudflare-dns.com/dns-query', dotHostname: 'one.one.one.one' },
-  { id: 'google', name: 'Google', short: 'G', className: 'google', addresses: ['8.8.8.8', '8.8.4.4'], dohUrl: 'https://dns.google/dns-query', dotHostname: 'dns.google' },
-  { id: 'quad9', name: 'Quad9', short: 'Q9', className: 'quad9', addresses: ['9.9.9.9', '149.112.112.112'], dohUrl: 'https://dns.quad9.net/dns-query', dotHostname: 'dns.quad9.net' },
-  { id: 'opendns', name: 'OpenDNS', short: 'OD', className: 'opendns', addresses: ['208.67.222.222', '208.67.220.220'], dohUrl: 'https://doh.opendns.com/dns-query', dotHostname: null },
-  { id: 'adguard', name: 'AdGuard', short: 'AG', className: 'adguard', addresses: ['94.140.14.14', '94.140.15.15'], dohUrl: 'https://dns.adguard-dns.com/dns-query', dotHostname: 'dns.adguard-dns.com' },
-  { id: 'yandex', name: 'Яндекс DNS', short: 'Я', className: 'yandex', addresses: ['77.88.8.8', '77.88.8.1'], dohUrl: 'https://common.dns.yandex.net/dns-query', dotHostname: 'common.dot.dns.yandex.net' },
-  { id: 'cleanbrowsing', name: 'CleanBrowsing', short: 'CB', className: 'cleanbrowsing', addresses: ['185.228.168.9', '185.228.169.9'], dohUrl: 'https://doh.cleanbrowsing.org/doh/security-filter/', dotHostname: 'security-filter-dns.cleanbrowsing.org' },
-  { id: 'comodo', name: 'Comodo', short: 'CS', className: 'comodo', addresses: ['8.26.56.26', '8.20.247.20'], dohUrl: null, dotHostname: null },
+  { id: 'cloudflare', name: 'Cloudflare', short: 'CF', icon: 'cloudflare', addresses: ['1.1.1.1', '1.0.0.1'], dohUrl: 'https://cloudflare-dns.com/dns-query', dotHostname: 'one.one.one.one' },
+  { id: 'google', name: 'Google', short: 'G', icon: 'google', addresses: ['8.8.8.8', '8.8.4.4'], dohUrl: 'https://dns.google/dns-query', dotHostname: 'dns.google' },
+  { id: 'quad9', name: 'Quad9', short: 'Q9', icon: 'quad9', addresses: ['9.9.9.9', '149.112.112.112'], dohUrl: 'https://dns.quad9.net/dns-query', dotHostname: 'dns.quad9.net' },
+  { id: 'opendns', name: 'OpenDNS', short: 'OD', icon: 'opendns', addresses: ['208.67.222.222', '208.67.220.220'], dohUrl: 'https://doh.opendns.com/dns-query', dotHostname: null },
+  { id: 'adguard', name: 'AdGuard', short: 'AG', icon: 'adguard', addresses: ['94.140.14.14', '94.140.15.15'], dohUrl: 'https://dns.adguard-dns.com/dns-query', dotHostname: 'dns.adguard-dns.com' },
+  { id: 'yandex', name: 'Яндекс DNS', short: 'Я', icon: 'yandex', addresses: ['77.88.8.8', '77.88.8.1'], dohUrl: 'https://common.dns.yandex.net/dns-query', dotHostname: 'common.dot.dns.yandex.net' },
+  { id: 'cleanbrowsing', name: 'CleanBrowsing', short: 'CB', icon: 'cleanbrowsing', addresses: ['185.228.168.9', '185.228.169.9'], dohUrl: 'https://doh.cleanbrowsing.org/doh/security-filter/', dotHostname: 'security-filter-dns.cleanbrowsing.org' },
+  { id: 'comodo', name: 'Comodo', short: 'CS', icon: 'comodo', addresses: ['8.26.56.26', '8.20.247.20'], dohUrl: null, dotHostname: null },
 ];
 
 const TRANSLATIONS = {
@@ -30,18 +30,15 @@ const TRANSLATIONS = {
     networkProfileTitle: 'Сетевой профиль',
     refreshNetworkProfile: 'Обновить сетевой профиль',
     publicIpLabel: 'Публичный IP',
-    publicIpSource: 'ipwho.is получает публичный IP для определения провайдера; при сбое используется ipify.org.',
     publicIpLoading: 'Определяем…',
     publicIpUnavailable: 'Не удалось определить',
     internetProviderLabel: 'Интернет-провайдер',
     providerDetecting: 'Определяем…',
-    networkProfilePrivacy: 'Публичный IP отправляется внешнему сервису для определения провайдера; IP сетевых интерфейсов не показываются и не включаются в отчёт. При VPN может отображаться провайдер VPN-сервера.',
     networkProfileUnavailable: 'Не определено',
     systemDnsLabel: 'DNS в настройках Windows',
     systemDnsEmpty: 'Не найдены в настройках ОС',
     upstreamDnsLabel: 'Внешний DNS-резолвер',
     upstreamDnsUnavailable: 'Не удалось определить через системный DNS',
-    upstreamDetectionCaveat: 'Это оценка через whoami.akamai.net; VPN, DoH/DoT или перехват DNS могут повлиять. Если Windows использует роутер, его upstream неизвестен, пока контрольный запрос не сработает. Адрес роутера не выдаётся за внешний DNS.',
     localDnsRelay: 'локальный DNS (возможно, роутер)',
     localResolverLoopback: 'локальный DNS-сервис на этом компьютере',
     localResolverHidden: 'DNS на этом компьютере (адрес скрыт)',
@@ -182,7 +179,11 @@ const TRANSLATIONS = {
     scanAutoRunning: 'Автоматическая проверка…',
     scanRunning: 'Проверяем {recordType} · {domain} · {mode}',
     scanSending: 'Отправляем запросы с заданными параметрами…',
+    scanProgress: 'Готово {done} из {total}',
     apiTestFailed: 'Не удалось выполнить проверку.',
+    requestTimedOut: 'Превышено время ожидания ответа.',
+    testTimedOut: 'Проверка не ответила вовремя. Попробуйте уменьшить число серверов или увеличить параллельность.',
+    testStreamIncomplete: 'Проверка завершилась без полного результата. Запустите её ещё раз.',
     networkFailure: 'Не удалось связаться с локальным сервером приложения.',
     networkNoDnsNoPing: 'Нет ответов ни от DNS по UDP/53, ни от ICMP. Возможно, сеть, VPN или брандмауэр фильтрует эти запросы; это не доказывает, что серверы выключены. В Windows сравните команды nslookup example.com и nslookup example.com 1.1.1.1.',
     networkNoDnsNoPingHttps: 'Нет ответов от DNS по UDP/53 и ICMP, но внешний IP определился через HTTPS. Вероятно, интернет доступен, а сеть, VPN или брандмауэр фильтрует прямые DNS-запросы и ping. В Windows сравните команды nslookup example.com и nslookup example.com 1.1.1.1.',
@@ -339,18 +340,15 @@ const TRANSLATIONS = {
     networkProfileTitle: 'Network profile',
     refreshNetworkProfile: 'Refresh network profile',
     publicIpLabel: 'Public IP',
-    publicIpSource: 'ipwho.is receives your public IP to identify the provider; ipify.org is used if that lookup fails.',
     publicIpLoading: 'Detecting…',
     publicIpUnavailable: 'Could not determine',
     internetProviderLabel: 'Internet provider',
     providerDetecting: 'Detecting…',
-    networkProfilePrivacy: 'The public IP is sent to an external service for provider detection; interface IPs are never shown or included in the report. With a VPN, the VPN exit provider may appear.',
     networkProfileUnavailable: 'Not detected',
     systemDnsLabel: 'DNS configured in Windows',
     systemDnsEmpty: 'No DNS servers found in OS settings',
     upstreamDnsLabel: 'External recursive resolver',
     upstreamDnsUnavailable: 'Could not detect through system DNS',
-    upstreamDetectionCaveat: 'This is a best-effort whoami.akamai.net check; VPNs, DoH/DoT, proxies, or DNS interception can affect it. If Windows points to a router, its upstream is unknown unless the independent lookup succeeds. The router is never labelled as an external DNS resolver.',
     localDnsRelay: 'local DNS (possibly router)',
     localResolverLoopback: 'local DNS service on this computer',
     localResolverHidden: 'DNS resolver on this computer (address hidden)',
@@ -491,7 +489,11 @@ const TRANSLATIONS = {
     scanAutoRunning: 'Automatic test running…',
     scanRunning: 'Testing {recordType} · {domain} · {mode}',
     scanSending: 'Sending requests with the selected settings…',
+    scanProgress: '{done} of {total} complete',
     apiTestFailed: 'The test could not be completed.',
+    requestTimedOut: 'The request timed out.',
+    testTimedOut: 'The test did not return in time. Try fewer servers or more parallel checks.',
+    testStreamIncomplete: 'The test ended without all results. Run it again.',
     networkFailure: 'Could not connect to the local application server.',
     networkNoDnsNoPing: 'No responses came from DNS over UDP/53 or ICMP. The network, VPN, or firewall may be filtering these probes; this does not prove the servers are down. On Windows, compare nslookup example.com with nslookup example.com 1.1.1.1.',
     networkNoDnsNoPingHttps: 'DNS over UDP/53 and ICMP did not respond, but the public IP lookup succeeded over HTTPS. Internet access may be available while the network, VPN, or firewall filters direct DNS and ping. On Windows, compare nslookup example.com with nslookup example.com 1.1.1.1.',
@@ -673,6 +675,7 @@ const state = {
   internetProvider: null,
   profileLoading: false,
   profileRequestId: 0,
+  currentTestProgress: null,
   language: 'ru',
   currentTestAutomatic: false,
 };
@@ -695,7 +698,6 @@ const elements = {
   ispValue: document.getElementById('ispValue'),
   systemDnsValue: document.getElementById('systemDnsValue'),
   upstreamDnsValue: document.getElementById('upstreamDnsValue'),
-  networkProfileSource: document.getElementById('networkProfileSource'),
   refreshNetworkProfileButton: document.getElementById('refreshNetworkProfileButton'),
   lastUpdated: document.getElementById('lastUpdated'),
   respondedStat: document.getElementById('respondedStat'),
@@ -798,15 +800,10 @@ function renderAppVersion() {
 }
 
 function renderExternalIp() {
-  if (!state.externalIpChecked) {
-    elements.externalIpValue.textContent = t('publicIpLoading');
-    elements.externalIpValue.title = t('publicIpSource');
-    return;
-  }
-  elements.externalIpValue.textContent = state.externalIp || t('publicIpUnavailable');
-  elements.externalIpValue.title = state.externalIp
-    ? `${state.externalIp} · ${t('publicIpSource')}`
-    : t('publicIpSource');
+  elements.externalIpValue.removeAttribute('title');
+  elements.externalIpValue.textContent = state.externalIpChecked
+    ? state.externalIp || t('publicIpUnavailable')
+    : t('publicIpLoading');
 }
 
 function applyStaticTranslations() {
@@ -871,7 +868,8 @@ function setLanguage(language) {
     const mode = getModeLabel(settings.mode);
     setScanState('running', state.currentTestAutomatic
       ? t('scanAutoRunning')
-      : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode }));
+      : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode }),
+    state.currentTestProgress ? t('scanProgress', state.currentTestProgress) : '');
   } else if (state.results.length) {
     renderResults();
     state.lastTestStatus = getCompletionStatus();
@@ -985,12 +983,11 @@ function renderProviders() {
     const providerName = getProviderName(provider);
     const infoLabel = t('providerInfoButton', { name: providerName });
     return `<div class="provider-card${selected ? ' is-selected' : ''}">
-      <label class="provider-label" for="provider-${provider.id}">
+      <label class="provider-label" for="provider-${provider.id}" title="${escapeHtml(providerName)}">
         <input id="provider-${provider.id}" type="checkbox" data-provider="${provider.id}" ${selected ? 'checked' : ''}>
         <span class="provider-check" aria-hidden="true"></span>
-        <span class="provider-monogram provider-${provider.className}">${escapeHtml(provider.short)}</span>
-        <span class="provider-copy"><strong>${escapeHtml(providerName)}</strong><small>${provider.addresses.map(escapeHtml).join(' · ')}</small></span>
-        <span class="provider-count">${provider.addresses.length}</span>
+        <img class="provider-logo" src="/icons/${provider.icon}.svg" alt="" aria-hidden="true">
+        <span class="provider-copy"><strong>${escapeHtml(providerName)}</strong><small title="${escapeHtml(provider.addresses.join(' · '))}">${provider.addresses.map(escapeHtml).join(' · ')}</small></span>
       </label>
       <button class="provider-info-button" type="button" data-provider-info="${provider.id}" aria-label="${escapeHtml(infoLabel)}" title="${escapeHtml(infoLabel)}">i</button>
     </div>`;
@@ -1417,6 +1414,9 @@ function renderTable() {
   const rows = groupResultsByProvider(sortedResults()).map(({ provider, results }) => {
     const first = results[0];
     const initials = provider ? provider.short : getProviderInitials(first.name, first.address);
+    const providerMark = provider
+      ? `<img class="server-mark server-mark-logo" src="/icons/${provider.icon}.svg" alt="" aria-hidden="true">`
+      : `<span class="server-mark">${escapeHtml(initials)}</span>`;
     const name = provider ? getProviderName(provider) : getLocalizedResultName(first);
     const addresses = results.map((result) => result.address).join(' · ');
     const status = getGroupedStatus(results);
@@ -1433,7 +1433,7 @@ function renderTable() {
     const pingCell = renderStackedCell(results, (result) => formatMetric(result.ping, 'ping'));
     const dnsCell = renderStackedCell(results, (result) => formatMetric(result.dns, 'dns'));
     const summary = `<tr class="provider-result-row${expanded ? ' is-expanded' : ''}">
-      <td><div class="server-cell">${toggle}<span class="server-mark">${escapeHtml(initials)}</span><span class="server-name-copy"><strong>${escapeHtml(name)}</strong><small class="group-addresses" title="${escapeHtml(addresses)}">${escapeHtml(addresses)}</small></span>${infoButton}</div></td>
+      <td><div class="server-cell">${toggle}${providerMark}<span class="server-name-copy"><strong>${escapeHtml(name)}</strong><small class="group-addresses" title="${escapeHtml(addresses)}">${escapeHtml(addresses)}</small></span>${infoButton}</div></td>
       <td class="ip-cell">${ipCell}</td>
       <td class="latency-cell">${pingCell}</td>
       <td class="latency-cell">${dnsCell}</td>
@@ -1451,11 +1451,16 @@ function renderResults() {
   renderStats();
   renderTable();
   renderNetworkNotice();
-  elements.exportButton.disabled = state.results.length === 0;
+  elements.exportButton.disabled = state.results.length === 0 || state.isTesting;
   elements.sortButton.querySelector('span').textContent = state.sorting === 'dns' ? t('sortDns') : t('sortPing');
 }
 
 function renderNetworkNotice() {
+  if (state.isTesting) {
+    elements.networkNotice.hidden = true;
+    elements.networkNotice.textContent = '';
+    return;
+  }
   const dnsResults = state.results.filter((result) => result.dns?.tested);
   const dnsResponded = dnsResults.some((result) => result.dns?.responded);
   if (!dnsResults.length || dnsResponded) {
@@ -1596,12 +1601,11 @@ async function runDiagnostics() {
   renderDiagnostics(null);
   elements.diagnosticsButton.disabled = true;
   try {
-    const response = await fetch('/api/diagnostics', {
+    const { response, data } = await requestJson('/api/diagnostics', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(diagnosticSettings),
-    });
-    const data = await response.json();
+    }, 15000);
     if (!response.ok) throw new Error(data.error || t('diagnosticsError'));
     state.diagnostics = data;
     renderDiagnostics(data);
@@ -1675,6 +1679,50 @@ function setScanState(kind, text, duration = '') {
   elements.scanDuration.textContent = duration;
 }
 
+async function readStreamedTestResponse(response, total, onResults) {
+  const results = new Array(total);
+  let completion = null;
+  const handleLine = (line) => {
+    if (!line.trim()) return;
+    const event = JSON.parse(line);
+    if (event.type === 'error') throw new Error(event.error || t('apiTestFailed'));
+    if (event.type === 'result') {
+      if (!Number.isInteger(event.index) || event.index < 0 || event.index >= total || !event.result) {
+        throw new Error(t('testStreamIncomplete'));
+      }
+      results[event.index] = event.result;
+      onResults(results.filter(Boolean));
+    } else if (event.type === 'done') {
+      completion = event;
+    }
+  };
+
+  if (typeof response.body?.getReader === 'function') {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let pending = '';
+    while (true) {
+      const chunk = await reader.read();
+      pending += decoder.decode(chunk.value || new Uint8Array(), { stream: !chunk.done });
+      let newline = pending.indexOf('\n');
+      while (newline !== -1) {
+        handleLine(pending.slice(0, newline));
+        pending = pending.slice(newline + 1);
+        newline = pending.indexOf('\n');
+      }
+      if (chunk.done) break;
+    }
+    if (pending.trim()) handleLine(pending);
+  } else {
+    const body = await response.text();
+    body.split(/\r?\n/).forEach(handleLine);
+  }
+
+  const received = results.filter(Boolean);
+  if (!completion || received.length !== total) throw new Error(t('testStreamIncomplete'));
+  return { ...completion, results: received };
+}
+
 async function runTest({ automatic = false } = {}) {
   if (state.isTesting) return;
   const servers = getSelectedServers();
@@ -1698,6 +1746,8 @@ async function runTest({ automatic = false } = {}) {
 
   state.isTesting = true;
   state.currentTestAutomatic = automatic;
+  state.currentTestProgress = { done: 0, total: servers.length };
+  state.results = [];
   elements.networkNotice.hidden = true;
   elements.runTestButton.disabled = true;
   elements.runTestLabel.textContent = t('buttonChecking');
@@ -1707,21 +1757,43 @@ async function runTest({ automatic = false } = {}) {
     : '';
   const serverCount = `${servers.length} ${pluralize(servers.length, 'сервер', 'сервера', 'серверов', 'server', 'servers')}`;
   const testSignature = getTestSignature(servers, settings);
+  const batches = Math.ceil(servers.length / Math.max(1, settings.concurrency));
+  const testTimeoutMs = Math.min(10 * 60 * 1000, Math.max(
+    15000,
+    batches * (3000 + settings.timeoutMs * settings.attempts + 4000) + 5000,
+  ));
+  const controller = new AbortController();
+  const requestTimer = setTimeout(() => controller.abort(), testTimeoutMs);
   let completed = false;
   elements.tableDescription.textContent = t('scanTestingServers', { count: serverCount, mode: modeLabel, repeat: repeatLabel });
+  renderResults();
   setScanState('running', automatic
     ? t('scanAutoRunning')
-    : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode: modeLabel }));
+    : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode: modeLabel }),
+  t('scanProgress', state.currentTestProgress));
   elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>${escapeHtml(t('scanSending'))}</span></td></tr>`;
 
   try {
     const response = await fetch('/api/test', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ servers, settings: readApiSettings(settings) }),
+      body: JSON.stringify({ servers, settings: readApiSettings(settings), stream: true }),
+      signal: controller.signal,
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || t('apiTestFailed'));
+    if (!response.ok) {
+      let errorData = {};
+      try { errorData = await response.json(); } catch { /* The server may return a plain-text failure. */ }
+      throw new Error(errorData.error || t('apiTestFailed'));
+    }
+    const data = await readStreamedTestResponse(response, servers.length, (partialResults) => {
+      state.results = partialResults;
+      state.currentTestProgress = { done: partialResults.length, total: servers.length };
+      renderResults();
+      setScanState('running', automatic
+        ? t('scanAutoRunning')
+        : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode: modeLabel }),
+      t('scanProgress', state.currentTestProgress));
+    });
     state.results = data.results || [];
     state.lastSettings = { ...settings, ...(data.settings || {}) };
     state.lastTestSignature = testSignature;
@@ -1736,7 +1808,11 @@ async function runTest({ automatic = false } = {}) {
     updateLastUpdated();
     elements.tableDescription.textContent = getResultsDescription();
   } catch (error) {
-    const message = translateBackendError(error.message) || t('apiTestFailed');
+    const message = controller.signal.aborted
+      ? t('testTimedOut')
+      : (translateBackendError(error.message) || t('apiTestFailed'));
+    state.results = [];
+    renderStats();
     setScanState('error', t('scanError'), '');
     if (/домен|domain/i.test(error.message)) {
       elements.queryDomain.setAttribute('aria-invalid', 'true');
@@ -1745,10 +1821,15 @@ async function runTest({ automatic = false } = {}) {
     showToast(message, true);
     elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">!</span><span>${escapeHtml(message || t('apiTestFailed'))}</span></td></tr>`;
   } finally {
+    clearTimeout(requestTimer);
     state.isTesting = false;
     state.currentTestAutomatic = false;
+    state.currentTestProgress = null;
     updateSelectedCount();
-    if (completed) markSettingsChanged();
+    if (completed) {
+      renderResults();
+      markSettingsChanged();
+    }
   }
 }
 
@@ -1840,13 +1921,26 @@ function renderNetworkProfile() {
 
   elements.refreshNetworkProfileButton.disabled = state.profileLoading;
   elements.refreshNetworkProfileButton.classList.toggle('is-loading', state.profileLoading);
-  elements.networkProfileSource.textContent = t('networkProfilePrivacy');
+}
+
+async function requestJson(url, options = {}, timeoutMs = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    const data = await response.json();
+    return { response, data };
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error(t('requestTimedOut'));
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function loadAppInfo() {
   try {
-    const response = await fetch('/api/info', { cache: 'no-store' });
-    const data = await response.json();
+    const { response, data } = await requestJson('/api/info', { cache: 'no-store' });
     if (!response.ok) throw new Error(data.error || 'Application info unavailable.');
     state.appInfo = data;
   } catch {
@@ -1857,8 +1951,7 @@ async function loadAppInfo() {
 
 async function loadNetworkProfile(requestId = state.profileRequestId) {
   try {
-    const response = await fetch('/api/network-profile', { cache: 'no-store' });
-    const data = await response.json();
+    const { response, data } = await requestJson('/api/network-profile', { cache: 'no-store' }, 5000);
     if (!response.ok) throw new Error(data.error || 'Network profile unavailable.');
     if (requestId === state.profileRequestId) state.networkProfile = data;
   } catch {
@@ -1867,21 +1960,14 @@ async function loadNetworkProfile(requestId = state.profileRequestId) {
   if (requestId === state.profileRequestId) renderNetworkProfile();
 }
 
-async function fetchExternalJson(url, timeoutMs = 4500) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, {
-      cache: 'no-store',
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error('External profile lookup failed.');
-    return await response.json();
-  } finally {
-    clearTimeout(timer);
-  }
+async function fetchExternalJson(url, timeoutMs = 3000) {
+  const { response, data } = await requestJson(url, {
+    cache: 'no-store',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+  }, timeoutMs);
+  if (!response.ok) throw new Error('External profile lookup failed.');
+  return data;
 }
 
 async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
@@ -1941,12 +2027,11 @@ async function resolveCustomServers(items) {
   const candidates = items.filter((item) => item && item.address);
   if (!candidates.length) return;
   try {
-    const response = await fetch('/api/resolve', {
+    const { response, data } = await requestJson('/api/resolve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ servers: candidates.map((item) => ({ name: item.name, address: item.address })) }),
-    });
-    const data = await response.json();
+    }, 15000);
     if (!response.ok) throw new Error(data.error || 'Не удалось определить IP.');
     for (const resolved of data.items || []) {
       const item = state.customServers.find((candidate) => candidate.address.toLowerCase() === resolved.address.toLowerCase());

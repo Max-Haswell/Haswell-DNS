@@ -23,11 +23,39 @@ function get(port, pathname) {
       response.on('data', (chunk) => chunks.push(chunk));
       response.on('end', () => resolve({
         statusCode: response.statusCode,
+        headers: response.headers,
         body: Buffer.concat(chunks).toString('utf8'),
       }));
     });
     request.setTimeout(REQUEST_TIMEOUT_MS, () => request.destroy(new Error(`Timeout requesting ${pathname}`)));
     request.on('error', reject);
+  });
+}
+
+function postJson(port, pathname, value) {
+  return new Promise((resolve, reject) => {
+    const body = JSON.stringify(value);
+    const request = http.request({
+      hostname: '127.0.0.1',
+      port,
+      path: pathname,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
+      },
+    }, (response) => {
+      const chunks = [];
+      response.on('data', (chunk) => chunks.push(chunk));
+      response.on('end', () => resolve({
+        statusCode: response.statusCode,
+        headers: response.headers,
+        body: Buffer.concat(chunks).toString('utf8'),
+      }));
+    });
+    request.setTimeout(REQUEST_TIMEOUT_MS, () => request.destroy(new Error(`Timeout requesting ${pathname}`)));
+    request.on('error', reject);
+    request.end(body);
   });
 }
 
@@ -97,6 +125,8 @@ async function main() {
     if (!marker.versionVisible) throw new Error(`The app version is not shown in the desktop UI (API expected ${marker.expectedVersion || 'none'}, UI displayed ${marker.displayedVersion || 'empty'}).`);
     if (!marker.externalIpVisible) throw new Error('The public IP field is missing from the desktop UI.');
     if (!marker.providerGroupingWorks) throw new Error('DNS addresses from one provider are not grouped together.');
+    if (!marker.brandIconLoaded) throw new Error('The DNS Pulse app icon did not load in the desktop UI.');
+    if (!marker.providerIconsLoaded) throw new Error('One or more DNS provider logos did not load in the desktop UI.');
 
     const origin = new URL(marker.url);
     if (origin.hostname !== '127.0.0.1' || !origin.port) throw new Error(`Unexpected desktop UI address: ${marker.url}`);
@@ -105,6 +135,16 @@ async function main() {
     const page = await get(port, '/');
     const styles = await get(port, '/styles.css');
     const script = await get(port, '/app.js');
+    const appIcon = await get(port, '/app-icon.svg');
+    const providerIcon = await get(port, '/icons/cloudflare.svg');
+    const networkProfile = await get(port, '/api/network-profile');
+    const networkProfileData = networkProfile.statusCode === 200 ? JSON.parse(networkProfile.body) : null;
+    const streamedTest = await postJson(port, '/api/test', {
+      stream: true,
+      servers: [{ name: 'Timeout smoke test', address: '192.0.2.1' }],
+      settings: { domain: 'example.com', recordType: 'A', timeoutMs: 1000, attempts: 1, concurrency: 1, mode: 'dns' },
+    });
+    const streamedEvents = streamedTest.body.trim().split(/\r?\n/).map((line) => JSON.parse(line));
     const infoData = info.statusCode === 200 ? JSON.parse(info.body) : null;
 
     if (
@@ -114,21 +154,48 @@ async function main() {
       !page.body.includes('networkNotice') ||
       !page.body.includes('appVersion') ||
       !page.body.includes('externalIpValue') ||
+      page.body.includes('networkProfileSource') ||
       !page.body.includes('DNS Pulse') ||
       styles.statusCode !== 200 ||
       !styles.body.includes('.language-switch') ||
       !styles.body.includes('.network-notice') ||
+      !styles.body.includes('.provider-logo') ||
       !styles.body.includes('.result-stack') ||
       script.statusCode !== 200 ||
       !script.body.includes('DNS Server Tester') ||
       !script.body.includes('api64.ipify.org') ||
       !script.body.includes('groupResultsByProvider') ||
-      !script.body.includes('networkNoDnsNoPingHttps')
+      !script.body.includes('readStreamedTestResponse') ||
+      !script.body.includes('networkNoDnsNoPingHttps') ||
+      appIcon.statusCode !== 200 ||
+      !appIcon.body.includes('<svg') ||
+      providerIcon.statusCode !== 200 ||
+      !providerIcon.body.includes('<svg')
     ) {
       throw new Error(`Desktop smoke checks failed: API ${info.statusCode}, page ${page.statusCode}, stylesheet ${styles.statusCode}, script ${script.statusCode}.`);
     }
 
-    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, showed its version and public-IP field, grouped provider addresses, selected the 16-server default, and served the versioned local API successfully.');
+    if (
+      networkProfile.statusCode !== 200 ||
+      !Array.isArray(networkProfileData?.systemDnsServers) ||
+      !networkProfileData.upstreamResolver ||
+      !Array.isArray(networkProfileData.upstreamResolver.addresses)
+    ) {
+      throw new Error(`Network profile did not return a bounded, valid response: HTTP ${networkProfile.statusCode}.`);
+    }
+
+    const streamTypes = streamedEvents.map((event) => event.type);
+    const streamResult = streamedEvents.find((event) => event.type === 'result')?.result;
+    if (
+      streamedTest.statusCode !== 200 ||
+      !String(streamedTest.headers['content-type'] || '').includes('application/x-ndjson') ||
+      streamTypes.join(',') !== 'start,result,done' ||
+      !streamResult?.dns?.tested
+    ) {
+      throw new Error(`DNS test did not stream a complete bounded result: HTTP ${streamedTest.statusCode}; events ${streamTypes.join(',') || '(none)'}.`);
+    }
+
+    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, loaded the app and provider icons, returned a bounded network profile, streamed a DNS timeout result, grouped provider addresses, and served the versioned local API successfully.');
   } finally {
     await stopChild(child);
     fs.rmSync(userData, { recursive: true, force: true });
