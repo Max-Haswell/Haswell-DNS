@@ -34,6 +34,16 @@ function loadClientFunction(name, nextName, extraGlobals = {}) {
   return context[name];
 }
 
+test('all UI element references have a matching DOM binding', () => {
+  const declaration = APP_SOURCE.match(/const elements = \{([\s\S]*?)\n\};/);
+  assert.ok(declaration, 'Missing the elements DOM binding map');
+  const declared = new Set([...declaration[1].matchAll(/^\s{2}([A-Za-z_$][\w$]*):/gm)].map((match) => match[1]));
+  const referenced = new Set([...APP_SOURCE.matchAll(/\belements\.([A-Za-z_$][\w$]*)/g)].map((match) => match[1]));
+  const missing = [...referenced].filter((name) => !declared.has(name)).sort();
+
+  assert.deepEqual(missing, []);
+});
+
 test('JSON requests settle at their deadline even when fetch ignores abort', async () => {
   let observedSignal;
   const requestJson = loadClientFunction('requestJson', 'loadAppInfo', {

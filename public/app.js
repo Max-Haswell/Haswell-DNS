@@ -716,6 +716,7 @@ const elements = {
   medianDnsStat: document.getElementById('medianDnsStat'),
   chartPanel: document.getElementById('chartPanel'),
   latencyChart: document.getElementById('latencyChart'),
+  tableDescription: document.getElementById('tableDescription'),
   resultsBody: document.getElementById('resultsBody'),
   networkNotice: document.getElementById('networkNotice'),
   diagnosticsButton: document.getElementById('diagnosticsButton'),
