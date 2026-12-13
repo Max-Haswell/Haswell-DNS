@@ -124,8 +124,8 @@
             <select id="concurrency" class="setting-select">
               <option value="1" data-i18n="concurrencyOne">1 · последовательно</option>
               <option value="4" data-i18n="concurrencyFour">4 сервера</option>
-              <option value="8" selected data-i18n="concurrencyEight">8 серверов</option>
-              <option value="16" data-i18n="concurrencySixteen">16 серверов</option>
+              <option value="8" data-i18n="concurrencyEight">8 серверов</option>
+              <option value="16" selected data-i18n="concurrencySixteen">16 серверов</option>
             </select>
             <span class="setting-hint" data-i18n="concurrencyHint">Нагрузка и скорость скана</span>
           </label>
@@ -217,6 +217,7 @@
               </button>
             </div>
           </div>
+          <div id="networkNotice" class="network-notice" role="status" aria-live="polite" hidden></div>
 
           <div class="stats-grid">
             <article class="stat-card stat-blue">

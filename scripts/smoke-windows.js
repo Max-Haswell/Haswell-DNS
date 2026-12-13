@@ -93,6 +93,7 @@ async function main() {
       throw new Error(`Desktop window did not load within ${STARTUP_TIMEOUT_MS} ms. Process output: ${output || '(empty)'}`);
     }
     if (!marker.languageSwitchWorks) throw new Error('Russian/English language switching failed inside the desktop window.');
+    if (!marker.defaultConcurrencyWorks) throw new Error('The fresh desktop profile did not select the faster 16-server default.');
 
     const origin = new URL(marker.url);
     if (origin.hostname !== '127.0.0.1' || !origin.port) throw new Error(`Unexpected desktop UI address: ${marker.url}`);
@@ -108,16 +109,19 @@ async function main() {
       infoData.platform !== 'win32' ||
       page.statusCode !== 200 ||
       !page.body.includes('languageEnButton') ||
+      !page.body.includes('networkNotice') ||
       !page.body.includes('DNS Pulse') ||
       styles.statusCode !== 200 ||
       !styles.body.includes('.language-switch') ||
+      !styles.body.includes('.network-notice') ||
       script.statusCode !== 200 ||
-      !script.body.includes('DNS Server Tester')
+      !script.body.includes('DNS Server Tester') ||
+      !script.body.includes('networkNoDnsNoPing')
     ) {
       throw new Error(`Desktop smoke checks failed: API ${info.statusCode}, page ${page.statusCode}, stylesheet ${styles.statusCode}, script ${script.statusCode}.`);
     }
 
-    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, and served UI assets and the local IP API successfully.');
+    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, selected the 16-server default, and served UI assets and the local IP API successfully.');
   } finally {
     await stopChild(child);
     fs.rmSync(userData, { recursive: true, force: true });

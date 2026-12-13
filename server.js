@@ -148,7 +148,7 @@ function normalizeTestSettings(value) {
   const recordType = String(input.recordType ?? 'A').toUpperCase();
   const attempts = Number(input.attempts ?? 1);
   const timeoutMs = Number(input.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  const concurrency = Number(input.concurrency ?? 8);
+  const concurrency = Number(input.concurrency ?? 16);
   const mode = String(input.mode ?? 'both');
 
   if (!Object.hasOwn(DNS_RECORD_TYPES, recordType)) {

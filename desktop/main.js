@@ -68,32 +68,40 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    mainWindow.once('ready-to-show', () => {
+      if (!isSmokeTest) mainWindow.show();
+    });
     mainWindow.webContents.on('will-navigate', (event, url) => {
       if (url !== `${origin}/` && !url.startsWith(`${origin}/`)) event.preventDefault();
     });
     mainWindow.webContents.on('did-finish-load', async () => {
       if (isSmokeTest) {
         try {
-          const languageSwitchWorks = await mainWindow.webContents.executeJavaScript(`(() => {
+          const smokeChecks = await mainWindow.webContents.executeJavaScript(`(() => {
             const english = document.getElementById('languageEnButton');
             const russian = document.getElementById('languageRuButton');
-            if (!english || !russian) return false;
+            const concurrency = document.getElementById('concurrency');
+            if (!english || !russian || !concurrency) return { languageSwitchWorks: false, defaultConcurrencyWorks: false };
             english.click();
             const switchedToEnglish = document.documentElement.lang === 'en' && document.title.includes('DNS Server Tester');
             russian.click();
-            return switchedToEnglish && document.documentElement.lang === 'ru';
+            return {
+              languageSwitchWorks: switchedToEnglish && document.documentElement.lang === 'ru',
+              defaultConcurrencyWorks: concurrency.value === '16',
+            };
           })()`);
           fs.mkdirSync(path.dirname(smokeFile), { recursive: true });
           fs.writeFileSync(smokeFile, JSON.stringify({
             loaded: true,
-            languageSwitchWorks,
+            languageSwitchWorks: smokeChecks.languageSwitchWorks === true,
+            defaultConcurrencyWorks: smokeChecks.defaultConcurrencyWorks === true,
             url: origin,
             title: mainWindow.getTitle(),
           }), 'utf8');
         } catch (error) {
           console.error('Не удалось проверить окно приложения:', error.message);
         }
-      } else {
+      } else if (!mainWindow.isVisible()) {
         mainWindow.show();
       }
     });

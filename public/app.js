@@ -166,6 +166,9 @@ const TRANSLATIONS = {
     scanSending: 'Отправляем запросы с заданными параметрами…',
     apiTestFailed: 'Не удалось выполнить проверку.',
     networkFailure: 'Не удалось связаться с локальным сервером приложения.',
+    networkNoDnsNoPing: 'Нет ответов ни от DNS по UDP/53, ни от ICMP. Возможно, сеть, VPN или брандмауэр фильтрует эти запросы; это не доказывает, что серверы выключены. В Windows сравните команды nslookup example.com и nslookup example.com 1.1.1.1.',
+    networkDnsOnlyBlocked: 'DNS по UDP/53 не ответил, хотя ICMP проходит. Возможно, сеть блокирует прямые DNS-запросы. Сравните команды nslookup example.com и nslookup example.com 1.1.1.1.',
+    networkNoDnsReply: 'Нет ответов на прямые DNS-запросы UDP/53. Это не доказывает, что сервер выключен: сеть, VPN или брандмауэр могут фильтровать трафик. Сравните команды nslookup example.com и nslookup example.com 1.1.1.1.',
     scanError: 'Ошибка проверки',
     dnsRespondedOutcome: 'DNS ответили: {count}',
     icmpModeOutcome: 'режим ICMP',
@@ -386,6 +389,9 @@ const TRANSLATIONS = {
     scanSending: 'Sending requests with the selected settings…',
     apiTestFailed: 'The test could not be completed.',
     networkFailure: 'Could not connect to the local application server.',
+    networkNoDnsNoPing: 'No responses came from DNS over UDP/53 or ICMP. The network, VPN, or firewall may be filtering these probes; this does not prove the servers are down. On Windows, compare nslookup example.com with nslookup example.com 1.1.1.1.',
+    networkDnsOnlyBlocked: 'DNS over UDP/53 did not respond, although ICMP works. Direct DNS probes may be blocked. Compare nslookup example.com with nslookup example.com 1.1.1.1.',
+    networkNoDnsReply: 'No direct DNS replies over UDP/53. This does not prove the server is down: the network, VPN, or firewall may filter this traffic. Compare nslookup example.com with nslookup example.com 1.1.1.1.',
     scanError: 'Test error',
     dnsRespondedOutcome: 'DNS responses: {count}',
     icmpModeOutcome: 'ICMP mode',
@@ -462,7 +468,7 @@ const DEFAULT_SETTINGS = {
   attempts: 1,
   timeoutMs: 2000,
   mode: 'both',
-  concurrency: 8,
+  concurrency: 16,
   intervalSeconds: 60,
   autoRun: true,
 };
@@ -511,6 +517,7 @@ const elements = {
   averageDnsStat: document.getElementById('averageDnsStat'),
   latencyChart: document.getElementById('latencyChart'),
   resultsBody: document.getElementById('resultsBody'),
+  networkNotice: document.getElementById('networkNotice'),
   tableDescription: document.getElementById('tableDescription'),
   sortButton: document.getElementById('sortButton'),
   exportButton: document.getElementById('exportButton'),
@@ -1021,8 +1028,28 @@ function renderTable() {
 function renderResults() {
   renderStats();
   renderTable();
+  renderNetworkNotice();
   elements.exportButton.disabled = state.results.length === 0;
   elements.sortButton.querySelector('span').textContent = state.sorting === 'dns' ? t('sortDns') : t('sortPing');
+}
+
+function renderNetworkNotice() {
+  const dnsResults = state.results.filter((result) => result.dns?.tested);
+  const dnsResponded = dnsResults.some((result) => result.dns?.responded);
+  if (!dnsResults.length || dnsResponded) {
+    elements.networkNotice.hidden = true;
+    elements.networkNotice.textContent = '';
+    return;
+  }
+
+  const pingResults = state.results.filter((result) => result.ping?.tested);
+  const pingToolAvailable = pingResults.some((result) => result.ping.error !== 'Утилита ping не найдена');
+  const pingResponded = pingResults.some((result) => result.ping?.reachable);
+  const message = pingResponded
+    ? t('networkDnsOnlyBlocked')
+    : (pingToolAvailable && pingResults.length ? t('networkNoDnsNoPing') : t('networkNoDnsReply'));
+  elements.networkNotice.textContent = message;
+  elements.networkNotice.hidden = false;
 }
 
 function setScanState(kind, text, duration = '') {
@@ -1054,6 +1081,7 @@ async function runTest({ automatic = false } = {}) {
 
   state.isTesting = true;
   state.currentTestAutomatic = automatic;
+  elements.networkNotice.hidden = true;
   elements.runTestButton.disabled = true;
   elements.runTestLabel.textContent = t('buttonChecking');
   const modeLabel = getModeLabel(settings.mode);
