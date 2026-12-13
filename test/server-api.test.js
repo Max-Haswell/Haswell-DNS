@@ -72,6 +72,10 @@ test('serves the advanced tools and validates the new API request shapes', async
   assert.equal(resolverIcon.status, 200);
   assert.match(await resolverIcon.text(), /<svg/);
 
+  const gcoreIcon = await fetch(`${baseUrl}/icons/gcore.svg`);
+  assert.equal(gcoreIcon.status, 200);
+  assert.match(await gcoreIcon.text(), /<svg/);
+
   const oversizedTest = await postJson(baseUrl, '/api/test', {
     servers: Array.from({ length: 97 }, (_, index) => ({ name: `DNS ${index}`, address: `192.0.2.${(index % 250) + 1}` })),
   });

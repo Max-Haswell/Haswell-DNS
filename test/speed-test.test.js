@@ -4,16 +4,23 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
   CALIBRATION_BYTES,
+  DEFAULT_SPEED_TEST_SERVERS,
   DOWNLOAD_STREAMS,
   LATENCY_SAMPLE_COUNT,
+  LIBRESPEED_CHUNK_BYTES,
   MAX_DOWNLOAD_BYTES,
   MAX_UPLOAD_BYTES,
+  SERVER_PING_SAMPLE_COUNT,
   UPLOAD_STREAMS,
+  buildServerUrl,
   chooseTransferSize,
   estimateTransferMbps,
   measureHttpBatch,
   measureHttpTransfer,
+  probeSpeedTestServer,
   runInternetSpeedTest,
+  selectNearestSpeedTestServers,
+  validateSpeedTestServer,
 } = require('../lib/speed-test');
 
 function fakeResponse({ status = 200, byteLength = 0 } = {}) {
@@ -170,4 +177,146 @@ test('runInternetSpeedTest calibrates both directions and uses longer parallel t
   assert.deepEqual(randomByteSizes, [5, CALIBRATION_BYTES, ...Array(UPLOAD_STREAMS).fill(32_812_500)]);
   assert.match(result.note, /not ICMP ping/i);
   assert.match(result.note, /calibrated separately/i);
+});
+
+test('bundled LibreSpeed entries include the full public-server schema, including getIpURL', () => {
+  assert.equal(DEFAULT_SPEED_TEST_SERVERS.length, 12);
+  for (const server of DEFAULT_SPEED_TEST_SERVERS) {
+    assert.doesNotThrow(() => validateSpeedTestServer(server), server.name);
+    assert.equal(typeof server.getIpURL, 'string');
+  }
+});
+
+test('buildServerUrl keeps endpoints HTTPS and inside the configured server path', () => {
+  const server = { server: '//speed.test/backend' };
+  assert.equal(
+    buildServerUrl(server, 'empty.php', { cors: 'true' }),
+    'https://speed.test/backend/empty.php?cors=true',
+  );
+  assert.throws(() => buildServerUrl(server, 'https://outside.test/ping.php'), /INVALID_SERVER_ENDPOINT/);
+  assert.throws(() => buildServerUrl(server, '../outside.php'), /INVALID_SERVER_ENDPOINT/);
+  assert.throws(() => buildServerUrl({ server: 'http://speed.test/' }, 'ping.php'), /INSECURE_SERVER_URL/);
+});
+
+test('probeSpeedTestServer measures median uncached HTTP latency and rejects incomplete definitions', async () => {
+  let clock = 0n;
+  const requests = [];
+  const server = DEFAULT_SPEED_TEST_SERVERS[0];
+  const result = await probeSpeedTestServer(server, {
+    cacheToken: 'test-run',
+    nowNs: () => { const current = clock; clock += 15_000_000n; return current; },
+    fetchImpl: async (url, init) => {
+      requests.push({ url, init });
+      return fakeResponse();
+    },
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.pingMs, 15);
+  assert.equal(result.samplesMs.length, SERVER_PING_SAMPLE_COUNT);
+  assert.equal(requests.length, SERVER_PING_SAMPLE_COUNT + 1);
+  assert.ok(requests.every(({ url }) => new URL(url).searchParams.get('cors') === 'true'));
+  assert.equal(new Set(requests.map(({ url }) => new URL(url).searchParams.get('dnspulse'))).size, requests.length);
+  assert.equal(requests[0].init.method, 'GET');
+
+  const invalid = await probeSpeedTestServer({ ...server, getIpURL: undefined }, {
+    fetchImpl: async () => { throw new Error('Invalid server should not be requested.'); },
+  });
+  assert.equal(invalid.ok, false);
+  assert.match(invalid.error, /getIpURL/);
+});
+
+test('selectNearestSpeedTestServers orders reachable nodes by measured latency with bounded concurrency', async () => {
+  const servers = Array.from({ length: 12 }, (_, index) => ({ id: `node-${index}`, name: `Node ${index}` }));
+  const latencies = { 'node-0': 90, 'node-1': 12, 'node-2': 35, 'node-3': 12 };
+  let active = 0;
+  let peak = 0;
+  let probes = 0;
+  const ordered = await selectNearestSpeedTestServers(servers, {
+    probeServerImpl: async (server) => {
+      active += 1;
+      peak = Math.max(peak, active);
+      probes += 1;
+      await new Promise((resolve) => setImmediate(resolve));
+      active -= 1;
+      if (server.id === 'node-4') return { ok: false, pingMs: null, server };
+      return { ok: true, pingMs: latencies[server.id] ?? 50 + Number(server.id.split('-')[1]), server };
+    },
+  });
+
+  assert.equal(probes, servers.length);
+  assert.ok(peak <= 8);
+  assert.deepEqual(ordered.slice(0, 4).map((result) => result.server.id), ['node-1', 'node-3', 'node-2', 'node-5']);
+  assert.equal(ordered.some((result) => result.server.id === 'node-4'), false);
+});
+
+test('runInternetSpeedTest selects the lowest-latency reachable community node', async () => {
+  let clock = 0n;
+  const servers = [
+    { id: 1, name: 'Far node', server: 'https://far.test/', dlURL: 'backend/garbage.php', ulURL: 'backend/empty.php', pingURL: 'backend/empty.php', getIpURL: 'backend/getIP.php', sponsorName: 'Far operator' },
+    { id: 2, name: 'Tokyo, Japan', server: 'https://tokyo.test/', dlURL: 'backend/garbage.php', ulURL: 'backend/empty.php', pingURL: 'backend/empty.php', getIpURL: 'backend/getIP.php', sponsorName: 'Tokyo operator' },
+  ];
+  const requestedHosts = new Set();
+  const result = await runInternetSpeedTest({
+    servers,
+    probeServerImpl: async (server) => ({
+      ok: true,
+      pingMs: server.id === 2 ? 7 : 80,
+      samplesMs: server.id === 2 ? [7, 6, 8] : [80, 81, 79],
+      server,
+    }),
+    nowNs: () => { const current = clock; clock += 1_000_000_000n; return current; },
+    randomBytes: (size) => Buffer.alloc(size),
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      requestedHosts.add(parsed.hostname);
+      if (init.method === 'POST') return fakeResponse();
+      const chunks = Number(parsed.searchParams.get('ckSize')) || 1;
+      return fakeResponse({ byteLength: chunks * LIBRESPEED_CHUNK_BYTES });
+    },
+  });
+
+  assert.equal(result.serverName, 'Tokyo, Japan');
+  assert.equal(result.serverSponsor, 'Tokyo operator');
+  assert.equal(result.serverPingMs, 7);
+  assert.equal(result.serverSelection, 'lowest-measured-http-latency');
+  assert.ok(requestedHosts.has('tokyo.test'));
+  assert.equal(requestedHosts.has('far.test'), false);
+  assert.equal(requestedHosts.has('speed.cloudflare.com'), false);
+  assert.match(result.note, /community list/i);
+});
+
+test('runInternetSpeedTest falls back to Cloudflare only after community calibration fails', async () => {
+  let clock = 0n;
+  const server = {
+    id: 501,
+    name: 'Offline during transfer test',
+    server: 'https://offline.test/',
+    dlURL: 'backend/garbage.php',
+    ulURL: 'backend/empty.php',
+    pingURL: 'backend/empty.php',
+    getIpURL: 'backend/getIP.php',
+    sponsorName: 'Test operator',
+  };
+  const requestedHosts = [];
+  const result = await runInternetSpeedTest({
+    servers: [server],
+    probeServerImpl: async (candidate) => ({ ok: true, pingMs: 15, samplesMs: [14, 15, 16], server: candidate }),
+    nowNs: () => { const current = clock; clock += 200_000_000n; return current; },
+    randomBytes: (size) => Buffer.alloc(size),
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      requestedHosts.push(parsed.hostname);
+      if (parsed.hostname === 'offline.test') return fakeResponse({ status: 503 });
+      if (init.method === 'POST') return fakeResponse();
+      return fakeResponse({ byteLength: Number(parsed.searchParams.get('bytes')) || 1 });
+    },
+  });
+
+  assert.equal(result.provider, 'Cloudflare fallback');
+  assert.equal(result.serverSelection, 'cloudflare-anycast-fallback');
+  assert.equal(result.serverSponsor, 'Cloudflare');
+  assert.ok(requestedHosts.includes('offline.test'));
+  assert.ok(requestedHosts.includes('speed.cloudflare.com'));
+  assert.match(result.note, /fallback/i);
 });

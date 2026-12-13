@@ -167,7 +167,16 @@
 
           <div class="section-label-row">
             <span class="section-label" data-i18n="popularDns">Популярные DNS</span>
-            <span class="section-hint" data-i18n="chooseProviders">Выберите провайдеров</span>
+            <span id="providerFilterCount" class="section-hint">Выберите провайдеров</span>
+          </div>
+          <div class="provider-tools">
+            <label class="provider-search-wrap" for="providerSearch">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m12.8 12.8 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <input id="providerSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Найти по имени или IP" aria-label="Поиск DNS-провайдеров" data-i18n-placeholder="providerSearchPlaceholder" data-i18n-aria="providerSearchAria">
+            </label>
+            <button id="favoritesFilterButton" class="favorite-filter-button" type="button" aria-pressed="false" aria-label="Показывать только избранные DNS-провайдеры" data-i18n-aria="favoritesFilterAria" title="Избранное" data-i18n-title="favoriteFilterTitle">
+              <span aria-hidden="true">★</span><span data-i18n="favoriteFilter">Избранное</span>
+            </button>
           </div>
           <div id="providerList" class="provider-grid" aria-label="Популярные DNS-провайдеры" data-i18n-aria="popularDnsAria"></div>
 
@@ -195,6 +204,7 @@
             <span class="run-button-label">Проверить серверы</span>
             <span class="run-button-arrow" aria-hidden="true">→</span>
           </button>
+          <button id="cancelTestButton" class="cancel-test-button" type="button" hidden data-i18n="cancelTest">Остановить проверку</button>
           <label class="auto-toggle">
             <input id="autoRunToggle" type="checkbox" checked>
             <span class="toggle-track" aria-hidden="true"><span></span></span>
@@ -280,7 +290,7 @@
             <article class="stat-card stat-green">
               <div class="stat-label" data-i18n="statBestDns">Лучший DNS RTT</div>
               <div class="stat-value"><span id="bestDnsStat">—</span><span class="stat-unit" data-i18n="milliseconds">мс</span></div>
-              <div id="bestDnsName" class="stat-foot" data-i18n="waitingMeasurements">Ждём измерения</div>
+              <div class="stat-foot stat-copy-row"><span id="bestDnsName" data-i18n="waitingMeasurements">Ждём измерения</span><button id="copyBestDnsButton" class="mini-icon-button" type="button" title="Скопировать адрес лучшего DNS" aria-label="Скопировать адрес лучшего DNS" data-i18n-title="copyBestDns" data-i18n-aria="copyBestDns" disabled><span aria-hidden="true">⧉</span></button></div>
             </article>
             <article class="stat-card stat-purple">
               <div class="stat-label" data-i18n="statBestPing">Лучший ICMP ping</div>
@@ -327,7 +337,15 @@
               <h3 data-i18n="allResults">Все результаты</h3>
               <p id="tableDescription" data-i18n="tableDescriptionInitial">Проверяется 16 DNS-адресов</p>
             </div>
-            <span class="table-live"><span class="table-live-dot"></span><span data-i18n="tableLive">ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ</span></span>
+            <div class="table-heading-tools">
+              <div class="table-filter" role="group" aria-label="Фильтр результатов DNS" data-i18n-aria="resultFilterAria">
+                <button type="button" data-result-filter="all" aria-pressed="true" data-i18n="filterAll">Все</button>
+                <button type="button" data-result-filter="responding" aria-pressed="false" data-i18n="filterResponding">Отвечают</button>
+                <button type="button" data-result-filter="no-response" aria-pressed="false" data-i18n="filterNoResponse">Нет ответа</button>
+              </div>
+              <button id="retryFailedButton" class="retry-failed-button" type="button" hidden>Повторить сбойные</button>
+              <span class="table-live"><span class="table-live-dot"></span><span data-i18n="tableLive">ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ</span></span>
+            </div>
           </div>
           <div class="table-scroll">
             <table>

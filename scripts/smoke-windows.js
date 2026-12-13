@@ -144,6 +144,7 @@ async function main() {
     const advancedScript = await get(port, '/advanced.js');
     const appIcon = await get(port, '/app-icon.svg');
     const providerIcon = await get(port, '/icons/cloudflare.svg');
+    const gcoreProviderIcon = await get(port, '/icons/gcore.svg');
     const genericProviderIcon = await get(port, '/icons/dns.svg');
     const networkProfile = await get(port, '/api/network-profile');
     const networkProfileData = networkProfile.statusCode === 200 ? JSON.parse(networkProfile.body) : null;
@@ -188,6 +189,8 @@ async function main() {
       !appIcon.body.includes('<svg') ||
       providerIcon.statusCode !== 200 ||
       !providerIcon.body.includes('<svg') ||
+      gcoreProviderIcon.statusCode !== 200 ||
+      !gcoreProviderIcon.body.includes('<svg') ||
       genericProviderIcon.statusCode !== 200 ||
       !genericProviderIcon.body.includes('<svg')
     ) {

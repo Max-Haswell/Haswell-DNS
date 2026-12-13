@@ -19,7 +19,7 @@ const PROVIDERS = [
   { id: 'cleanbrowsing-adult', name: 'CleanBrowsing · adult', nameRu: 'CleanBrowsing · фильтр контента для взрослых', nameEn: 'CleanBrowsing · adult filter', short: 'CB', icon: 'cleanbrowsing', addresses: ['185.228.168.10', '185.228.169.11'], addressesV6: ['2a0d:2a00:1::1', '2a0d:2a00:2::1'], dohUrl: 'https://doh.cleanbrowsing.org/doh/adult-filter/', dotHostname: 'adult-filter-dns.cleanbrowsing.org' },
   { id: 'comodo', name: 'Comodo', short: 'CS', icon: 'comodo', addresses: ['8.26.56.26', '8.20.247.20'], dohUrl: null, dotHostname: null },
   { id: 'comss-one', name: 'Comss.one DNS', nameRu: 'Comss.one DNS', nameEn: 'Comss.one DNS', short: 'CO', icon: 'dns', addresses: ['dns.comss.one'], dohUrl: 'https://dns.comss.one/dns-query', dotHostname: 'dns.comss.one' },
-  { id: 'gcore', name: 'Gcore Public DNS', nameRu: 'Gcore Public DNS', nameEn: 'Gcore Public DNS', short: 'GC', icon: 'dns', addresses: ['95.85.95.85', '2.56.220.2'], addressesV6: ['2a03:90c0:999d::1', '2a03:90c0:9992::1'], dohUrl: null, dotHostname: null },
+  { id: 'gcore', name: 'Gcore Public DNS', nameRu: 'Gcore Public DNS', nameEn: 'Gcore Public DNS', short: 'GC', icon: 'gcore', addresses: ['95.85.95.85', '2.56.220.2'], addressesV6: ['2a03:90c0:999d::1', '2a03:90c0:9992::1'], dohUrl: null, dotHostname: null },
   { id: 'controld', name: 'Control D · unfiltered', nameRu: 'Control D · без фильтрации', nameEn: 'Control D · unfiltered', short: 'CD', icon: 'dns', addresses: ['76.76.2.0', '76.76.10.0'], addressesV6: ['2606:1a40::', '2606:1a40:1::'], dohUrl: 'https://freedns.controld.com/p0', dotHostname: 'p0.freedns.controld.com' },
   { id: 'controld-malware', name: 'Control D · malware', nameRu: 'Control D · блокировка вредоносных сайтов', nameEn: 'Control D · malware blocking', short: 'CD', icon: 'dns', addresses: ['76.76.2.1', '76.76.10.1'], addressesV6: ['2606:1a40::1', '2606:1a40:1::1'], dohUrl: 'https://freedns.controld.com/p1', dotHostname: 'p1.freedns.controld.com' },
   { id: 'controld-ads', name: 'Control D · Ads & Tracking', nameRu: 'Control D · реклама и трекеры', nameEn: 'Control D · Ads & Tracking', short: 'CD', icon: 'dns', addresses: ['76.76.2.2', '76.76.10.2'], addressesV6: ['2606:1a40::2', '2606:1a40:1::2'], dohUrl: 'https://freedns.controld.com/p2', dotHostname: 'p2.freedns.controld.com' },
@@ -129,6 +129,30 @@ const TRANSLATIONS = {
     runTest: 'Проверить серверы',
     popularDns: 'Популярные DNS',
     chooseProviders: 'Выберите провайдеров',
+    providerSearchPlaceholder: 'Поиск по названию или IP',
+    providerSearchAria: 'Поиск DNS-провайдеров по названию или адресу',
+    favoriteFilter: 'Избранное',
+    favoriteFilterTitle: 'Показывать избранных провайдеров',
+    favoritesFilterAria: 'Показывать только избранные DNS-провайдеры',
+    showingProviders: 'Показано {visible} из {total}',
+    selectVisible: 'Выбрать видимые',
+    deselectVisible: 'Снять видимый выбор',
+    providerNoSearchResults: 'Провайдеры не найдены.',
+    providerNoFavorites: 'Добавьте провайдеры в избранное кнопкой ★.',
+    markFavorite: 'Добавить {name} в избранное',
+    unmarkFavorite: 'Убрать {name} из избранного',
+    copyDnsAddress: 'Скопировать DNS-адрес {address}',
+    copyBestDns: 'Скопировать адрес лучшего DNS',
+    dnsAddressCopied: 'DNS-адрес скопирован.',
+    dnsAddressCopyFailed: 'Не удалось скопировать DNS-адрес.',
+    cancelTest: 'Остановить проверку',
+    testCancelled: 'Проверка отменена.',
+    resultFilterAria: 'Фильтр результатов DNS',
+    filterAll: 'Все',
+    filterResponding: 'Отвечают',
+    filterNoResponse: 'Проблемы DNS',
+    noFilteredResults: 'Нет DNS-серверов для этого фильтра.',
+    retryFailed: 'Повторить сбойные ({count})',
     popularDnsAria: 'Популярные DNS-провайдеры',
     customAddresses: 'Свои адреса',
     customHint: 'IP или домен · порт 53',
@@ -495,6 +519,30 @@ const TRANSLATIONS = {
     runTest: 'Test servers',
     popularDns: 'Popular DNS',
     chooseProviders: 'Choose providers',
+    providerSearchPlaceholder: 'Search by name or IP',
+    providerSearchAria: 'Search DNS providers by name or address',
+    favoriteFilter: 'Favorites',
+    favoriteFilterTitle: 'Show favorite providers',
+    favoritesFilterAria: 'Show favorite DNS providers only',
+    showingProviders: 'Showing {visible} of {total}',
+    selectVisible: 'Select visible',
+    deselectVisible: 'Clear visible selection',
+    providerNoSearchResults: 'No providers found.',
+    providerNoFavorites: 'Mark providers as favorites with the ★ button.',
+    markFavorite: 'Add {name} to favorites',
+    unmarkFavorite: 'Remove {name} from favorites',
+    copyDnsAddress: 'Copy DNS address {address}',
+    copyBestDns: 'Copy the fastest DNS address',
+    dnsAddressCopied: 'DNS address copied.',
+    dnsAddressCopyFailed: 'Could not copy the DNS address.',
+    cancelTest: 'Stop test',
+    testCancelled: 'Test cancelled.',
+    resultFilterAria: 'DNS result filter',
+    filterAll: 'All',
+    filterResponding: 'Responding',
+    filterNoResponse: 'DNS issues',
+    noFilteredResults: 'No DNS servers match this filter.',
+    retryFailed: 'Retry failed ({count})',
     popularDnsAria: 'Popular DNS providers',
     customAddresses: 'Custom servers',
     customHint: 'IP address or domain · port 53',
@@ -783,9 +831,13 @@ const DEFAULT_SETTINGS = {
   autoRun: true,
 };
 const SETTINGS_STORAGE_KEY = 'dns-pulse-settings-v1';
+const SERVER_SELECTION_STORAGE_KEY = 'dns-pulse-selection-v1';
 
 const state = {
   selectedProviders: new Set(PROVIDERS.map((provider) => provider.id)),
+  favoriteProviders: new Set(),
+  showFavoritesOnly: false,
+  resultFilter: 'all',
   customServers: [],
   results: [],
   lastSettings: { ...DEFAULT_SETTINGS },
@@ -814,12 +866,18 @@ const state = {
   profileRequestId: 0,
   profileDeadlineTimer: null,
   currentTestProgress: null,
+  currentTestMode: null,
+  currentTestController: null,
+  testCancelRequested: false,
   language: 'ru',
   currentTestAutomatic: false,
 };
 
 const elements = {
   providerList: document.getElementById('providerList'),
+  providerSearch: document.getElementById('providerSearch'),
+  providerFilterCount: document.getElementById('providerFilterCount'),
+  favoritesFilterButton: document.getElementById('favoritesFilterButton'),
   selectedCount: document.getElementById('selectedCount'),
   selectAllButton: document.getElementById('selectAllButton'),
   customInput: document.getElementById('customInput'),
@@ -827,6 +885,7 @@ const elements = {
   customTags: document.getElementById('customTags'),
   runTestButton: document.getElementById('runTestButton'),
   runTestLabel: document.querySelector('.run-button-label'),
+  cancelTestButton: document.getElementById('cancelTestButton'),
   autoRunToggle: document.getElementById('autoRunToggle'),
   scanIndicator: document.getElementById('scanIndicator'),
   scanStatus: document.getElementById('scanStatus'),
@@ -842,6 +901,7 @@ const elements = {
   respondedTotal: document.querySelector('.stat-blue .stat-unit'),
   bestDnsStat: document.getElementById('bestDnsStat'),
   bestDnsName: document.getElementById('bestDnsName'),
+  copyBestDnsButton: document.getElementById('copyBestDnsButton'),
   bestPingStat: document.getElementById('bestPingStat'),
   bestPingName: document.getElementById('bestPingName'),
   medianDnsStat: document.getElementById('medianDnsStat'),
@@ -852,6 +912,8 @@ const elements = {
   latencyChart: document.getElementById('latencyChart'),
   tableDescription: document.getElementById('tableDescription'),
   resultsBody: document.getElementById('resultsBody'),
+  resultFilterButtons: document.querySelectorAll('[data-result-filter]'),
+  retryFailedButton: document.getElementById('retryFailedButton'),
   networkNotice: document.getElementById('networkNotice'),
   diagnosticsButton: document.getElementById('diagnosticsButton'),
   diagnosticsPanel: document.getElementById('diagnosticsPanel'),
@@ -1116,6 +1178,108 @@ function saveSettings({ resetAutoTimer = false } = {}) {
   markSettingsChanged();
 }
 
+function saveServerSelection() {
+  try {
+    localStorage.setItem(SERVER_SELECTION_STORAGE_KEY, JSON.stringify({
+      selectedProviders: [...state.selectedProviders],
+      favoriteProviders: [...state.favoriteProviders],
+      customServers: state.customServers.map((server) => server.address),
+    }));
+  } catch {
+    // Provider choices remain usable for this session when storage is unavailable.
+  }
+}
+
+function restoreServerSelection() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(SERVER_SELECTION_STORAGE_KEY) || 'null');
+  } catch {
+    return;
+  }
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return;
+
+  const knownProviderIds = new Set(PROVIDERS.map((provider) => provider.id));
+  if (Array.isArray(saved.selectedProviders)) {
+    state.selectedProviders = new Set(saved.selectedProviders.filter((id) => knownProviderIds.has(id)));
+  }
+  if (Array.isArray(saved.favoriteProviders)) {
+    state.favoriteProviders = new Set(saved.favoriteProviders.filter((id) => knownProviderIds.has(id)));
+  }
+  if (!Array.isArray(saved.customServers)) return;
+
+  const seenAddresses = new Set();
+  for (const provider of PROVIDERS) {
+    if (!state.selectedProviders.has(provider.id)) continue;
+    for (const address of provider.addresses) seenAddresses.add(address.toLowerCase());
+  }
+  state.customServers = [];
+  for (const value of saved.customServers) {
+    const address = typeof value === 'string' ? value.trim() : '';
+    const key = address.toLowerCase();
+    if (!address || address.length > 253 || seenAddresses.has(key) || seenAddresses.size >= 96) continue;
+    seenAddresses.add(key);
+    state.customServers.push({ name: 'Пользовательский', address, ip: null, resolving: true, error: null });
+  }
+}
+
+function normalizeProviderSearch(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+}
+
+function filterProviders(providers, query, favoriteProviderIds, favoritesOnly) {
+  const tokens = normalizeProviderSearch(query).trim().split(/\s+/).filter(Boolean);
+  return providers.filter((provider) => {
+    if (favoritesOnly && !favoriteProviderIds.has(provider.id)) return false;
+    if (!tokens.length) return true;
+    const haystack = normalizeProviderSearch([
+      getProviderName(provider), provider.name, provider.nameRu, provider.nameEn, provider.short,
+      ...(provider.addresses || []), ...(provider.addressesV6 || []),
+    ].filter(Boolean).join(' '));
+    return tokens.every((token) => haystack.includes(token));
+  });
+}
+
+function getVisibleProviders() {
+  return filterProviders(PROVIDERS, elements.providerSearch.value, state.favoriteProviders, state.showFavoritesOnly);
+}
+
+function applyProviderFilters() {
+  const visibleProviders = getVisibleProviders();
+  const visibleIds = new Set(visibleProviders.map((provider) => provider.id));
+  for (const card of elements.providerList.querySelectorAll('[data-provider-card]')) {
+    card.hidden = !visibleIds.has(card.dataset.providerCard);
+  }
+  const emptyMessage = elements.providerList.querySelector('[data-provider-empty]');
+  if (emptyMessage) {
+    emptyMessage.hidden = visibleProviders.length > 0;
+    emptyMessage.textContent = state.showFavoritesOnly && !state.favoriteProviders.size && !normalizeProviderSearch(elements.providerSearch.value).trim()
+      ? t('providerNoFavorites')
+      : t('providerNoSearchResults');
+  }
+  elements.providerFilterCount.textContent = t('showingProviders', { visible: visibleProviders.length, total: PROVIDERS.length });
+  elements.favoritesFilterButton.setAttribute('aria-pressed', String(state.showFavoritesOnly));
+  elements.favoritesFilterButton.classList.toggle('is-active', state.showFavoritesOnly);
+  const allVisibleSelected = visibleProviders.length > 0 && visibleProviders.every((provider) => state.selectedProviders.has(provider.id));
+  elements.selectAllButton.disabled = visibleProviders.length === 0;
+  elements.selectAllButton.textContent = t(allVisibleSelected ? 'deselectVisible' : 'selectVisible');
+}
+
+function toggleVisibleProviderSelection() {
+  const visibleProviders = getVisibleProviders();
+  if (!visibleProviders.length) return;
+  const shouldDeselect = visibleProviders.every((provider) => state.selectedProviders.has(provider.id));
+  for (const provider of visibleProviders) {
+    if (shouldDeselect) state.selectedProviders.delete(provider.id);
+    else state.selectedProviders.add(provider.id);
+  }
+  saveServerSelection();
+  renderProviders();
+  updateSelectedCount();
+  markSettingsChanged();
+  window.dispatchEvent(new Event('dnspulse:servers-change'));
+}
+
 function getSelectedServers() {
   const servers = [];
   for (const provider of PROVIDERS) {
@@ -1135,27 +1299,50 @@ function getSelectedServers() {
 function renderProviders() {
   elements.providerList.innerHTML = PROVIDERS.map((provider) => {
     const selected = state.selectedProviders.has(provider.id);
+    const favorite = state.favoriteProviders.has(provider.id);
     const providerName = getProviderName(provider);
+    const providerLogo = provider.icon === 'dns'
+      ? `<span class="provider-logo provider-logo-fallback" aria-hidden="true">${escapeHtml(provider.short)}</span>`
+      : `<img class="provider-logo" src="/icons/${provider.icon}.svg" alt="" aria-hidden="true">`;
     const infoLabel = t('providerInfoButton', { name: providerName });
-    return `<div class="provider-card${selected ? ' is-selected' : ''}">
+    const favoriteLabel = t(favorite ? 'unmarkFavorite' : 'markFavorite', { name: providerName });
+    return `<div class="provider-card${selected ? ' is-selected' : ''}" data-provider-card="${provider.id}">
       <label class="provider-label" for="provider-${provider.id}" title="${escapeHtml(providerName)}">
         <input id="provider-${provider.id}" type="checkbox" data-provider="${provider.id}" ${selected ? 'checked' : ''}>
         <span class="provider-check" aria-hidden="true"></span>
-        <img class="provider-logo" src="/icons/${provider.icon}.svg" alt="" aria-hidden="true">
+        ${providerLogo}
         <span class="provider-copy"><strong>${escapeHtml(providerName)}</strong><small class="provider-addresses" title="${escapeHtml(provider.addresses.join(' · '))}">${escapeHtml(provider.addresses.join(' · '))}</small></span>
       </label>
+      <button class="provider-favorite-button${favorite ? ' is-favorite' : ''}" type="button" data-provider-favorite="${provider.id}" aria-pressed="${favorite}" aria-label="${escapeHtml(favoriteLabel)}" title="${escapeHtml(favoriteLabel)}">★</button>
       <button class="provider-info-button" type="button" data-provider-info="${provider.id}" aria-label="${escapeHtml(infoLabel)}" title="${escapeHtml(infoLabel)}">i</button>
     </div>`;
-  }).join('');
+  }).join('') + `<div class="provider-empty" data-provider-empty hidden></div>`;
 
   elements.providerList.querySelectorAll('input[data-provider]').forEach((checkbox) => {
     checkbox.addEventListener('change', () => {
       if (checkbox.checked) state.selectedProviders.add(checkbox.dataset.provider);
       else state.selectedProviders.delete(checkbox.dataset.provider);
       checkbox.closest('.provider-card').classList.toggle('is-selected', checkbox.checked);
+      saveServerSelection();
       updateSelectedCount();
       markSettingsChanged();
       window.dispatchEvent(new Event('dnspulse:servers-change'));
+    });
+  });
+  elements.providerList.querySelectorAll('[data-provider-favorite]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const provider = PROVIDERS.find((item) => item.id === button.dataset.providerFavorite);
+      if (!provider) return;
+      if (state.favoriteProviders.has(provider.id)) state.favoriteProviders.delete(provider.id);
+      else state.favoriteProviders.add(provider.id);
+      const favorite = state.favoriteProviders.has(provider.id);
+      const label = t(favorite ? 'unmarkFavorite' : 'markFavorite', { name: getProviderName(provider) });
+      button.classList.toggle('is-favorite', favorite);
+      button.setAttribute('aria-pressed', String(favorite));
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      saveServerSelection();
+      applyProviderFilters();
     });
   });
   elements.providerList.querySelectorAll('[data-provider-info]').forEach((button) => {
@@ -1164,6 +1351,7 @@ function renderProviders() {
       if (provider) openProviderDetails(provider);
     });
   });
+  applyProviderFilters();
 }
 
 function renderCustomTags() {
@@ -1182,6 +1370,7 @@ function renderCustomTags() {
   elements.customTags.querySelectorAll('[data-remove-custom]').forEach((button) => {
     button.addEventListener('click', () => {
       state.customServers.splice(Number(button.dataset.removeCustom), 1);
+      saveServerSelection();
       renderCustomTags();
       updateSelectedCount();
       markSettingsChanged();
@@ -1206,7 +1395,7 @@ function updateSelectedCount() {
   if (!state.isTesting) {
     elements.runTestLabel.textContent = count === 0 ? t('noServersSelected') : (exceedsLimit ? t('maxServersLabel') : t('runTest'));
   }
-  elements.selectAllButton.textContent = state.selectedProviders.size === PROVIDERS.length ? t('deselectAll') : t('selectAll');
+  applyProviderFilters();
 }
 
 function pluralize(value, one, few, many, englishOne, englishMany) {
@@ -1249,7 +1438,10 @@ function openProviderDetails(provider, customAddress = '') {
   const dotHostname = provider?.dotHostname || '';
   const encryptedEndpoint = (label, value) => `<div class="provider-protocol-row"><span>${escapeHtml(label)}</span><code>${value ? escapeHtml(value) : escapeHtml(t('endpointNotCatalogued'))}</code></div>`;
   const addressList = addresses.length
-    ? addresses.map((address) => `<code class="provider-address-chip">${escapeHtml(address)}</code>`).join('')
+    ? addresses.map((address) => {
+      const copyLabel = t('copyDnsAddress', { address });
+      return `<span class="provider-address-item"><code class="provider-address-chip">${escapeHtml(address)}</code><button class="provider-address-copy" type="button" data-copy-address="${escapeHtml(address)}" aria-label="${escapeHtml(copyLabel)}" title="${escapeHtml(copyLabel)}">⧉</button></span>`;
+    }).join('')
     : `<span>${escapeHtml(t('endpointNotCatalogued'))}</span>`;
   const windowsInstructions = provider
     ? (dohUrl ? t('windowsSetupWithDoh') : t('windowsSetupNoDoh'))
@@ -1378,6 +1570,25 @@ function sortedResults(results = state.results) {
   });
 }
 
+function matchesResultFilter(result, filter) {
+  if (filter === 'all') return true;
+  if (!result.dns?.tested) return false;
+  const available = Boolean(result.dns.responded && !result.dns.truncated && (result.dns.rcode == null || result.dns.rcode === 0));
+  return filter === 'responding' ? available : !available;
+}
+
+function filterResultRows(results, filter = state.resultFilter) {
+  return results.filter((result) => matchesResultFilter(result, filter));
+}
+
+function setResultFilter(filter) {
+  const activeMode = state.isTesting ? state.currentTestMode : state.lastSettings.mode;
+  if (!['all', 'responding', 'no-response'].includes(filter) || activeMode === 'ping') return;
+  state.resultFilter = filter;
+  updateResultFilterControls();
+  renderTable();
+}
+
 function groupResultsByProvider(results) {
   const groups = [];
   const groupedProviders = new Map();
@@ -1427,6 +1638,13 @@ function updateLastUpdated() {
     : t('lastUpdatedInitial');
 }
 
+function getBestDnsResult(results = state.results) {
+  return results.reduce((best, result) => {
+    if (!result.dns?.tested || !result.dns.responded || !Number.isFinite(result.dns.ms)) return best;
+    return !best || result.dns.ms < best.dns.ms ? result : best;
+  }, null);
+}
+
 function renderStats() {
   const count = state.results.length;
   const dnsTested = state.lastSettings.mode !== 'ping';
@@ -1434,7 +1652,7 @@ function renderStats() {
   const dnsResponded = state.results.filter((result) => result.dns?.tested && result.dns?.responded);
   const pings = state.results.filter((result) => result.ping?.tested && result.ping?.reachable && Number.isFinite(result.ping.ms));
   const dnsWithTime = dnsResponded.filter((result) => Number.isFinite(result.dns.ms));
-  const bestDns = dnsWithTime.reduce((best, result) => !best || result.dns.ms < best.dns.ms ? result : best, null);
+  const bestDns = getBestDnsResult(dnsWithTime);
   const bestPing = pings.reduce((best, result) => !best || result.ping.ms < best.ping.ms ? result : best, null);
   const dnsSamples = dnsResponded.flatMap((result) => (
     Array.isArray(result.dns.samplesMs) && result.dns.samplesMs.length ? result.dns.samplesMs : (Number.isFinite(result.dns.ms) ? [result.dns.ms] : [])
@@ -1454,6 +1672,7 @@ function renderStats() {
   elements.bestDnsName.textContent = !dnsTested
     ? t('dnsRequestDisabled')
     : (bestDns ? `${getLocalizedResultName(bestDns)} · ${bestDns.address}` : (count ? t('noDnsAnswers') : t('waitingMeasurements')));
+  elements.copyBestDnsButton.disabled = !dnsTested || !bestDns;
   elements.bestPingStat.textContent = pingTested && bestPing ? formatMs(bestPing.ping.ms) : '—';
   elements.bestPingName.textContent = !pingTested
     ? t('icmpDisabled')
@@ -1665,11 +1884,18 @@ function renderTable() {
     syncResultRows(`<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>${escapeHtml(t('initialResults'))}</span></td></tr>`);
     return;
   }
-  const rows = groupResultsByProvider(sortedResults()).map(({ provider, results }) => {
+  const visibleResults = filterResultRows(sortedResults());
+  if (!visibleResults.length) {
+    syncResultRows(`<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">⌕</span><span>${escapeHtml(t('noFilteredResults'))}</span></td></tr>`);
+    return;
+  }
+  const rows = groupResultsByProvider(visibleResults).map(({ provider, results }) => {
     const first = results[0];
     const initials = provider ? provider.short : getProviderInitials(first.name, first.address);
     const providerMark = provider
-      ? `<img class="server-mark server-mark-logo" src="/icons/${provider.icon}.svg" alt="" aria-hidden="true">`
+      ? (provider.icon === 'dns'
+        ? `<span class="server-mark server-mark-fallback" aria-hidden="true">${escapeHtml(provider.short)}</span>`
+        : `<img class="server-mark server-mark-logo" src="/icons/${provider.icon}.svg" alt="" aria-hidden="true">`)
       : `<span class="server-mark">${escapeHtml(initials)}</span>`;
     const name = provider ? getProviderName(provider) : getLocalizedResultName(first);
     const addresses = results.map((result) => result.address).join(' · ');
@@ -1735,6 +1961,32 @@ function setSorting(key, toggleDirection = true) {
   updateSortControls();
 }
 
+function updateResultFilterControls() {
+  for (const button of elements.resultFilterButtons) {
+    const filter = button.dataset.resultFilter;
+    button.setAttribute('aria-pressed', String(filter === state.resultFilter));
+    const pingOnly = (state.isTesting ? state.currentTestMode : state.lastSettings.mode) === 'ping';
+    button.disabled = pingOnly || !state.results.length;
+  }
+}
+
+function getRetryableServers() {
+  if (state.isTesting || state.lastSettings.mode === 'ping') return [];
+  const selectedByAddress = new Map(getSelectedServers().map((server) => [server.address.toLowerCase(), server]));
+  const retryAddresses = new Set(state.results
+    .filter((result) => result.error || (result.dns?.tested && (!result.dns.responded || result.dns.truncated)))
+    .map((result) => String(result.address || '').toLowerCase())
+    .filter((address) => selectedByAddress.has(address)));
+  return [...retryAddresses].map((address) => selectedByAddress.get(address));
+}
+
+function updateRetryFailedButton() {
+  const retryableCount = getRetryableServers().length;
+  elements.retryFailedButton.hidden = retryableCount === 0;
+  elements.retryFailedButton.disabled = state.isTesting || retryableCount === 0;
+  elements.retryFailedButton.textContent = t('retryFailed', { count: retryableCount });
+}
+
 function renderResults() {
   renderStats();
   renderTable();
@@ -1742,6 +1994,8 @@ function renderResults() {
   const hasTestedResults = state.results.some((result) => result.dns?.tested || result.ping?.tested);
   elements.exportButton.disabled = !hasTestedResults || state.isTesting;
   updateSortControls();
+  updateResultFilterControls();
+  updateRetryFailedButton();
 }
 
 function renderNetworkNotice() {
@@ -2127,25 +2381,54 @@ function downloadSupportReport() {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+async function copyTextToClipboard(value) {
+  const text = String(value ?? '');
+  if (!text) throw new Error('Nothing to copy.');
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch {
+    // Try the selection-based fallback if the Clipboard API is blocked.
+  }
+
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.append(textarea);
+  textarea.select();
+  let copied = false;
+  try {
+    copied = Boolean(document.execCommand?.('copy'));
+  } finally {
+    textarea.remove();
+  }
+  if (!copied) throw new Error('Clipboard unavailable.');
+}
+
+async function copyDnsAddress(address) {
+  try {
+    await copyTextToClipboard(address);
+    showToast(t('dnsAddressCopied'));
+  } catch {
+    showToast(t('dnsAddressCopyFailed'), true);
+  }
+}
+
+async function copyBestDnsAddress() {
+  const best = getBestDnsResult();
+  if (!best) return;
+  await copyDnsAddress(best.ip || best.address);
+}
+
 async function copySupportReport() {
   const report = buildDiagnosticReport();
   if (!report) return;
-  const content = JSON.stringify(report, null, 2);
   try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(content);
-    } else {
-      const textarea = document.createElement('textarea');
-      textarea.value = content;
-      textarea.setAttribute('readonly', '');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.append(textarea);
-      textarea.select();
-      const copied = document.execCommand?.('copy');
-      textarea.remove();
-      if (!copied) throw new Error('Clipboard unavailable.');
-    }
+    await copyTextToClipboard(JSON.stringify(report, null, 2));
     showToast(t('reportCopied'));
   } catch {
     elements.supportReportPreview.focus();
@@ -2189,6 +2472,17 @@ function mergeTestResultSnapshots(servers, previousResults, updatedResults) {
       dns: updated.dns?.tested ? updated.dns : (previous.dns || updated.dns),
     };
   });
+}
+
+function mergeRetryResultSnapshots(servers, previousResults, updatedResults) {
+  const retriedResults = mergeTestResultSnapshots(servers, previousResults, updatedResults);
+  const retriedByAddress = new Map(retriedResults.map((result) => [result.address.toLowerCase(), result]));
+  const previousAddresses = new Set(previousResults.map((result) => result.address.toLowerCase()));
+  const merged = previousResults.map((result) => retriedByAddress.get(result.address.toLowerCase()) || result);
+  for (const result of retriedResults) {
+    if (!previousAddresses.has(result.address.toLowerCase())) merged.push(result);
+  }
+  return merged;
 }
 
 async function readStreamedTestResponse(response, total, onResults) {
@@ -2235,10 +2529,36 @@ async function readStreamedTestResponse(response, total, onResults) {
   return { ...completion, results: received };
 }
 
-async function runTest({ automatic = false } = {}) {
+function cancelCurrentTest() {
+  if (!state.isTesting || !state.currentTestController) return;
+  state.testCancelRequested = true;
+  elements.cancelTestButton.disabled = true;
+  state.currentTestController.abort();
+}
+
+function createTestCancellationWatch(controller) {
+  let rejectCancellation;
+  const promise = new Promise((_, reject) => { rejectCancellation = reject; });
+  const onAbort = () => {
+    if (state.testCancelRequested) rejectCancellation(new Error('testCancelled'));
+  };
+  controller.signal.addEventListener('abort', onAbort, { once: true });
+  return {
+    promise,
+    cleanup: () => controller.signal.removeEventListener('abort', onAbort),
+  };
+}
+
+function retryFailedServers() {
+  const servers = getRetryableServers();
+  if (!servers.length) return;
+  runTest({ servers, retryOnly: true });
+}
+
+async function runTest({ automatic = false, servers: requestedServers, retryOnly = false } = {}) {
   if (state.isTesting) return;
-  const servers = getSelectedServers();
-  const settings = readSettings();
+  const servers = Array.isArray(requestedServers) ? requestedServers : getSelectedServers();
+  const settings = retryOnly && state.lastSettings ? { ...state.lastSettings } : readSettings();
   if (!servers.length) {
     showToast(t('selectServersToast'), true);
     return;
@@ -2256,14 +2576,16 @@ async function runTest({ automatic = false } = {}) {
   }
   elements.queryDomain.removeAttribute('aria-invalid');
 
+  if (settings.mode === 'ping') state.resultFilter = 'all';
   const previousResults = state.results;
   const previousByAddress = new Map(previousResults.map((result) => [result.address.toLowerCase(), result]));
   const hadPreviousMeasurements = servers.some((server) => {
     const previous = previousByAddress.get(server.address.toLowerCase());
     return previous?.dns?.tested || previous?.ping?.tested;
   });
-  state.results = mergeTestResultSnapshots(servers, previousResults, []);
+  state.results = retryOnly ? [...previousResults] : mergeTestResultSnapshots(servers, previousResults, []);
   state.isTesting = true;
+  state.currentTestMode = settings.mode;
   state.currentTestAutomatic = automatic;
   state.currentTestProgress = { done: 0, total: servers.length };
   elements.networkNotice.hidden = true;
@@ -2274,15 +2596,20 @@ async function runTest({ automatic = false } = {}) {
     ? ` · ${settings.attempts} ${pluralize(settings.attempts, 'измерение', 'измерения', 'измерений', 'measurement', 'measurements')}`
     : '';
   const serverCount = `${servers.length} ${pluralize(servers.length, 'сервер', 'сервера', 'серверов', 'server', 'servers')}`;
-  const testSignature = getTestSignature(servers, settings);
+  const testSignature = getTestSignature(retryOnly ? getSelectedServers() : servers, settings);
   const batches = Math.ceil(servers.length / Math.max(1, settings.concurrency));
   const dnsBudgetMs = settings.mode === 'ping' ? 0 : settings.timeoutMs * settings.attempts * 2;
   const pingBudgetMs = settings.mode === 'dns' ? 0 : settings.timeoutMs * settings.attempts + 1000;
   const probeBudgetMs = 3000 + Math.max(dnsBudgetMs, pingBudgetMs) + 750;
   const testTimeoutMs = Math.min(30 * 60 * 1000, Math.max(10000, batches * probeBudgetMs + 2000));
   const controller = new AbortController();
+  state.currentTestController = controller;
+  state.testCancelRequested = false;
+  elements.cancelTestButton.hidden = false;
+  elements.cancelTestButton.disabled = false;
   let requestTimer;
   let progressTimer;
+  let cancellationWatch;
   let completed = false;
   let failureMessage = '';
   const startedAt = Date.now();
@@ -2317,6 +2644,7 @@ async function runTest({ automatic = false } = {}) {
         reject(new Error(t('testTimedOut')));
       }, testTimeoutMs);
     });
+    cancellationWatch = createTestCancellationWatch(controller);
     const requestPromise = (async () => {
       const response = await fetch('/api/test', {
         method: 'POST',
@@ -2331,26 +2659,33 @@ async function runTest({ automatic = false } = {}) {
       }
       return readStreamedTestResponse(response, servers.length, (partialResults) => {
         if (controller.signal.aborted || !state.isTesting) return;
-        state.results = mergeTestResultSnapshots(servers, state.results, partialResults);
+        state.results = retryOnly
+          ? mergeRetryResultSnapshots(servers, state.results, partialResults)
+          : mergeTestResultSnapshots(servers, state.results, partialResults);
         state.currentTestProgress = { done: partialResults.length, total: servers.length };
         renderResults();
         renderRunningProgress();
       });
     })();
-    const data = await Promise.race([requestPromise, timeoutPromise]);
-    state.results = mergeTestResultSnapshots(servers, state.results, data.results || []);
+    const data = await Promise.race([requestPromise, timeoutPromise, cancellationWatch.promise]);
+    if (state.testCancelRequested) throw new Error('testCancelled');
+    state.results = retryOnly
+      ? mergeRetryResultSnapshots(servers, state.results, data.results || [])
+      : mergeTestResultSnapshots(servers, state.results, data.results || []);
     state.lastSettings = { ...settings, ...(data.settings || {}) };
-    state.lastTestSignature = testSignature;
+    if (!retryOnly) state.lastTestSignature = testSignature;
     state.lastCheckedAt = data.checkedAt || new Date().toISOString();
     completed = true;
-    window.dispatchEvent(new CustomEvent('dnspulse:test-complete', {
-      detail: {
-        checkedAt: state.lastCheckedAt,
-        durationMs: data.durationMs,
-        settings: readApiSettings(state.lastSettings),
-        results: state.results,
-      },
-    }));
+    if (!retryOnly) {
+      window.dispatchEvent(new CustomEvent('dnspulse:test-complete', {
+        detail: {
+          checkedAt: state.lastCheckedAt,
+          durationMs: data.durationMs,
+          settings: readApiSettings(state.lastSettings),
+          results: state.results,
+        },
+      }));
+    }
     if (elements.supportReportDialog.open) renderSupportReportPreview();
     renderResults();
     state.lastTestStatus = getCompletionStatus();
@@ -2361,28 +2696,35 @@ async function runTest({ automatic = false } = {}) {
     updateLastUpdated();
     elements.tableDescription.textContent = getResultsDescription();
   } catch (error) {
-    const timedOut = controller.signal.aborted;
-    failureMessage = timedOut
-      ? t('testTimedOut')
-      : (translateBackendError(error?.message) || t('apiTestFailed'));
-    if (!timedOut) controller.abort();
-    setScanState('error', t('scanError'), t('scanProgressElapsed', {
+    const cancelled = state.testCancelRequested;
+    const timedOut = controller.signal.aborted && !cancelled;
+    failureMessage = cancelled
+      ? t('testCancelled')
+      : (timedOut ? t('testTimedOut') : (translateBackendError(error?.message) || t('apiTestFailed')));
+    if (!controller.signal.aborted) controller.abort();
+    setScanState(cancelled ? 'idle' : 'error', cancelled ? failureMessage : t('scanError'), t('scanProgressElapsed', {
       done: state.currentTestProgress?.done || 0,
       total: servers.length,
       seconds: Math.floor((Date.now() - startedAt) / 1000),
     }));
-    if (/домен|domain/i.test(error?.message || '')) {
+    if (!cancelled && /домен|domain/i.test(error?.message || '')) {
       elements.queryDomain.setAttribute('aria-invalid', 'true');
       elements.queryDomain.focus();
     }
-    showToast(failureMessage, true);
+    if (!cancelled) showToast(failureMessage, true);
   } finally {
     clearTimeout(requestTimer);
     clearInterval(progressTimer);
+    cancellationWatch?.cleanup();
     const resultsReceived = state.currentTestProgress?.done || 0;
     state.isTesting = false;
     state.currentTestAutomatic = false;
+    state.currentTestMode = null;
     state.currentTestProgress = null;
+    state.currentTestController = null;
+    state.testCancelRequested = false;
+    elements.cancelTestButton.hidden = true;
+    elements.cancelTestButton.disabled = false;
     updateSelectedCount();
     if (completed) {
       renderResults();
@@ -2725,6 +3067,7 @@ function addCustomServers() {
   }
 
   elements.customInput.value = '';
+  if (added.length) saveServerSelection();
   renderCustomTags();
   updateSelectedCount();
   markSettingsChanged();
@@ -2737,6 +3080,12 @@ function addCustomServers() {
     const addedCount = `${added.length} ${pluralize(added.length, 'адрес', 'адреса', 'адресов', 'address', 'addresses')}`;
     showToast(t('customAddedToast', { count: addedCount }));
   }
+}
+
+function escapeCsvCell(value) {
+  let text = String(value ?? '');
+  if (typeof value === 'string' && /^[\u0000-\u0020\u00a0]*[=+\-@]/.test(value)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
 }
 
 function downloadCsv() {
@@ -2769,7 +3118,7 @@ function downloadCsv() {
       status,
     ];
   });
-  const csv = [columns, ...rows].map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const csv = [columns, ...rows].map((row) => row.map(escapeCsvCell).join(';')).join('\r\n');
   const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
@@ -2779,19 +3128,22 @@ function downloadCsv() {
 }
 
 function bindEvents() {
-  elements.selectAllButton.addEventListener('click', () => {
-    if (state.selectedProviders.size === PROVIDERS.length) state.selectedProviders.clear();
-    else for (const provider of PROVIDERS) state.selectedProviders.add(provider.id);
-    renderProviders();
-    updateSelectedCount();
-    markSettingsChanged();
-    window.dispatchEvent(new Event('dnspulse:servers-change'));
+  elements.selectAllButton.addEventListener('click', toggleVisibleProviderSelection);
+  elements.providerSearch.addEventListener('input', applyProviderFilters);
+  elements.favoritesFilterButton.addEventListener('click', () => {
+    state.showFavoritesOnly = !state.showFavoritesOnly;
+    applyProviderFilters();
   });
   elements.addCustomButton.addEventListener('click', addCustomServers);
   elements.customInput.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') addCustomServers();
   });
   elements.runTestButton.addEventListener('click', () => runTest());
+  elements.cancelTestButton.addEventListener('click', cancelCurrentTest);
+  elements.retryFailedButton.addEventListener('click', retryFailedServers);
+  elements.resultFilterButtons.forEach((button) => {
+    button.addEventListener('click', () => setResultFilter(button.dataset.resultFilter));
+  });
   elements.autoRunToggle.addEventListener('change', () => saveSettings({ resetAutoTimer: true }));
   const settingInputs = [elements.recordType, elements.attempts, elements.timeoutMs, elements.testMode, elements.concurrency];
   settingInputs.forEach((input) => input.addEventListener('change', () => saveSettings()));
@@ -2821,6 +3173,11 @@ function bindEvents() {
     button.addEventListener('click', () => setSorting(button.dataset.sortKey));
   });
   elements.exportButton.addEventListener('click', downloadCsv);
+  elements.copyBestDnsButton.addEventListener('click', copyBestDnsAddress);
+  elements.providerDialogBody.addEventListener('click', (event) => {
+    const copyButton = event.target.closest('[data-copy-address]');
+    if (copyButton) copyDnsAddress(copyButton.dataset.copyAddress);
+  });
   elements.diagnosticsButton.addEventListener('click', showDiagnosticsPanel);
   elements.closeDiagnosticsButton.addEventListener('click', () => {
     elements.diagnosticsPanel.hidden = true;
@@ -2895,6 +3252,7 @@ function applyServerProfile(profile) {
       state.customServers.push({ name: 'Пользовательский', address, ip: null, resolving: true, error: null });
     }
   }
+  saveServerSelection();
   renderProviders();
   renderCustomTags();
   updateSelectedCount();
@@ -2950,11 +3308,14 @@ function start() {
   try {
     restoreLanguage();
     restoreSettings();
+    restoreServerSelection();
     renderProviders();
     renderCustomTags();
     bindEvents();
     updateSelectedCount();
     configureAutoRun();
+    const pendingCustomServers = state.customServers.filter((server) => server.resolving);
+    if (pendingCustomServers.length) resolveCustomServers(pendingCustomServers);
     const profileRequestId = ++state.profileRequestId;
     armNetworkProfileDeadline(profileRequestId, 5500);
     loadAppInfo();

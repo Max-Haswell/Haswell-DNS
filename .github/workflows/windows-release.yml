@@ -59,6 +59,14 @@ jobs:
       - name: Smoke test packaged desktop application
         run: npm run smoke:windows
 
+      - name: Upload the portable Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: DNS.Pulse-${{ github.sha }}
+          path: dist/DNS.Pulse.exe
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Rename release artifact
         if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         shell: pwsh

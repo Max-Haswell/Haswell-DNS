@@ -71,7 +71,7 @@ const MIME_TYPES = {
 
 // Read the known UI assets once. This also keeps them accessible from the
 // read-only snapshot filesystem inside the packaged Windows executable.
-const PROVIDER_ICON_NAMES = ['cloudflare', 'google', 'quad9', 'opendns', 'adguard', 'yandex', 'cleanbrowsing', 'comodo', 'dns'];
+const PROVIDER_ICON_NAMES = ['cloudflare', 'google', 'quad9', 'opendns', 'adguard', 'yandex', 'cleanbrowsing', 'comodo', 'gcore', 'dns'];
 const STATIC_FILES = [
   ['/', 'index.html'],
   ['/index.html', 'index.html'],

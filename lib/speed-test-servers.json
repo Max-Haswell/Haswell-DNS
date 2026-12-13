@@ -1,0 +1,122 @@
+[
+  {
+    "id": 82,
+    "name": "Tokyo, Japan",
+    "server": "https://librespeed.a573.net/",
+    "dlURL": "backend/garbage.php",
+    "ulURL": "backend/empty.php",
+    "pingURL": "backend/empty.php",
+    "getIpURL": "backend/getIP.php",
+    "sponsorName": "A573"
+  },
+  {
+    "id": 68,
+    "name": "Singapore",
+    "server": "https://speedtest.dsgroupmedia.com",
+    "dlURL": "backend/garbage.php",
+    "ulURL": "backend/empty.php",
+    "pingURL": "backend/empty.php",
+    "getIpURL": "backend/getIP.php",
+    "sponsorName": "Salvatore Cahyo"
+  },
+  {
+    "id": 75,
+    "name": "Bangalore, India",
+    "server": "//in1.backend.librespeed.org/",
+    "dlURL": "garbage.php",
+    "ulURL": "empty.php",
+    "pingURL": "empty.php",
+    "getIpURL": "getIP.php",
+    "sponsorName": "DigitalOcean"
+  },
+  {
+    "id": 70,
+    "name": "Johannesburg, South Africa",
+    "server": "//za1.backend.librespeed.org/",
+    "dlURL": "garbage.php",
+    "ulURL": "empty.php",
+    "pingURL": "empty.php",
+    "getIpURL": "getIP.php",
+    "sponsorName": "HOSTAFRICA"
+  },
+  {
+    "id": 22,
+    "name": "Helsinki, Finland",
+    "server": "//finew.openspeed.org/",
+    "dlURL": "backend437/garbage.php",
+    "ulURL": "backend437/empty.php",
+    "pingURL": "backend437/empty.php",
+    "getIpURL": "backend437/getIP.php",
+    "sponsorName": "Daily Health Insurance Group"
+  },
+  {
+    "id": 50,
+    "name": "Frankfurt, Germany",
+    "server": "//fra.speedtest.clouvider.net/backend",
+    "dlURL": "garbage.php",
+    "ulURL": "empty.php",
+    "pingURL": "empty.php",
+    "getIpURL": "getIP.php",
+    "sponsorName": "Clouvider"
+  },
+  {
+    "id": 51,
+    "name": "Amsterdam, Netherlands",
+    "server": "//ams.speedtest.clouvider.net/backend",
+    "dlURL": "garbage.php",
+    "ulURL": "empty.php",
+    "pingURL": "empty.php",
+    "getIpURL": "getIP.php",
+    "sponsorName": "Clouvider"
+  },
+  {
+    "id": 74,
+    "name": "Poznan, Poland",
+    "server": "https://speedtest.kamilszczepanski.com",
+    "dlURL": "garbage.php",
+    "ulURL": "empty.php",
+    "pingURL": "empty.php",
+    "getIpURL": "getIP.php",
+    "sponsorName": "Kamil Szczepański"
+  },
+  {
+    "id": 79,
+    "name": "Prague, Czech Republic",
+    "server": "//speedtest.cesnet.cz",
+    "dlURL": "backend/garbage.php",
+    "ulURL": "backend/empty.php",
+    "pingURL": "backend/empty.php",
+    "getIpURL": "backend/getIP.php",
+    "sponsorName": "CESNET"
+  },
+  {
+    "id": 49,
+    "name": "London, England",
+    "server": "//lon.speedtest.clouvider.net/backend",
+    "dlURL": "garbage.php",
+    "ulURL": "empty.php",
+    "pingURL": "empty.php",
+    "getIpURL": "getIP.php",
+    "sponsorName": "Clouvider"
+  },
+  {
+    "id": 52,
+    "name": "New York, United States",
+    "server": "//nyc.speedtest.clouvider.net/backend",
+    "dlURL": "garbage.php",
+    "ulURL": "empty.php",
+    "pingURL": "empty.php",
+    "getIpURL": "getIP.php",
+    "sponsorName": "Clouvider"
+  },
+  {
+    "id": 54,
+    "name": "Los Angeles, United States",
+    "server": "//la.speedtest.clouvider.net/backend",
+    "dlURL": "garbage.php",
+    "ulURL": "empty.php",
+    "pingURL": "empty.php",
+    "getIpURL": "getIP.php",
+    "sponsorName": "Clouvider"
+  }
+]

@@ -1,0 +1,225 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const vm = require('node:vm');
+
+const ROOT = path.join(__dirname, '..');
+const APP_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+const INDEX_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+
+function loadClientChunk(startName, endName, extraGlobals = {}) {
+  const findFunction = (name, from = 0) => {
+    const markers = [`function ${name}(`, `async function ${name}(`]
+      .map((marker) => APP_SOURCE.indexOf(marker, from))
+      .filter((index) => index >= 0);
+    return markers.length ? Math.min(...markers) : -1;
+  };
+  const start = findFunction(startName);
+  const end = findFunction(endName, Math.max(0, start));
+  assert.notEqual(start, -1, `Missing ${startName} in public/app.js`);
+  assert.notEqual(end, -1, `Missing ${endName} after ${startName} in public/app.js`);
+
+  const context = vm.createContext({
+    AbortController,
+    Event,
+    Promise,
+    setTimeout,
+    clearTimeout,
+    ...extraGlobals,
+  });
+  vm.runInContext(APP_SOURCE.slice(start, end), context, { filename: 'public/app.js' });
+  return context;
+}
+
+test('provider search matches localized names, aliases, IPv4 and IPv6 with multi-term queries', () => {
+  const context = loadClientChunk('normalizeProviderSearch', 'getVisibleProviders', {
+    getProviderName: (provider) => provider.name,
+  });
+  const providers = [
+    { id: 'cloudflare', name: 'Cloudflare', nameRu: 'Cloudflare', addresses: ['1.1.1.1'], addressesV6: ['2606:4700:4700::1111'] },
+    { id: 'cafe', name: 'Café DNS', nameEn: 'Cafe DNS', addresses: ['203.0.113.2'] },
+    { id: 'google', name: 'Google', addresses: ['8.8.8.8'] },
+  ];
+
+  assert.deepEqual(
+    Array.from(context.filterProviders(providers, 'CLOUD 1.1.1.1', new Set(), false), (provider) => provider.id),
+    ['cloudflare'],
+  );
+  assert.deepEqual(
+    Array.from(context.filterProviders(providers, 'cafe', new Set(), false), (provider) => provider.id),
+    ['cafe'],
+  );
+  assert.deepEqual(
+    Array.from(context.filterProviders(providers, 'dns', new Set(['cafe']), true), (provider) => provider.id),
+    ['cafe'],
+  );
+  assert.deepEqual(Array.from(context.filterProviders(providers, '', new Set(), true)), []);
+});
+
+test('bulk provider selection changes only the currently visible cards', () => {
+  const providers = [{ id: 'alpha' }, { id: 'beta' }];
+  const selected = new Set(['alpha', 'hidden-provider']);
+  let saves = 0;
+  let renders = 0;
+  let updates = 0;
+  let changes = 0;
+  const context = loadClientChunk('toggleVisibleProviderSelection', 'getSelectedServers', {
+    getVisibleProviders: () => providers,
+    state: { selectedProviders: selected },
+    saveServerSelection: () => { saves += 1; },
+    renderProviders: () => { renders += 1; },
+    updateSelectedCount: () => { updates += 1; },
+    markSettingsChanged: () => {},
+    window: { dispatchEvent: () => { changes += 1; } },
+  });
+
+  context.toggleVisibleProviderSelection();
+  assert.deepEqual([...selected].sort(), ['alpha', 'beta', 'hidden-provider']);
+  context.toggleVisibleProviderSelection();
+  assert.deepEqual([...selected], ['hidden-provider']);
+  assert.equal(saves, 2);
+  assert.equal(renders, 2);
+  assert.equal(updates, 2);
+  assert.equal(changes, 2);
+});
+
+test('provider selection, favorites and custom DNS addresses are persisted and restored safely', () => {
+  const providers = [
+    { id: 'alpha', addresses: ['192.0.2.1'] },
+    { id: 'beta', addresses: ['192.0.2.2'] },
+  ];
+  const storage = new Map([['dns-pulse-selection-test', JSON.stringify({
+    selectedProviders: ['alpha', 'removed-provider'],
+    favoriteProviders: ['beta', 'removed-provider'],
+    customServers: ['192.0.2.9', '192.0.2.1', '192.0.2.9', 'x'.repeat(254)],
+  })]]);
+  const state = {
+    selectedProviders: new Set(),
+    favoriteProviders: new Set(),
+    customServers: [],
+  };
+  const context = loadClientChunk('saveServerSelection', 'normalizeProviderSearch', {
+    SERVER_SELECTION_STORAGE_KEY: 'dns-pulse-selection-test',
+    PROVIDERS: providers,
+    state,
+    localStorage: {
+      getItem: (key) => storage.get(key) || null,
+      setItem: (key, value) => storage.set(key, value),
+    },
+  });
+
+  context.restoreServerSelection();
+  assert.deepEqual([...state.selectedProviders], ['alpha']);
+  assert.deepEqual([...state.favoriteProviders], ['beta']);
+  assert.deepEqual(Array.from(state.customServers, (server) => server.address), ['192.0.2.9']);
+  assert.equal(state.customServers[0].resolving, true);
+
+  state.customServers.push({ address: 'custom.example' });
+  context.saveServerSelection();
+  assert.deepEqual(JSON.parse(storage.get('dns-pulse-selection-test')), {
+    selectedProviders: ['alpha'],
+    favoriteProviders: ['beta'],
+    customServers: ['192.0.2.9', 'custom.example'],
+  });
+});
+
+test('DNS availability filters separate healthy replies from failed, truncated and error responses', () => {
+  const context = loadClientChunk('matchesResultFilter', 'groupResultsByProvider');
+  const results = [
+    { address: '192.0.2.1', dns: { tested: true, responded: true, rcode: 0 } },
+    { address: '192.0.2.2', dns: { tested: true, responded: false } },
+    { address: '192.0.2.3', dns: { tested: true, responded: true, rcode: 3 } },
+    { address: '192.0.2.4', dns: { tested: true, responded: true, rcode: 0, truncated: true } },
+    { address: '192.0.2.5', dns: { tested: false, responded: false } },
+  ];
+
+  assert.deepEqual(
+    Array.from(context.filterResultRows(results, 'responding'), (result) => result.address),
+    ['192.0.2.1'],
+  );
+  assert.deepEqual(
+    Array.from(context.filterResultRows(results, 'no-response'), (result) => result.address),
+    ['192.0.2.2', '192.0.2.3', '192.0.2.4'],
+  );
+  assert.equal(context.filterResultRows(results, 'all').length, results.length);
+});
+
+test('retry selection includes only selected DNS nonresponders and keeps unrelated result rows', () => {
+  const selectedServers = [
+    { name: 'Resolver A', address: '192.0.2.1' },
+    { name: 'Resolver B', address: '192.0.2.2' },
+  ];
+  const state = {
+    isTesting: false,
+    lastSettings: { mode: 'both' },
+    results: [
+      { address: '192.0.2.1', dns: { tested: true, responded: false } },
+      { address: '192.0.2.2', dns: { tested: true, responded: true, rcode: 0 } },
+      { address: '192.0.2.3', dns: { tested: true, responded: false } },
+      { address: '192.0.2.4', dns: { tested: false, responded: false } },
+    ],
+  };
+  const retryContext = loadClientChunk('getRetryableServers', 'updateRetryFailedButton', {
+    state,
+    getSelectedServers: () => selectedServers,
+  });
+  assert.deepEqual(Array.from(retryContext.getRetryableServers(), (server) => server.address), ['192.0.2.1']);
+
+  const mergeContext = loadClientChunk('mergeTestResultSnapshots', 'readStreamedTestResponse');
+  const previous = [
+    { name: 'Resolver A', address: '192.0.2.1', dns: { tested: true, responded: false }, ping: { tested: true, reachable: false } },
+    { name: 'Resolver B', address: '192.0.2.2', dns: { tested: true, responded: true, ms: 20 }, ping: { tested: true, reachable: true, ms: 8 } },
+  ];
+  const retried = mergeContext.mergeRetryResultSnapshots(
+    [selectedServers[0]],
+    previous,
+    [{ name: 'Resolver A', address: '192.0.2.1', dns: { tested: true, responded: true, ms: 7 } }],
+  );
+  assert.equal(retried.length, 2);
+  assert.equal(retried[0].dns.responded, true);
+  assert.equal(retried[0].dns.ms, 7);
+  assert.equal(retried[1].dns.ms, 20);
+});
+
+test('manual cancellation aborts the request and rejects promptly even when the fetch is stuck', async () => {
+  const state = { testCancelRequested: false };
+  const context = loadClientChunk('createTestCancellationWatch', 'retryFailedServers', { state });
+  const controller = new AbortController();
+  const watch = context.createTestCancellationWatch(controller);
+  const pending = Promise.race([new Promise(() => {}), watch.promise]);
+
+  state.testCancelRequested = true;
+  controller.abort();
+  await assert.rejects(pending, /testCancelled/);
+  watch.cleanup();
+});
+
+test('copy actions use the clipboard API when available', async () => {
+  let copied = '';
+  const context = loadClientChunk('copyTextToClipboard', 'copyDnsAddress', {
+    navigator: { clipboard: { writeText: async (value) => { copied = value; } } },
+  });
+
+  await context.copyTextToClipboard('1.1.1.1');
+  assert.equal(copied, '1.1.1.1');
+});
+
+test('the CSV cell encoder neutralizes spreadsheet formulas while preserving CSV quoting and numbers', () => {
+  const context = loadClientChunk('escapeCsvCell', 'downloadCsv');
+  assert.equal(context.escapeCsvCell('=HYPERLINK("x";"y")'), '"\'=HYPERLINK(""x"";""y"")"');
+  assert.equal(context.escapeCsvCell('\t@SUM(1,2)'), '"\'\t@SUM(1,2)"');
+  assert.equal(context.escapeCsvCell(-2.5), '"-2.5"');
+  assert.equal(context.escapeCsvCell('DNS; resolver'), '"DNS; resolver"');
+});
+
+test('the new provider search, favorite, retry, copy and cancel controls exist in the interface', () => {
+  for (const id of ['providerSearch', 'favoritesFilterButton', 'providerFilterCount', 'cancelTestButton', 'copyBestDnsButton', 'retryFailedButton']) {
+    assert.match(INDEX_SOURCE, new RegExp(`\\bid="${id}"`), `Missing UI control: ${id}`);
+  }
+  assert.match(INDEX_SOURCE, /data-result-filter="responding"/);
+  assert.match(INDEX_SOURCE, /data-result-filter="no-response"/);
+  assert.match(APP_SOURCE, /data-copy-address="\$\{escapeHtml\(address\)\}"/);
+});
