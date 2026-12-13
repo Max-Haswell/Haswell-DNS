@@ -42,12 +42,15 @@ jobs:
           $patches = @($tags | ForEach-Object { if ($_ -match '^v1\.0\.(\d+)$') { [int]$Matches[1] } })
           $patch = if ($patches.Count -gt 0) { ($patches | Measure-Object -Maximum).Maximum + 1 } else { 0 }
           $tag = "v1.0.$patch"
+          $releaseFile = "DNS.Pulse-$tag.exe"
           Add-Content -Path $env:GITHUB_ENV -Value "RELEASE_TAG=$tag"
+          Add-Content -Path $env:GITHUB_ENV -Value "RELEASE_FILE=$releaseFile"
 
-          $hash = (Get-FileHash "dist/DNS-Pulse.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
-          Set-Content -Path "dist/SHA256SUMS.txt" -Value "$hash  DNS-Pulse.exe" -Encoding ascii
+          Rename-Item -Path "dist/DNS.Pulse.exe" -NewName $releaseFile
+          $hash = (Get-FileHash "dist/$releaseFile" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "dist/SHA256SUMS.txt" -Value "$hash  $releaseFile" -Encoding ascii
 
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Stable release $tag`n`nBuilt the standalone Windows x64 desktop application `DNS-Pulse.exe`. This is a stable release, not a prerelease."
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Stable release $tag`n`nBuilt the standalone Windows x64 desktop application $releaseFile. This is a stable release, not a prerelease."
 
       - name: Publish GitHub release
         env:
@@ -57,13 +60,13 @@ jobs:
           $notes = @"
           Стабильный релиз DNS Pulse для Windows x64.
 
-          Скачайте `DNS-Pulse.exe` и запустите двойным щелчком. Программа откроется в собственном окне; внешний браузер, Node.js и установка зависимостей не требуются. В интерфейсе можно переключать русский и английский языки.
+          Скачайте $($env:RELEASE_FILE) и запустите двойным щелчком. Программа откроется в собственном окне; внешний браузер, Node.js и установка зависимостей не требуются. В интерфейсе можно переключать русский и английский языки.
 
-          Архивы исходного кода доступны в разделе Source code этого релиза. SHA-256 исполняемого файла находится в `SHA256SUMS.txt`.
+          Архивы исходного кода доступны в разделе Source code этого релиза. SHA-256 исполняемого файла находится в SHA256SUMS.txt.
           "@
 
           gh release create "$env:RELEASE_TAG" `
-            "dist/DNS-Pulse.exe" `
+            "dist/$($env:RELEASE_FILE)" `
             "dist/SHA256SUMS.txt" `
             --title "DNS Pulse $env:RELEASE_TAG" `
             --notes $notes `

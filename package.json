@@ -38,7 +38,7 @@
           ]
         }
       ],
-      "artifactName": "DNS-Pulse.${ext}"
+      "artifactName": "DNS.Pulse.${ext}"
     },
     "portable": {
       "requestExecutionLevel": "user"

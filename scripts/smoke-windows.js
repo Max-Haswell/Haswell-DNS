@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { randomUUID } = require('node:crypto');
 
-const executable = path.resolve('dist', 'DNS-Pulse.exe');
+const executable = path.resolve('dist', 'DNS.Pulse.exe');
 const STARTUP_TIMEOUT_MS = 90_000;
 const REQUEST_TIMEOUT_MS = 3_000;
 
@@ -78,7 +78,7 @@ async function main() {
     let marker = null;
     while (Date.now() < deadline) {
       if (spawnError) throw spawnError;
-      if (child.exitCode !== null) throw new Error(`DNS-Pulse.exe exited with code ${child.exitCode}. ${output}`);
+      if (child.exitCode !== null) throw new Error(`DNS.Pulse.exe exited with code ${child.exitCode}. ${output}`);
       if (fs.existsSync(readyFile)) {
         try {
           marker = JSON.parse(fs.readFileSync(readyFile, 'utf8'));
