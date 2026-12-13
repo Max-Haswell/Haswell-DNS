@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const APP_SOURCE = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 const INDEX_SOURCE = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
-function loadClientFunction(name, nextName, extraGlobals = {}) {
+function loadClientContext(name, nextName, extraGlobals = {}) {
   const startMarkers = [`async function ${name}(`, `function ${name}(`];
   const starts = startMarkers.map((marker) => APP_SOURCE.indexOf(marker)).filter((index) => index >= 0);
   const endMarkers = [`\nasync function ${nextName}(`, `\nfunction ${nextName}(`];
@@ -32,7 +32,11 @@ function loadClientFunction(name, nextName, extraGlobals = {}) {
     ...extraGlobals,
   });
   vm.runInContext(APP_SOURCE.slice(start, end), context, { filename: 'public/app.js' });
-  return context[name];
+  return context;
+}
+
+function loadClientFunction(name, nextName, extraGlobals = {}) {
+  return loadClientContext(name, nextName, extraGlobals)[name];
 }
 
 test('all UI element references have a matching DOM binding', () => {
@@ -50,6 +54,48 @@ test('every app.js DOM id reference exists in index.html', () => {
   const declared = new Set([...INDEX_SOURCE.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
   const missing = [...referenced].filter((id) => !declared.has(id)).sort();
   assert.deepEqual(missing, []);
+});
+
+test('the header credits Max_Haswell and exposes accessible ICMP and DNS sort controls', () => {
+  assert.match(INDEX_SOURCE, /<span class="brand-author">Автор: Max_Haswell<\/span>/);
+  assert.match(INDEX_SOURCE, /<th[^>]*data-sort-header="ping"[^>]*>[\s\S]*?data-sort-key="ping"/);
+  assert.match(INDEX_SOURCE, /<th[^>]*data-sort-header="dns"[^>]*>[\s\S]*?data-sort-key="dns"/);
+  assert.match(INDEX_SOURCE, /data-sort-key="ping" aria-pressed="false"/);
+});
+
+test('ping refresh updates only changed table cells while retaining DNS cell nodes', () => {
+  const context = loadClientContext('syncElementAttributes', 'syncResultRows');
+  const makeElement = (tagName, attributes, innerHTML, children = []) => {
+    const values = new Map(Object.entries(attributes));
+    return {
+      tagName,
+      children,
+      innerHTML,
+      get attributes() { return [...values].map(([name, value]) => ({ name, value })); },
+      hasAttribute: (name) => values.has(name),
+      getAttribute: (name) => values.get(name) ?? null,
+      setAttribute: (name, value) => values.set(name, String(value)),
+      removeAttribute: (name) => values.delete(name),
+    };
+  };
+  const serverCell = makeElement('TD', {}, 'Cloudflare');
+  const pingCell = makeElement('TD', { class: 'latency-cell' }, '31 ms');
+  const dnsCell = makeElement('TD', { class: 'dns-cell' }, '18 ms');
+  const statusCell = makeElement('TD', {}, 'Available');
+  const currentRow = makeElement('TR', { class: 'provider-result-row', 'data-row-key': 'provider:cloudflare' }, '', [serverCell, pingCell, dnsCell, statusCell]);
+  const nextRow = makeElement('TR', { class: 'provider-result-row', 'data-row-key': 'provider:cloudflare' }, '', [
+    makeElement('TD', {}, 'Cloudflare'),
+    makeElement('TD', { class: 'latency-cell' }, '8 ms'),
+    makeElement('TD', { class: 'dns-cell' }, '18 ms'),
+    makeElement('TD', {}, 'Available'),
+  ]);
+
+  context.syncResultRow(currentRow, nextRow);
+
+  assert.equal(currentRow.children[1], pingCell);
+  assert.equal(pingCell.innerHTML, '8 ms');
+  assert.equal(currentRow.children[2], dnsCell);
+  assert.equal(dnsCell.innerHTML, '18 ms');
 });
 
 test('JSON requests settle at their deadline even when fetch ignores abort', async () => {
@@ -76,6 +122,67 @@ test('ISP labels are normalized across common public IP lookup response shapes',
   assert.equal(getInternetProviderLabel({ company: { name: 'Example Company' } }), 'Example Company');
   assert.equal(getInternetProviderLabel({ connection: { isp: 'unknown', org: 'AS64501 Fallback Carrier' } }), 'Fallback Carrier');
   assert.equal(getInternetProviderLabel({ org: 'unknown' }), null);
+});
+
+test('ping-only stream updates keep prior DNS data and stable server order', () => {
+  const mergeTestResultSnapshots = loadClientFunction('mergeTestResultSnapshots', 'readStreamedTestResponse');
+  const servers = [
+    { name: 'Cloudflare', address: '1.1.1.1' },
+    { name: 'New resolver', address: '192.0.2.53' },
+  ];
+  const previous = [{
+    name: 'Cloudflare', address: '1.1.1.1', ip: '1.1.1.1', family: 4, error: null,
+    ping: { tested: true, reachable: true, ms: 31 },
+    dns: { tested: true, responded: true, ms: 18, rcode: 0 },
+  }];
+  const update = [{
+    name: 'Cloudflare', address: '1.1.1.1', ip: '1.1.1.1', family: 4, error: null,
+    ping: { tested: true, reachable: true, ms: 8 },
+    dns: { tested: false, responded: false, ms: null },
+  }];
+  const merged = mergeTestResultSnapshots(servers, previous, update);
+
+  assert.deepEqual(merged.map((result) => result.address), ['1.1.1.1', '192.0.2.53']);
+  assert.equal(merged[0].ping.ms, 8);
+  assert.equal(merged[0].dns.ms, 18);
+  assert.equal(merged[1].ping.tested, false);
+  assert.equal(merged[1].dns.tested, false);
+});
+
+test('DNS-only stream updates retain the existing ICMP measurements', () => {
+  const mergeTestResultSnapshots = loadClientFunction('mergeTestResultSnapshots', 'readStreamedTestResponse');
+  const servers = [{ name: 'Cloudflare', address: '1.1.1.1' }];
+  const previous = [{
+    name: 'Cloudflare', address: '1.1.1.1', ip: '1.1.1.1', family: 4,
+    ping: { tested: true, reachable: true, ms: 7 },
+    dns: { tested: true, responded: true, ms: 20 },
+  }];
+  const update = [{
+    name: 'Cloudflare', address: '1.1.1.1', ip: '1.1.1.1', family: 4,
+    ping: { tested: false, reachable: false, ms: null },
+    dns: { tested: true, responded: true, ms: 12 },
+  }];
+  const merged = mergeTestResultSnapshots(servers, previous, update);
+
+  assert.equal(merged[0].dns.ms, 12);
+  assert.equal(merged[0].ping.ms, 7);
+});
+
+test('results can be sorted by ICMP ping in either direction with unavailable rows last', () => {
+  const sortedResults = loadClientFunction('sortedResults', 'groupResultsByProvider', {
+    state: { sorting: 'ping', sortDirection: 'asc' },
+  });
+  const sortedResultsDescending = loadClientFunction('sortedResults', 'groupResultsByProvider', {
+    state: { sorting: 'ping', sortDirection: 'desc' },
+  });
+  const results = [
+    { address: '1.1.1.1', ping: { tested: true, reachable: true, ms: 40 } },
+    { address: '1.0.0.1', ping: { tested: true, reachable: true, ms: 8 } },
+    { address: '192.0.2.1', ping: { tested: true, reachable: false, ms: null } },
+  ];
+
+  assert.deepEqual(Array.from(sortedResults(results), (result) => result.address), ['1.0.0.1', '1.1.1.1', '192.0.2.1']);
+  assert.deepEqual(Array.from(sortedResultsDescending(results), (result) => result.address), ['1.1.1.1', '1.0.0.1', '192.0.2.1']);
 });
 
 test('profile watchdog changes unresolved fields to unavailable instead of leaving spinners', async () => {

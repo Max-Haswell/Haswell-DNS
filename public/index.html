@@ -19,6 +19,7 @@
         <img class="brand-mark" src="/app-icon.svg" alt="" aria-hidden="true">
         <span class="brand-name">DNS<span>Pulse</span></span>
         <span id="appVersion" class="brand-version" title="Версия приложения" data-i18n-title="versionTitle">v…</span>
+        <span class="brand-author">Автор: Max_Haswell</span>
       </a>
       <div class="topbar-right">
         <span class="local-badge"><span class="badge-dot"></span><span data-i18n="localDiagnostic">Локальная диагностика</span></span>
@@ -334,8 +335,8 @@
                 <tr>
                   <th scope="col" data-i18n="columnServer">DNS-сервер</th>
                   <th scope="col" data-i18n="columnIp">Определённый IP</th>
-                  <th scope="col" data-i18n="columnPing">ICMP ping</th>
-                  <th scope="col" data-i18n="columnDnsRtt">DNS RTT</th>
+                  <th scope="col" data-sort-header="ping" aria-sort="none"><button class="table-sort-button" type="button" data-sort-key="ping" aria-pressed="false"><span data-i18n="columnPing">ICMP ping</span><span class="table-sort-indicator" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-sort-header="dns" aria-sort="ascending"><button class="table-sort-button" type="button" data-sort-key="dns" aria-pressed="true"><span data-i18n="columnDnsRtt">DNS RTT</span><span class="table-sort-indicator" aria-hidden="true">↑</span></button></th>
                   <th scope="col" data-i18n="columnStatus">Статус</th>
                 </tr>
               </thead>

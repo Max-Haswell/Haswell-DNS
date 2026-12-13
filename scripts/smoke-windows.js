@@ -126,6 +126,8 @@ async function main() {
     if (!marker.externalIpVisible) throw new Error('The public IP field is missing from the desktop UI.');
     if (!marker.providerGroupingWorks) throw new Error('DNS addresses from one provider are not grouped together.');
     if (!marker.brandIconLoaded) throw new Error('The DNS Pulse app icon did not load in the desktop UI.');
+    if (!marker.brandAuthorVisible) throw new Error('The exact Max_Haswell author credit is missing from the desktop header.');
+    if (!marker.headerSortWorks) throw new Error('The ICMP and DNS column-header sort controls did not switch direction.');
     if (!marker.providerIconsLoaded) throw new Error('One or more DNS provider logos did not load in the desktop UI.');
     if (!marker.internetProviderParsingWorks) throw new Error('ISP provider names from the supported lookup response formats were not recognized.');
     if (!marker.networkLookupsFinished) throw new Error(`Network-profile fields remained pending after their deadline: ${JSON.stringify({ values: marker.networkProfileValues || [], diagnostics: marker.networkProfileDiagnostics || null })}.`);
@@ -160,6 +162,8 @@ async function main() {
       !page.body.includes('networkNotice') ||
       !page.body.includes('advanced.js') ||
       !page.body.includes('appVersion') ||
+      !page.body.includes('Автор: Max_Haswell') ||
+      !page.body.includes('data-sort-key="ping"') ||
       !page.body.includes('externalIpValue') ||
       page.body.includes('networkProfileSource') ||
       !page.body.includes('DNS Pulse') ||
@@ -168,6 +172,8 @@ async function main() {
       !styles.body.includes('.language-switch') ||
       !styles.body.includes('.network-notice') ||
       !styles.body.includes('.provider-logo') ||
+      !styles.body.includes('.brand-author') ||
+      !styles.body.includes('.table-sort-button') ||
       !styles.body.includes('.result-stack') ||
       script.statusCode !== 200 ||
       !script.body.includes('DNS Server Tester') ||

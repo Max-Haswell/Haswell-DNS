@@ -3,11 +3,14 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
-  DOWNLOAD_BYTES_PER_STREAM,
+  CALIBRATION_BYTES,
   DOWNLOAD_STREAMS,
   LATENCY_SAMPLE_COUNT,
-  UPLOAD_BYTES_PER_STREAM,
+  MAX_DOWNLOAD_BYTES,
+  MAX_UPLOAD_BYTES,
   UPLOAD_STREAMS,
+  chooseTransferSize,
+  estimateTransferMbps,
   measureHttpBatch,
   measureHttpTransfer,
   runInternetSpeedTest,
@@ -59,7 +62,23 @@ test('measureHttpBatch totals successful parallel streams and marks partial fail
   assert.ok(Number.isFinite(result.mbps) && result.mbps > 0);
 });
 
-test('runInternetSpeedTest warms the connection, takes a median, and measures parallel transfers', async () => {
+test('throughput calibration removes the HTTP baseline before estimating link speed', () => {
+  assert.ok(Math.abs(estimateTransferMbps({ ok: true, bytes: 1_000_000, ms: 66.666667 }, 40) - 300) < 0.01);
+  assert.equal(estimateTransferMbps({ ok: false, bytes: 0, ms: null }, 40), null);
+});
+
+test('transfer payloads adapt to the measured rate and stay under per-direction caps', () => {
+  const fastDownload = chooseTransferSize(300, DOWNLOAD_STREAMS, 3500, 1_000_000, MAX_DOWNLOAD_BYTES);
+  const cappedUpload = chooseTransferSize(1000, UPLOAD_STREAMS, 3000, 1_000_000, MAX_UPLOAD_BYTES);
+  const unknownLink = chooseTransferSize(null, DOWNLOAD_STREAMS, 3500, 1_000_000, MAX_DOWNLOAD_BYTES);
+
+  assert.equal(fastDownload.totalBytes, 131_250_000);
+  assert.equal(fastDownload.bytesPerStream * DOWNLOAD_STREAMS, fastDownload.totalBytes);
+  assert.equal(cappedUpload.totalBytes, MAX_UPLOAD_BYTES);
+  assert.equal(unknownLink.totalBytes, 1_000_000);
+});
+
+test('runInternetSpeedTest calibrates both directions and uses longer parallel transfer samples', async () => {
   let clock = 0n;
   let latencyIndex = 0;
   let downloadBatchStart = null;
@@ -81,8 +100,8 @@ test('runInternetSpeedTest warms the connection, takes a median, and measures pa
     },
     fetchImpl: async (url, init) => {
       const parsed = new URL(url);
-      calls.push({ url, method: init.method, bodyBytes: Buffer.isBuffer(init.body) ? init.body.length : 0 });
       const phase = parsed.searchParams.get('t') || '';
+      calls.push({ url, method: init.method, phase, bodyBytes: Buffer.isBuffer(init.body) ? init.body.length : 0 });
 
       if (phase.includes('-warmup-')) {
         await Promise.resolve();
@@ -94,15 +113,24 @@ test('runInternetSpeedTest warms the connection, takes a median, and measures pa
         clock += BigInt(latencyDurationsMs[latencyIndex++]) * 1_000_000n;
         return fakeResponse({ byteLength: 1 });
       }
+      if (phase.includes('-download-calibration')) {
+        assert.equal(Number(parsed.searchParams.get('bytes')), CALIBRATION_BYTES);
+        clock += 66_666_667n;
+        return fakeResponse({ byteLength: CALIBRATION_BYTES });
+      }
+      if (phase.includes('-upload-calibration')) {
+        assert.equal(init.body.length, CALIBRATION_BYTES);
+        clock += 66_666_667n;
+        return fakeResponse();
+      }
       if (parsed.pathname === '/__down') {
         const bytes = Number(parsed.searchParams.get('bytes'));
-        if (bytes === 1) return fakeResponse({ byteLength: 1 });
         if (downloadBatchStart === null) downloadBatchStart = clock;
         activeDownloads += 1;
         maxConcurrentDownloads = Math.max(maxConcurrentDownloads, activeDownloads);
         await Promise.resolve();
         activeDownloads -= 1;
-        clock = downloadBatchStart + 1_000_000_000n;
+        clock = downloadBatchStart + 3_500_000_000n;
         return fakeResponse({ byteLength: bytes });
       }
       if (parsed.pathname === '/__up') {
@@ -111,7 +139,7 @@ test('runInternetSpeedTest warms the connection, takes a median, and measures pa
         maxConcurrentUploads = Math.max(maxConcurrentUploads, activeUploads);
         await Promise.resolve();
         activeUploads -= 1;
-        clock = uploadBatchStart + 1_000_000_000n;
+        clock = uploadBatchStart + 3_500_000_000n;
         return fakeResponse();
       }
       throw new Error(`Unexpected speed-test URL: ${url}`);
@@ -121,17 +149,25 @@ test('runInternetSpeedTest warms the connection, takes a median, and measures pa
   assert.equal(LATENCY_SAMPLE_COUNT, 3);
   assert.equal(result.latencyMs, 40);
   assert.deepEqual(result.latency.samplesMs, [20, 80, 40]);
-  assert.equal(result.downloadBytes, DOWNLOAD_STREAMS * DOWNLOAD_BYTES_PER_STREAM);
-  assert.equal(result.uploadBytes, UPLOAD_STREAMS * UPLOAD_BYTES_PER_STREAM);
+  assert.ok(Math.abs(result.calibration.downloadMbps - 300) < 0.01);
+  assert.ok(Math.abs(result.calibration.uploadMbps - 300) < 0.01);
+  assert.equal(result.downloadBytes, 131_250_000);
+  assert.equal(result.uploadBytes, 131_250_000);
   assert.equal(result.download.completedStreams, DOWNLOAD_STREAMS);
   assert.equal(result.upload.completedStreams, UPLOAD_STREAMS);
-  assert.equal(result.download.mbps, 320);
-  assert.equal(result.upload.mbps, 96);
+  assert.equal(result.download.mbps, 300);
+  assert.equal(result.upload.mbps, 300);
+  assert.equal(result.download.targetBytes, result.downloadBytes);
+  assert.equal(result.upload.targetBytes, result.uploadBytes);
   assert.equal(maxConcurrentDownloads, DOWNLOAD_STREAMS);
   assert.equal(maxConcurrentUploads, UPLOAD_STREAMS);
-  assert.equal(calls.length, 1 + LATENCY_SAMPLE_COUNT + DOWNLOAD_STREAMS + UPLOAD_STREAMS);
-  assert.equal(calls.filter((call) => call.url.includes('-warmup-')).length, 1);
-  assert.deepEqual(randomByteSizes, [5, ...Array(UPLOAD_STREAMS).fill(UPLOAD_BYTES_PER_STREAM)]);
+  assert.equal(calls.length, 1 + LATENCY_SAMPLE_COUNT + 2 + DOWNLOAD_STREAMS + UPLOAD_STREAMS);
+  assert.equal(calls.filter((call) => call.phase.includes('-warmup-')).length, 1);
+  assert.equal(calls.filter((call) => call.phase.includes('-download-calibration')).length, 1);
+  assert.equal(calls.filter((call) => call.phase.includes('-upload-calibration')).length, 1);
+  assert.equal(calls.filter((call) => call.phase.includes('-download-') && !call.phase.includes('calibration')).length, DOWNLOAD_STREAMS);
+  assert.equal(calls.filter((call) => call.phase.includes('-upload-') && !call.phase.includes('calibration')).length, UPLOAD_STREAMS);
+  assert.deepEqual(randomByteSizes, [5, CALIBRATION_BYTES, ...Array(UPLOAD_STREAMS).fill(32_812_500)]);
   assert.match(result.note, /not ICMP ping/i);
-  assert.match(result.note, /not directly comparable/i);
+  assert.match(result.note, /calibrated separately/i);
 });

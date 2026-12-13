@@ -161,6 +161,9 @@ const TRANSLATIONS = {
     sortAria: 'Изменить сортировку',
     sortDns: 'DNS RTT ↑',
     sortPing: 'ICMP ping ↑',
+    sortMetricAria: 'Сортировать по {metric} {direction}',
+    sortAscending: 'по возрастанию',
+    sortDescending: 'по убыванию',
     exportTitle: 'Скачать CSV',
     exportAria: 'Скачать результаты в CSV',
     statDnsResponded: 'DNS ответили',
@@ -225,6 +228,7 @@ const TRANSLATIONS = {
     scanProgressElapsed: 'Готово {done} из {total} · прошло {seconds} с',
     scanWaiting: 'Ответы задерживаются — проверка продолжается ({seconds} с)',
     scanPartialResults: 'Получено {done} из {total}; показаны доступные результаты.',
+    scanKeptPreviousResults: 'Проверка прервалась; предыдущие результаты сохранены.',
     apiTestFailed: 'Не удалось выполнить проверку.',
     requestTimedOut: 'Превышено время ожидания ответа.',
     testTimedOut: 'Проверка не ответила вовремя. Попробуйте уменьшить число серверов или увеличить параллельность.',
@@ -245,7 +249,9 @@ const TRANSLATIONS = {
     icmpModeOutcome: 'режим ICMP',
     scanComplete: 'Проверено {count} · {outcome}',
     lastUpdated: 'Последнее измерение · {time}',
+    lastUpdatedPing: 'Последнее обновление ICMP · {time}',
     resultDescription: '{count} · {recordType} {domain}{repeat}',
+    resultDescriptionPing: '{count} · обновлён только ICMP ping; DNS-результаты оставлены без изменений.',
     settingsChanged: 'Настройки изменены — нажмите «Проверить серверы»',
     scanLimitError: 'Можно проверять не более 96 адресов за раз',
     statusIpNotFound: 'IP не найден',
@@ -521,6 +527,9 @@ const TRANSLATIONS = {
     sortAria: 'Change sorting',
     sortDns: 'DNS RTT ↑',
     sortPing: 'ICMP ping ↑',
+    sortMetricAria: 'Sort by {metric} {direction}',
+    sortAscending: 'ascending',
+    sortDescending: 'descending',
     exportTitle: 'Download CSV',
     exportAria: 'Download results as CSV',
     statDnsResponded: 'DNS responses',
@@ -585,6 +594,7 @@ const TRANSLATIONS = {
     scanProgressElapsed: '{done} of {total} complete · {seconds}s elapsed',
     scanWaiting: 'Responses are taking a while; the test is still running ({seconds}s)',
     scanPartialResults: 'Received {done} of {total}; showing available results.',
+    scanKeptPreviousResults: 'The refresh failed; previous results are still shown.',
     apiTestFailed: 'The test could not be completed.',
     requestTimedOut: 'The request timed out.',
     testTimedOut: 'The test did not return in time. Try fewer servers or more parallel checks.',
@@ -605,7 +615,9 @@ const TRANSLATIONS = {
     icmpModeOutcome: 'ICMP mode',
     scanComplete: 'Checked {count} · {outcome}',
     lastUpdated: 'Last measurement · {time}',
+    lastUpdatedPing: 'Last ICMP refresh · {time}',
     resultDescription: '{count} · {recordType} {domain}{repeat}',
+    resultDescriptionPing: '{count} · only ICMP ping was refreshed; DNS results were left unchanged.',
     settingsChanged: 'Settings changed — click “Test servers” to run again',
     scanLimitError: 'You can test no more than 96 addresses at once',
     statusIpNotFound: 'IP not found',
@@ -778,6 +790,7 @@ const state = {
   results: [],
   lastSettings: { ...DEFAULT_SETTINGS },
   sorting: 'dns',
+  sortDirection: 'asc',
   isTesting: false,
   autoTimer: null,
   toastTimer: null,
@@ -862,6 +875,7 @@ const elements = {
   downloadSupportReportButton: document.getElementById('downloadSupportReportButton'),
   closeSupportReportButton: document.getElementById('closeSupportReportButton'),
   sortButton: document.getElementById('sortButton'),
+  sortHeaderButtons: document.querySelectorAll('[data-sort-key]'),
   exportButton: document.getElementById('exportButton'),
   providerDialog: document.getElementById('providerDialog'),
   providerDialogKicker: document.getElementById('providerDialogKicker'),
@@ -963,6 +977,7 @@ function applyStaticTranslations() {
     element.setAttribute('aria-label', t(element.dataset.i18nAria));
   });
   renderAppVersion();
+  updateSortControls();
   renderNetworkProfile();
   elements.languageRuButton.classList.toggle('is-active', state.language === 'ru');
   elements.languageEnButton.classList.toggle('is-active', state.language === 'en');
@@ -1127,7 +1142,7 @@ function renderProviders() {
         <input id="provider-${provider.id}" type="checkbox" data-provider="${provider.id}" ${selected ? 'checked' : ''}>
         <span class="provider-check" aria-hidden="true"></span>
         <img class="provider-logo" src="/icons/${provider.icon}.svg" alt="" aria-hidden="true">
-        <span class="provider-copy"><strong>${escapeHtml(providerName)}</strong><small class="provider-addresses" title="${escapeHtml(provider.addresses.join(' · '))}">${provider.addresses.map((address) => `<span>${escapeHtml(address)}</span>`).join('')}</small></span>
+        <span class="provider-copy"><strong>${escapeHtml(providerName)}</strong><small class="provider-addresses" title="${escapeHtml(provider.addresses.join(' · '))}">${escapeHtml(provider.addresses.join(' · '))}</small></span>
       </label>
       <button class="provider-info-button" type="button" data-provider-info="${provider.id}" aria-label="${escapeHtml(infoLabel)}" title="${escapeHtml(infoLabel)}">i</button>
     </div>`;
@@ -1350,12 +1365,13 @@ function resultStatus(result) {
 
 function sortedResults(results = state.results) {
   const key = state.sorting;
+  const direction = state.sortDirection === 'desc' ? -1 : 1;
   return [...results].sort((a, b) => {
     const aValue = key === 'dns' ? a.dns?.ms : a.ping?.ms;
     const bValue = key === 'dns' ? b.dns?.ms : b.ping?.ms;
     const aUsable = Number.isFinite(aValue) && (key === 'dns' ? (a.dns?.tested && a.dns?.responded) : (a.ping?.tested && a.ping?.reachable));
     const bUsable = Number.isFinite(bValue) && (key === 'dns' ? (b.dns?.tested && b.dns?.responded) : (b.ping?.tested && b.ping?.reachable));
-    if (aUsable && bUsable) return aValue - bValue;
+    if (aUsable && bUsable) return (aValue - bValue) * direction;
     if (aUsable) return -1;
     if (bUsable) return 1;
     return a.address.localeCompare(b.address);
@@ -1395,6 +1411,7 @@ function getResultsDescription() {
   const repeat = state.lastSettings.attempts > 1
     ? ` · ${state.lastSettings.attempts} ${pluralize(state.lastSettings.attempts, 'измерение', 'измерения', 'измерений', 'measurement', 'measurements')}`
     : '';
+  if (state.lastSettings.mode === 'ping') return t('resultDescriptionPing', { count: serverCount });
   return t('resultDescription', {
     count: serverCount,
     recordType: state.lastSettings.recordType,
@@ -1404,8 +1421,9 @@ function getResultsDescription() {
 }
 
 function updateLastUpdated() {
+  const key = state.lastSettings.mode === 'ping' ? 'lastUpdatedPing' : 'lastUpdated';
   elements.lastUpdated.textContent = state.lastCheckedAt
-    ? t('lastUpdated', { time: formatDate(state.lastCheckedAt) })
+    ? t(key, { time: formatDate(state.lastCheckedAt) })
     : t('lastUpdatedInitial');
 }
 
@@ -1594,9 +1612,57 @@ function renderExpandedResult(result) {
   </article>`;
 }
 
+function syncElementAttributes(current, next) {
+  for (const attribute of [...current.attributes]) {
+    if (!next.hasAttribute(attribute.name)) current.removeAttribute(attribute.name);
+  }
+  for (const attribute of [...next.attributes]) {
+    if (current.getAttribute(attribute.name) !== attribute.value) current.setAttribute(attribute.name, attribute.value);
+  }
+}
+
+function syncResultRow(current, next) {
+  syncElementAttributes(current, next);
+  const currentCells = [...current.children];
+  const nextCells = [...next.children];
+  const sameCellStructure = currentCells.length === nextCells.length
+    && currentCells.every((cell, index) => cell.tagName === nextCells[index].tagName);
+  if (sameCellStructure) {
+    currentCells.forEach((cell, index) => {
+      syncElementAttributes(cell, nextCells[index]);
+      if (cell.innerHTML !== nextCells[index].innerHTML) cell.innerHTML = nextCells[index].innerHTML;
+    });
+  } else if (current.innerHTML !== next.innerHTML) {
+    current.innerHTML = next.innerHTML;
+  }
+}
+
+function syncResultRows(markup) {
+  const parsedBody = document.createElement('tbody');
+  parsedBody.innerHTML = markup;
+  const candidates = [...parsedBody.rows];
+  const existingRows = new Map([...elements.resultsBody.querySelectorAll('tr[data-row-key]')]
+    .map((row) => [row.dataset.rowKey, row]));
+  const desiredRows = candidates.map((candidate) => {
+    const key = candidate.dataset.rowKey;
+    const existing = key ? existingRows.get(key) : null;
+    if (!existing) return candidate;
+    syncResultRow(existing, candidate);
+    return existing;
+  });
+  const desiredSet = new Set(desiredRows);
+  for (const row of [...elements.resultsBody.children]) {
+    if (!desiredSet.has(row)) row.remove();
+  }
+  desiredRows.forEach((row, index) => {
+    const current = elements.resultsBody.children[index];
+    if (current !== row) elements.resultsBody.insertBefore(row, current || null);
+  });
+}
+
 function renderTable() {
   if (!state.results.length) {
-    elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>${escapeHtml(t('initialResults'))}</span></td></tr>`;
+    syncResultRows(`<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>${escapeHtml(t('initialResults'))}</span></td></tr>`);
     return;
   }
   const rows = groupResultsByProvider(sortedResults()).map(({ provider, results }) => {
@@ -1620,7 +1686,8 @@ function renderTable() {
     const ipCell = renderStackedCell(results, (result) => ({ text: result.ip || '—', title: '' }));
     const pingCell = renderStackedCell(results, (result) => formatMetric(result.ping, 'ping'));
     const dnsCell = renderStackedCell(results, (result) => formatMetric(result.dns, 'dns'));
-    const summary = `<tr class="provider-result-row${expanded ? ' is-expanded' : ''}">
+    const rowKey = provider ? `provider:${provider.id}` : `custom:${first.address.toLowerCase()}`;
+    const summary = `<tr data-row-key="${escapeHtml(rowKey)}" class="provider-result-row${expanded ? ' is-expanded' : ''}">
       <td><div class="server-cell">${toggle}${providerMark}<span class="server-name-copy"><strong>${escapeHtml(name)}</strong><small class="group-addresses" title="${escapeHtml(addresses)}">${escapeHtml(addresses)}</small></span>${infoButton}</div></td>
       <td class="ip-cell">${ipCell}</td>
       <td class="latency-cell">${pingCell}</td>
@@ -1628,19 +1695,53 @@ function renderTable() {
       <td><span class="status-badge ${status.className}" title="${escapeHtml(status.title || status.label)}">${escapeHtml(status.label)}</span></td>
     </tr>`;
     const details = expanded
-      ? `<tr class="expanded-results-row"><td colspan="5"><div class="expanded-result-list">${results.map(renderExpandedResult).join('')}</div></td></tr>`
+      ? `<tr data-row-key="provider:${provider.id}:details" class="expanded-results-row"><td colspan="5"><div class="expanded-result-list">${results.map(renderExpandedResult).join('')}</div></td></tr>`
       : '';
     return `${summary}${details}`;
   });
-  elements.resultsBody.innerHTML = rows.join('');
+  syncResultRows(rows.join(''));
+}
+
+function updateSortControls() {
+  const activeKey = state.sorting === 'ping' ? 'ping' : 'dns';
+  const direction = state.sortDirection === 'desc' ? 'desc' : 'asc';
+  const arrow = direction === 'asc' ? '↑' : '↓';
+  const topLabel = t(activeKey === 'dns' ? 'sortDns' : 'sortPing').replace(/[↑↓]/, arrow);
+  elements.sortButton.querySelector('span').textContent = topLabel;
+  for (const button of elements.sortHeaderButtons) {
+    const key = button.dataset.sortKey;
+    const active = key === activeKey;
+    const header = button.closest('th');
+    header?.setAttribute('aria-sort', active ? (direction === 'asc' ? 'ascending' : 'descending') : 'none');
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-label', t('sortMetricAria', {
+      metric: t(key === 'ping' ? 'columnPing' : 'columnDnsRtt'),
+      direction: t(direction === 'asc' ? 'sortAscending' : 'sortDescending'),
+    }));
+    const indicator = button.querySelector('.table-sort-indicator');
+    if (indicator) indicator.textContent = active ? arrow : '';
+  }
+}
+
+function setSorting(key, toggleDirection = true) {
+  if (!['dns', 'ping'].includes(key)) return;
+  if (key === state.sorting && toggleDirection) {
+    state.sortDirection = state.sortDirection === 'asc' ? 'desc' : 'asc';
+  } else {
+    state.sorting = key;
+    state.sortDirection = 'asc';
+  }
+  renderTable();
+  updateSortControls();
 }
 
 function renderResults() {
   renderStats();
   renderTable();
   renderNetworkNotice();
-  elements.exportButton.disabled = state.results.length === 0 || state.isTesting;
-  elements.sortButton.querySelector('span').textContent = state.sorting === 'dns' ? t('sortDns') : t('sortPing');
+  const hasTestedResults = state.results.some((result) => result.dns?.tested || result.ping?.tested);
+  elements.exportButton.disabled = !hasTestedResults || state.isTesting;
+  updateSortControls();
 }
 
 function renderNetworkNotice() {
@@ -2058,6 +2159,38 @@ function setScanState(kind, text, duration = '') {
   elements.scanDuration.textContent = duration;
 }
 
+function mergeTestResultSnapshots(servers, previousResults, updatedResults) {
+  const previousByAddress = new Map(previousResults.map((result) => [result.address.toLowerCase(), result]));
+  const updatedByAddress = new Map(updatedResults.map((result) => [result.address.toLowerCase(), result]));
+  const pendingResult = (server) => ({
+    name: server.name,
+    address: server.address,
+    ip: null,
+    family: null,
+    error: null,
+    ping: { tested: false, reachable: false, ms: null, minMs: null, maxMs: null, replies: 0, attempts: 1, display: null, error: null },
+    dns: { tested: false, responded: false, ms: null, minMs: null, maxMs: null, samplesMs: [], jitterMs: null, replies: 0, attempts: 1, transport: null, rcode: null, rcodeName: null, error: null },
+  });
+
+  return servers.map((server) => {
+    const key = server.address.toLowerCase();
+    const previous = previousByAddress.get(key);
+    const updated = updatedByAddress.get(key);
+    if (!updated) return previous || pendingResult(server);
+    if (!previous) return { ...pendingResult(server), ...updated };
+    return {
+      ...previous,
+      ...updated,
+      name: updated.name || previous.name || server.name,
+      address: updated.address || previous.address || server.address,
+      ip: updated.ip || previous.ip || null,
+      family: updated.family ?? previous.family ?? null,
+      ping: updated.ping?.tested ? updated.ping : (previous.ping || updated.ping),
+      dns: updated.dns?.tested ? updated.dns : (previous.dns || updated.dns),
+    };
+  });
+}
+
 async function readStreamedTestResponse(response, total, onResults) {
   const results = new Array(total);
   let completion = null;
@@ -2123,10 +2256,16 @@ async function runTest({ automatic = false } = {}) {
   }
   elements.queryDomain.removeAttribute('aria-invalid');
 
+  const previousResults = state.results;
+  const previousByAddress = new Map(previousResults.map((result) => [result.address.toLowerCase(), result]));
+  const hadPreviousMeasurements = servers.some((server) => {
+    const previous = previousByAddress.get(server.address.toLowerCase());
+    return previous?.dns?.tested || previous?.ping?.tested;
+  });
+  state.results = mergeTestResultSnapshots(servers, previousResults, []);
   state.isTesting = true;
   state.currentTestAutomatic = automatic;
   state.currentTestProgress = { done: 0, total: servers.length };
-  state.results = [];
   elements.networkNotice.hidden = true;
   elements.runTestButton.disabled = true;
   elements.runTestLabel.textContent = t('buttonChecking');
@@ -2150,23 +2289,24 @@ async function runTest({ automatic = false } = {}) {
   const runningStatus = () => automatic
     ? t('scanAutoRunning')
     : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode: getModeLabel(settings.mode) });
+  const testingDescription = t('scanTestingServers', { count: serverCount, mode: modeLabel, repeat: repeatLabel });
   const renderRunningProgress = () => {
     if (!state.isTesting) return;
     const seconds = Math.floor((Date.now() - startedAt) / 1000);
-    state.currentTestProgress = { done: state.results.length, total: servers.length };
+    const done = state.currentTestProgress?.done || 0;
     setScanState('running', runningStatus(), t('scanProgressElapsed', {
-      done: state.results.length,
+      done,
       total: servers.length,
       seconds,
     }));
-    if (!state.results.length && seconds >= 3) {
-      const waitingMessage = elements.resultsBody.querySelector('.empty-row span:last-child');
-      if (waitingMessage) waitingMessage.textContent = t('scanWaiting', { seconds });
+    if (!hadPreviousMeasurements) {
+      elements.tableDescription.textContent = done === 0 && seconds >= 3
+        ? t('scanWaiting', { seconds })
+        : testingDescription;
     }
   };
-  elements.tableDescription.textContent = t('scanTestingServers', { count: serverCount, mode: modeLabel, repeat: repeatLabel });
+  elements.tableDescription.textContent = testingDescription;
   renderResults();
-  elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>${escapeHtml(t('scanSending'))}</span></td></tr>`;
   renderRunningProgress();
   progressTimer = setInterval(renderRunningProgress, 1000);
 
@@ -2191,14 +2331,14 @@ async function runTest({ automatic = false } = {}) {
       }
       return readStreamedTestResponse(response, servers.length, (partialResults) => {
         if (controller.signal.aborted || !state.isTesting) return;
-        state.results = partialResults;
+        state.results = mergeTestResultSnapshots(servers, state.results, partialResults);
         state.currentTestProgress = { done: partialResults.length, total: servers.length };
         renderResults();
         renderRunningProgress();
       });
     })();
     const data = await Promise.race([requestPromise, timeoutPromise]);
-    state.results = data.results || [];
+    state.results = mergeTestResultSnapshots(servers, state.results, data.results || []);
     state.lastSettings = { ...settings, ...(data.settings || {}) };
     state.lastTestSignature = testSignature;
     state.lastCheckedAt = data.checkedAt || new Date().toISOString();
@@ -2227,7 +2367,7 @@ async function runTest({ automatic = false } = {}) {
       : (translateBackendError(error?.message) || t('apiTestFailed'));
     if (!timedOut) controller.abort();
     setScanState('error', t('scanError'), t('scanProgressElapsed', {
-      done: state.results.length,
+      done: state.currentTestProgress?.done || 0,
       total: servers.length,
       seconds: Math.floor((Date.now() - startedAt) / 1000),
     }));
@@ -2239,6 +2379,7 @@ async function runTest({ automatic = false } = {}) {
   } finally {
     clearTimeout(requestTimer);
     clearInterval(progressTimer);
+    const resultsReceived = state.currentTestProgress?.done || 0;
     state.isTesting = false;
     state.currentTestAutomatic = false;
     state.currentTestProgress = null;
@@ -2248,10 +2389,9 @@ async function runTest({ automatic = false } = {}) {
       markSettingsChanged();
     } else if (state.results.length) {
       renderResults();
-      elements.tableDescription.textContent = t('scanPartialResults', {
-        done: state.results.length,
-        total: servers.length,
-      });
+      elements.tableDescription.textContent = resultsReceived > 0
+        ? t('scanPartialResults', { done: resultsReceived, total: servers.length })
+        : (hadPreviousMeasurements ? t('scanKeptPreviousResults') : (failureMessage || t('apiTestFailed')));
       const failureRow = document.createElement('tr');
       failureRow.className = 'empty-row';
       failureRow.innerHTML = `<td colspan="5"><span class="empty-state-icon">!</span><span>${escapeHtml(failureMessage || t('apiTestFailed'))}</span></td>`;
@@ -2676,10 +2816,9 @@ function bindEvents() {
     saveSettings({ resetAutoTimer: true });
     showToast(t('resetToast'));
   });
-  elements.sortButton.addEventListener('click', () => {
-    state.sorting = state.sorting === 'dns' ? 'ping' : 'dns';
-    renderTable();
-    elements.sortButton.querySelector('span').textContent = state.sorting === 'dns' ? t('sortDns') : t('sortPing');
+  elements.sortButton.addEventListener('click', () => setSorting(state.sorting === 'dns' ? 'ping' : 'dns', false));
+  elements.sortHeaderButtons.forEach((button) => {
+    button.addEventListener('click', () => setSorting(button.dataset.sortKey));
   });
   elements.exportButton.addEventListener('click', downloadCsv);
   elements.diagnosticsButton.addEventListener('click', showDiagnosticsPanel);

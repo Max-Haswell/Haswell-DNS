@@ -92,6 +92,9 @@ if (!app.requestSingleInstanceLock()) {
             const appVersion = document.getElementById('appVersion');
             const externalIp = document.getElementById('externalIpValue');
             const brandIcon = document.querySelector('.brand-mark');
+            const brandAuthor = document.querySelector('.brand-author');
+            const pingSortButton = document.querySelector('[data-sort-key="ping"]');
+            const dnsSortButton = document.querySelector('[data-sort-key="dns"]');
             const providerIcons = [...document.querySelectorAll('.provider-logo')];
             const providers = window.DNSPulse?.getProviders?.() || [];
             const expectedProviderGroups = providers.length;
@@ -102,7 +105,7 @@ if (!app.requestSingleInstanceLock()) {
               providerLabel({ company: { name: 'Example Company' } }) === 'Example Company' &&
               providerLabel({ connection: { isp: 'unknown', org: 'AS64501 Fallback Carrier' } }) === 'Fallback Carrier' &&
               providerLabel({ org: 'unknown' }) === null;
-            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false, brandIconLoaded: false, providerIconsLoaded: false, internetProviderParsingWorks, expectedProviderGroups, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
+            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false, brandIconLoaded: false, brandAuthorVisible: false, headerSortWorks: false, providerIconsLoaded: false, internetProviderParsingWorks, expectedProviderGroups, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
             const infoResponse = await fetch('/api/info');
             const info = infoResponse.ok ? await infoResponse.json() : null;
             const expectedVersion = typeof info?.version === 'string' ? 'v' + info.version : '';
@@ -147,6 +150,15 @@ if (!app.requestSingleInstanceLock()) {
             }
             const initialTestFinished = !scanIndicator?.classList.contains('is-running');
             const initialTestResultGroups = document.querySelectorAll('#resultsBody .provider-result-row').length;
+            let headerSortWorks = false;
+            if (pingSortButton && dnsSortButton) {
+              pingSortButton.click();
+              const ascending = pingSortButton.closest('th')?.getAttribute('aria-sort') === 'ascending' && pingSortButton.getAttribute('aria-pressed') === 'true';
+              pingSortButton.click();
+              const descending = pingSortButton.closest('th')?.getAttribute('aria-sort') === 'descending' && pingSortButton.getAttribute('aria-pressed') === 'true';
+              pingSortButton.click();
+              headerSortWorks = ascending && descending && dnsSortButton.closest('th')?.getAttribute('aria-sort') === 'none';
+            }
             return {
               languageSwitchWorks: switchedToEnglish && document.documentElement.lang === 'ru',
               defaultConcurrencyWorks: concurrency.value === '16',
@@ -156,6 +168,8 @@ if (!app.requestSingleInstanceLock()) {
               externalIpVisible: externalIp.textContent.length > 0,
               providerGroupingWorks: groups.length === 2 && cloudflareGroup?.results.length === 2,
               brandIconLoaded: brandIcon instanceof HTMLImageElement && brandIcon.complete && brandIcon.naturalWidth > 0,
+              brandAuthorVisible: brandAuthor?.textContent.trim() === 'Автор: Max_Haswell',
+              headerSortWorks,
               providerIconsLoaded: providerIcons.length === expectedProviderGroups && providerIcons.every((icon) => icon.complete && icon.naturalWidth > 0),
               internetProviderParsingWorks,
               expectedProviderGroups,
@@ -177,6 +191,8 @@ if (!app.requestSingleInstanceLock()) {
             externalIpVisible: smokeChecks.externalIpVisible === true,
             providerGroupingWorks: smokeChecks.providerGroupingWorks === true,
             brandIconLoaded: smokeChecks.brandIconLoaded === true,
+            brandAuthorVisible: smokeChecks.brandAuthorVisible === true,
+            headerSortWorks: smokeChecks.headerSortWorks === true,
             providerIconsLoaded: smokeChecks.providerIconsLoaded === true,
             internetProviderParsingWorks: smokeChecks.internetProviderParsingWorks === true,
             expectedProviderGroups: smokeChecks.expectedProviderGroups,
