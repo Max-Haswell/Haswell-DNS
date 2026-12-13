@@ -1,6 +1,6 @@
 {
   "name": "haswell-dns-pulse",
-  "version": "1.0.0",
+  "version": "1.0.6",
   "private": true,
   "main": "desktop/main.js",
   "description": "Автономная программа с графическим интерфейсом для проверки DNS-серверов.",

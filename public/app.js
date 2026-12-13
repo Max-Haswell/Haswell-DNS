@@ -16,8 +16,9 @@ const TRANSLATIONS = {
     documentTitle: 'DNS Pulse — проверка DNS-серверов',
     metaDescription: 'Проверка ICMP ping и скорости ответа DNS-серверов.',
     brandLabel: 'DNS Pulse — главная',
+    versionTitle: 'Версия приложения',
     localDiagnostic: 'Локальная диагностика',
-    privacyCaption: 'Только DNS и ICMP · без внешней аналитики',
+    privacyCaption: 'DNS, ICMP и проверка внешнего IP · без аналитики',
     languageLabel: 'Язык интерфейса',
     languageRussian: 'Русский',
     languageEnglish: 'Английский',
@@ -25,10 +26,15 @@ const TRANSLATIONS = {
     heroTitleFirst: 'Найдите DNS,',
     heroTitleSecond: 'который отвечает быстрее.',
     heroDescription: 'Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.',
-    ipCardAria: 'Автоматически определённые IP-адреса',
-    ipCardLabel: 'IP среды запуска',
+    ipCardAria: 'Внешний и локальные IP-адреса устройства',
+    ipCardLabel: 'IP-адреса устройства',
     ipAutoTitle: 'Определяется автоматически',
     ipDetecting: 'Определяем адреса…',
+    publicIpLabel: 'Внешний IP',
+    publicIpSource: 'Запрос к api64.ipify.org; сервис увидит ваш IP',
+    publicIpLoading: 'Определяем…',
+    publicIpUnavailable: 'Не удалось определить',
+    localAddressesLabel: 'Локальные IP',
     settingsKicker: 'ПАРАМЕТРЫ ИЗМЕРЕНИЯ',
     settingsTitle: 'Настройте тест под свою сеть',
     settingsSaved: 'Автосохранение включено',
@@ -137,7 +143,7 @@ const TRANSLATIONS = {
     chartEmptyInitial: 'Диаграмма появится после проверки',
     chartNoDns: 'Нет DNS-ответов для диаграммы',
     chartNeedsDns: 'Включите DNS-запросы, чтобы построить диаграмму',
-    chartItemTitle: '{name} · {address} — {time} мс',
+    chartItemTitle: '{name} · {address} — лучший DNS RTT {time} мс',
     allResults: 'Все результаты',
     tableDescriptionInitial: 'Проверяется 16 DNS-адресов',
     tableLive: 'ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ',
@@ -167,8 +173,12 @@ const TRANSLATIONS = {
     apiTestFailed: 'Не удалось выполнить проверку.',
     networkFailure: 'Не удалось связаться с локальным сервером приложения.',
     networkNoDnsNoPing: 'Нет ответов ни от DNS по UDP/53, ни от ICMP. Возможно, сеть, VPN или брандмауэр фильтрует эти запросы; это не доказывает, что серверы выключены. В Windows сравните команды nslookup example.com и nslookup example.com 1.1.1.1.',
+    networkNoDnsNoPingHttps: 'Нет ответов от DNS по UDP/53 и ICMP, но внешний IP определился через HTTPS. Вероятно, интернет доступен, а сеть, VPN или брандмауэр фильтрует прямые DNS-запросы и ping. В Windows сравните команды nslookup example.com и nslookup example.com 1.1.1.1.',
     networkDnsOnlyBlocked: 'DNS по UDP/53 не ответил, хотя ICMP проходит. Возможно, сеть блокирует прямые DNS-запросы. Сравните команды nslookup example.com и nslookup example.com 1.1.1.1.',
     networkNoDnsReply: 'Нет ответов на прямые DNS-запросы UDP/53. Это не доказывает, что сервер выключен: сеть, VPN или брандмауэр могут фильтровать трафик. Сравните команды nslookup example.com и nslookup example.com 1.1.1.1.',
+    networkNoDnsReplyHttps: 'Внешний IP определился через HTTPS, но DNS-запросы по UDP/53 не ответили. Возможно, сеть, VPN или брандмауэр блокирует прямой DNS-трафик. Сравните команды nslookup example.com и nslookup example.com 1.1.1.1.',
+    groupNoResponse: 'Нет ответа · {responded}/{total}',
+    groupResponses: 'Ответили {responded}/{total}',
     scanError: 'Ошибка проверки',
     dnsRespondedOutcome: 'DNS ответили: {count}',
     icmpModeOutcome: 'режим ICMP',
@@ -239,8 +249,9 @@ const TRANSLATIONS = {
     documentTitle: 'DNS Pulse — DNS Server Tester',
     metaDescription: 'Test ICMP ping and DNS server response times.',
     brandLabel: 'DNS Pulse — home',
+    versionTitle: 'Application version',
     localDiagnostic: 'Local diagnostics',
-    privacyCaption: 'DNS and ICMP only · no external analytics',
+    privacyCaption: 'DNS, ICMP and public IP lookup · no analytics',
     languageLabel: 'Interface language',
     languageRussian: 'Russian',
     languageEnglish: 'English',
@@ -248,10 +259,15 @@ const TRANSLATIONS = {
     heroTitleFirst: 'Find the DNS',
     heroTitleSecond: 'server that responds fastest.',
     heroDescription: 'Measure popular DNS servers, add your own addresses, and compare results in one place.',
-    ipCardAria: 'Automatically detected IP addresses',
+    ipCardAria: 'Public and local device IP addresses',
     ipCardLabel: 'Device IP addresses',
     ipAutoTitle: 'Detected automatically',
     ipDetecting: 'Detecting addresses…',
+    publicIpLabel: 'Public IP',
+    publicIpSource: 'Lookup via api64.ipify.org; the service sees your IP',
+    publicIpLoading: 'Detecting…',
+    publicIpUnavailable: 'Could not determine',
+    localAddressesLabel: 'Local IP addresses',
     settingsKicker: 'TEST SETTINGS',
     settingsTitle: 'Tune the test for your network',
     settingsSaved: 'Auto-save enabled',
@@ -360,7 +376,7 @@ const TRANSLATIONS = {
     chartEmptyInitial: 'The chart will appear after a test',
     chartNoDns: 'No DNS responses to chart',
     chartNeedsDns: 'Enable DNS queries to build this chart',
-    chartItemTitle: '{name} · {address} — {time} ms',
+    chartItemTitle: '{name} · {address} — best DNS RTT {time} ms',
     allResults: 'All results',
     tableDescriptionInitial: 'Testing 16 DNS addresses',
     tableLive: 'LIVE UPDATES',
@@ -390,8 +406,12 @@ const TRANSLATIONS = {
     apiTestFailed: 'The test could not be completed.',
     networkFailure: 'Could not connect to the local application server.',
     networkNoDnsNoPing: 'No responses came from DNS over UDP/53 or ICMP. The network, VPN, or firewall may be filtering these probes; this does not prove the servers are down. On Windows, compare nslookup example.com with nslookup example.com 1.1.1.1.',
+    networkNoDnsNoPingHttps: 'DNS over UDP/53 and ICMP did not respond, but the public IP lookup succeeded over HTTPS. Internet access may be available while the network, VPN, or firewall filters direct DNS and ping. On Windows, compare nslookup example.com with nslookup example.com 1.1.1.1.',
     networkDnsOnlyBlocked: 'DNS over UDP/53 did not respond, although ICMP works. Direct DNS probes may be blocked. Compare nslookup example.com with nslookup example.com 1.1.1.1.',
     networkNoDnsReply: 'No direct DNS replies over UDP/53. This does not prove the server is down: the network, VPN, or firewall may filter this traffic. Compare nslookup example.com with nslookup example.com 1.1.1.1.',
+    networkNoDnsReplyHttps: 'The public IP lookup succeeded over HTTPS, but DNS over UDP/53 did not respond. The network, VPN, or firewall may be blocking direct DNS. Compare nslookup example.com with nslookup example.com 1.1.1.1.',
+    groupNoResponse: 'No response · {responded}/{total}',
+    groupResponses: 'Responded {responded}/{total}',
     scanError: 'Test error',
     dnsRespondedOutcome: 'DNS responses: {count}',
     icmpModeOutcome: 'ICMP mode',
@@ -488,6 +508,9 @@ const state = {
   lastTestDuration: '',
   lastCheckedAt: null,
   localInfo: null,
+  appVersion: '',
+  externalIp: null,
+  externalIpChecked: false,
   language: 'ru',
   currentTestAutomatic: false,
 };
@@ -507,6 +530,8 @@ const elements = {
   scanDuration: document.getElementById('scanDuration'),
   localIpList: document.getElementById('localIpList'),
   localHostname: document.getElementById('localHostname'),
+  appVersion: document.getElementById('appVersion'),
+  externalIpValue: document.getElementById('externalIpValue'),
   lastUpdated: document.getElementById('lastUpdated'),
   respondedStat: document.getElementById('respondedStat'),
   respondedTotal: document.querySelector('.stat-blue .stat-unit'),
@@ -580,9 +605,31 @@ function translateBackendError(message) {
   return messages[message] || message;
 }
 
+function updateDocumentTitle() {
+  const base = t('documentTitle');
+  document.title = state.appVersion ? `${base} · v${state.appVersion}` : base;
+}
+
+function renderAppVersion() {
+  elements.appVersion.textContent = state.appVersion ? `v${state.appVersion}` : 'v…';
+  updateDocumentTitle();
+}
+
+function renderExternalIp() {
+  if (!state.externalIpChecked) {
+    elements.externalIpValue.textContent = t('publicIpLoading');
+    elements.externalIpValue.title = t('publicIpSource');
+    return;
+  }
+  elements.externalIpValue.textContent = state.externalIp || t('publicIpUnavailable');
+  elements.externalIpValue.title = state.externalIp
+    ? `${state.externalIp} · ${t('publicIpSource')}`
+    : t('publicIpSource');
+}
+
 function applyStaticTranslations() {
   document.documentElement.lang = state.language;
-  document.title = t('documentTitle');
+  updateDocumentTitle();
   document.querySelectorAll('[data-i18n]').forEach((element) => {
     element.textContent = t(element.dataset.i18n);
   });
@@ -598,6 +645,8 @@ function applyStaticTranslations() {
   document.querySelectorAll('[data-i18n-aria]').forEach((element) => {
     element.setAttribute('aria-label', t(element.dataset.i18nAria));
   });
+  renderAppVersion();
+  renderExternalIp();
   elements.languageRuButton.classList.toggle('is-active', state.language === 'ru');
   elements.languageEnButton.classList.toggle('is-active', state.language === 'en');
   elements.languageRuButton.setAttribute('aria-pressed', String(state.language === 'ru'));
@@ -869,15 +918,19 @@ function formatDate(value) {
   return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(date);
 }
 
+function getResultProvider(result) {
+  return PROVIDERS.find((provider) => provider.addresses.includes(result.address)) || null;
+}
+
 function getLocalizedResultName(result) {
   if (result.name === 'Пользовательский' || result.name === 'Custom') return t('customServer');
-  const provider = PROVIDERS.find((item) => item.addresses.includes(result.address));
+  const provider = getResultProvider(result);
   return provider ? getProviderName(provider) : (result.name || t('customServer'));
 }
 
 function getProviderInitials(name, address) {
   if (name === 'Пользовательский' || name === 'Custom') return t('customInitials');
-  const provider = PROVIDERS.find((item) => item.addresses.includes(address));
+  const provider = getResultProvider({ address });
   return provider ? provider.short : t('customInitials');
 }
 
@@ -904,6 +957,26 @@ function sortedResults(results = state.results) {
     if (bUsable) return 1;
     return a.address.localeCompare(b.address);
   });
+}
+
+function groupResultsByProvider(results) {
+  const groups = [];
+  const groupedProviders = new Map();
+  for (const result of results) {
+    const provider = getResultProvider(result);
+    if (!provider) {
+      groups.push({ provider: null, results: [result] });
+      continue;
+    }
+    let group = groupedProviders.get(provider.id);
+    if (!group) {
+      group = { provider, results: [] };
+      groupedProviders.set(provider.id, group);
+      groups.push(group);
+    }
+    group.results.push(result);
+  }
+  return groups;
 }
 
 function getCompletionStatus() {
@@ -966,15 +1039,19 @@ function renderChart(results) {
     elements.latencyChart.innerHTML = `<div class="chart-empty"><span class="empty-pulse"></span>${escapeHtml(message)}</div>`;
     return;
   }
-  const fastest = [...results].sort((a, b) => a.dns.ms - b.dns.ms).slice(0, 6);
-  const max = Math.max(...fastest.map((result) => result.dns.ms), 1);
-  elements.latencyChart.innerHTML = fastest.map((result) => {
-    const name = getLocalizedResultName(result);
-    const label = `${name} · ${result.address}`;
-    const width = Math.max(3, Math.round((result.dns.ms / max) * 100));
-    const title = t('chartItemTitle', { name, address: result.address, time: formatMs(result.dns.ms) });
+  const fastestByProvider = groupResultsByProvider(results).map((group) => {
+    const fastest = [...group.results].sort((a, b) => a.dns.ms - b.dns.ms)[0];
+    return { ...group, fastest };
+  }).sort((a, b) => a.fastest.dns.ms - b.fastest.dns.ms).slice(0, 6);
+  const max = Math.max(...fastestByProvider.map((group) => group.fastest.dns.ms), 1);
+  elements.latencyChart.innerHTML = fastestByProvider.map((group) => {
+    const name = group.provider ? getProviderName(group.provider) : getLocalizedResultName(group.fastest);
+    const addresses = group.results.map((result) => result.address).join(' · ');
+    const label = `${name} · ${addresses}`;
+    const width = Math.max(3, Math.round((group.fastest.dns.ms / max) * 100));
+    const title = t('chartItemTitle', { name, address: addresses, time: formatMs(group.fastest.dns.ms) });
     return `<div class="chart-item" title="${escapeHtml(title)}">
-      <div class="chart-item-top"><span class="chart-name">${escapeHtml(label)}</span><span class="chart-value">${formatMs(result.dns.ms)}</span></div>
+      <div class="chart-item-top"><span class="chart-name">${escapeHtml(label)}</span><span class="chart-value">${formatMs(group.fastest.dns.ms)}</span></div>
       <div class="chart-track"><div class="chart-fill" style="width:${width}%"></div></div>
     </div>`;
   }).join('');
@@ -1003,23 +1080,49 @@ function formatMetric(metric, kind) {
   };
 }
 
+function renderStackedCell(results, formatter) {
+  const items = results.map((result) => {
+    const value = formatter(result);
+    const detail = value.title ? `${result.address} · ${value.title}` : result.address;
+    return `<span class="result-stack-item ${escapeHtml(value.className || '')}" title="${escapeHtml(detail)}">${escapeHtml(value.text)}</span>`;
+  });
+  return results.length > 1 ? `<div class="result-stack">${items.join('')}</div>` : items[0];
+}
+
+function getGroupedStatus(results) {
+  if (results.length === 1) return resultStatus(results[0]);
+  const statuses = results.map(resultStatus);
+  const responded = results.filter((result) => result.dns?.responded || result.ping?.reachable).length;
+  const className = statuses.every((status) => status.className === 'status-offline')
+    ? 'status-offline'
+    : (statuses.every((status) => status.className === 'status-online') ? 'status-online' : 'status-partial');
+  const label = responded === 0
+    ? t('groupNoResponse', { responded, total: results.length })
+    : t('groupResponses', { responded, total: results.length });
+  const title = results.map((result, index) => `${result.address}: ${statuses[index].label}`).join('\n');
+  return { className, label, title };
+}
+
 function renderTable() {
   if (!state.results.length) {
     elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>${escapeHtml(t('initialResults'))}</span></td></tr>`;
     return;
   }
-  const rows = sortedResults().map((result) => {
-    const initials = getProviderInitials(result.name, result.address);
-    const name = getLocalizedResultName(result);
-    const ping = formatMetric(result.ping, 'ping');
-    const dns = formatMetric(result.dns, 'dns');
-    const status = resultStatus(result);
+  const rows = groupResultsByProvider(sortedResults()).map(({ provider, results }) => {
+    const first = results[0];
+    const initials = provider ? provider.short : getProviderInitials(first.name, first.address);
+    const name = provider ? getProviderName(provider) : getLocalizedResultName(first);
+    const addresses = results.map((result) => result.address).join(' · ');
+    const status = getGroupedStatus(results);
+    const ipCell = renderStackedCell(results, (result) => ({ text: result.ip || '—', title: '' }));
+    const pingCell = renderStackedCell(results, (result) => formatMetric(result.ping, 'ping'));
+    const dnsCell = renderStackedCell(results, (result) => formatMetric(result.dns, 'dns'));
     return `<tr>
-      <td><div class="server-cell"><span class="server-mark">${escapeHtml(initials)}</span><span class="server-name-copy"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(result.address)}</small></span></div></td>
-      <td class="ip-cell">${escapeHtml(result.ip || '—')}</td>
-      <td class="latency-cell ${ping.className}" title="${escapeHtml(ping.title)}">${escapeHtml(ping.text)}</td>
-      <td class="latency-cell ${dns.className}" title="${escapeHtml(dns.title)}">${escapeHtml(dns.text)}</td>
-      <td><span class="status-badge ${status.className}">${escapeHtml(status.label)}</span></td>
+      <td><div class="server-cell"><span class="server-mark">${escapeHtml(initials)}</span><span class="server-name-copy"><strong>${escapeHtml(name)}</strong><small class="group-addresses" title="${escapeHtml(addresses)}">${escapeHtml(addresses)}</small></span></div></td>
+      <td class="ip-cell">${ipCell}</td>
+      <td class="latency-cell">${pingCell}</td>
+      <td class="latency-cell">${dnsCell}</td>
+      <td><span class="status-badge ${status.className}" title="${escapeHtml(status.title || status.label)}">${escapeHtml(status.label)}</span></td>
     </tr>`;
   });
   elements.resultsBody.innerHTML = rows.join('');
@@ -1047,7 +1150,9 @@ function renderNetworkNotice() {
   const pingResponded = pingResults.some((result) => result.ping?.reachable);
   const message = pingResponded
     ? t('networkDnsOnlyBlocked')
-    : (pingToolAvailable && pingResults.length ? t('networkNoDnsNoPing') : t('networkNoDnsReply'));
+    : (pingToolAvailable && pingResults.length
+      ? t(state.externalIp ? 'networkNoDnsNoPingHttps' : 'networkNoDnsNoPing')
+      : t(state.externalIp ? 'networkNoDnsReplyHttps' : 'networkNoDnsReply'));
   elements.networkNotice.textContent = message;
   elements.networkNotice.hidden = false;
 }
@@ -1156,6 +1261,8 @@ function configureAutoRun() {
 }
 
 function renderLocalInfo() {
+  state.appVersion = typeof state.localInfo?.version === 'string' ? state.localInfo.version : '';
+  renderAppVersion();
   if (!state.localInfo) {
     elements.localIpList.innerHTML = '<span class="ip-skeleton"></span>';
     elements.localHostname.textContent = t('ipDetecting');
@@ -1186,6 +1293,33 @@ async function loadLocalInfo() {
     state.localInfo = { error: true };
   }
   renderLocalInfo();
+}
+
+async function loadExternalIp() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const response = await fetch('https://api64.ipify.org?format=json', {
+      cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error('Public IP lookup failed.');
+    const data = await response.json();
+    const address = typeof data?.ip === 'string' ? data.ip.trim() : '';
+    if (!address || address.length > 45 || !/^[0-9a-f:.]+$/i.test(address)) {
+      throw new Error('Public IP response was invalid.');
+    }
+    state.externalIp = address;
+  } catch {
+    state.externalIp = null;
+  } finally {
+    clearTimeout(timer);
+    state.externalIpChecked = true;
+    renderExternalIp();
+    if (state.results.length) renderNetworkNotice();
+  }
 }
 
 async function resolveCustomServers(items) {
@@ -1355,6 +1489,7 @@ function start() {
   updateSelectedCount();
   configureAutoRun();
   loadLocalInfo();
+  loadExternalIp();
   runTest();
 }
 

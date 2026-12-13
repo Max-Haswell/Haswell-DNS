@@ -20,11 +20,12 @@
           </svg>
         </span>
         <span class="brand-name">DNS<span>Pulse</span></span>
+        <span id="appVersion" class="brand-version" title="Версия приложения" data-i18n-title="versionTitle">v…</span>
       </a>
       <div class="topbar-right">
         <span class="local-badge"><span class="badge-dot"></span><span data-i18n="localDiagnostic">Локальная диагностика</span></span>
         <span class="topbar-divider" aria-hidden="true"></span>
-        <span class="topbar-caption" data-i18n="privacyCaption">Только DNS и ICMP · без внешней аналитики</span>
+        <span class="topbar-caption" data-i18n="privacyCaption">DNS, ICMP и проверка внешнего IP · без аналитики</span>
         <div class="language-switch" role="group" aria-label="Язык интерфейса" data-i18n-aria="languageLabel">
           <button id="languageRuButton" class="language-button is-active" type="button" data-language="ru" aria-pressed="true" title="Русский" data-i18n-title="languageRussian">RU</button>
           <button id="languageEnButton" class="language-button" type="button" data-language="en" aria-pressed="false" title="Английский" data-i18n-title="languageEnglish">EN</button>
@@ -44,13 +45,21 @@
             <span class="ip-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-4.4 7-11a7 7 0 1 0-14 0c0 6.6 7 11 7 11Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.7"/></svg>
             </span>
-            <span class="ip-card-label" data-i18n="ipCardLabel">IP среды запуска</span>
+            <span class="ip-card-label" data-i18n="ipCardLabel">IP-адреса устройства</span>
             <span class="live-dot" title="Определяется автоматически" data-i18n-title="ipAutoTitle"></span>
           </div>
-          <div id="localIpList" class="local-ip-list">
-            <span class="ip-skeleton"></span>
+          <div class="ip-field public-ip-field">
+            <span class="ip-field-label" data-i18n="publicIpLabel">Внешний IP</span>
+            <span id="externalIpValue" class="ip-address-chip ip-public-address" role="status" aria-live="polite" data-i18n="ipDetecting">Определяем…</span>
+          </div>
+          <div class="ip-field local-ip-field">
+            <span class="ip-field-label" data-i18n="localAddressesLabel">Локальные IP</span>
+            <div id="localIpList" class="local-ip-list">
+              <span class="ip-skeleton"></span>
+            </div>
           </div>
           <div id="localHostname" class="local-hostname" data-i18n="ipDetecting">Определяем адреса…</div>
+          <small class="ip-source" data-i18n="publicIpSource">Для внешнего IP отправляется запрос к api64.ipify.org</small>
         </aside>
       </section>
 

@@ -94,6 +94,9 @@ async function main() {
     }
     if (!marker.languageSwitchWorks) throw new Error('Russian/English language switching failed inside the desktop window.');
     if (!marker.defaultConcurrencyWorks) throw new Error('The fresh desktop profile did not select the faster 16-server default.');
+    if (!marker.versionVisible) throw new Error('The app version is not shown in the desktop UI.');
+    if (!marker.externalIpVisible) throw new Error('The public IP field is missing from the desktop UI.');
+    if (!marker.providerGroupingWorks) throw new Error('DNS addresses from one provider are not grouped together.');
 
     const origin = new URL(marker.url);
     if (origin.hostname !== '127.0.0.1' || !origin.port) throw new Error(`Unexpected desktop UI address: ${marker.url}`);
@@ -106,22 +109,28 @@ async function main() {
 
     if (
       !infoData?.hostname ||
+      !/^\d+\.\d+\.\d+$/.test(infoData.version || '') ||
       infoData.platform !== 'win32' ||
       page.statusCode !== 200 ||
       !page.body.includes('languageEnButton') ||
       !page.body.includes('networkNotice') ||
+      !page.body.includes('appVersion') ||
+      !page.body.includes('externalIpValue') ||
       !page.body.includes('DNS Pulse') ||
       styles.statusCode !== 200 ||
       !styles.body.includes('.language-switch') ||
       !styles.body.includes('.network-notice') ||
+      !styles.body.includes('.result-stack') ||
       script.statusCode !== 200 ||
       !script.body.includes('DNS Server Tester') ||
-      !script.body.includes('networkNoDnsNoPing')
+      !script.body.includes('api64.ipify.org') ||
+      !script.body.includes('groupResultsByProvider') ||
+      !script.body.includes('networkNoDnsNoPingHttps')
     ) {
       throw new Error(`Desktop smoke checks failed: API ${info.statusCode}, page ${page.statusCode}, stylesheet ${styles.statusCode}, script ${script.statusCode}.`);
     }
 
-    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, selected the 16-server default, and served UI assets and the local IP API successfully.');
+    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, showed its version and public-IP field, grouped provider addresses, selected the 16-server default, and served the versioned local API successfully.');
   } finally {
     await stopChild(child);
     fs.rmSync(userData, { recursive: true, force: true });

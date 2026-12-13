@@ -23,16 +23,7 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install build dependency
-        run: npm ci
-
-      - name: Build the self-contained Windows desktop executable
-        run: npm run build:windows
-
-      - name: Smoke test packaged desktop application
-        run: npm run smoke:windows
-
-      - name: Set stable version and rename release artifact
+      - name: Set application and release version
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
@@ -42,13 +33,27 @@ jobs:
           $patches = @($tags | ForEach-Object { if ($_ -match '^v1\.0\.(\d+)$') { [int]$Matches[1] } })
           $patch = if ($patches.Count -gt 0) { ($patches | Measure-Object -Maximum).Maximum + 1 } else { 0 }
           $tag = "v1.0.$patch"
+          $version = $tag.Substring(1)
           $releaseFile = "DNS.Pulse-$tag.exe"
+          npm version $version --no-git-tag-version --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { throw "Could not set application version $version." }
           Add-Content -Path $env:GITHUB_ENV -Value "RELEASE_TAG=$tag"
           Add-Content -Path $env:GITHUB_ENV -Value "RELEASE_FILE=$releaseFile"
 
-          Rename-Item -Path "dist/DNS.Pulse.exe" -NewName $releaseFile
+      - name: Install build dependency
+        run: npm ci
 
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Stable release $tag`n`nBuilt the standalone Windows x64 desktop application $releaseFile. This is a stable release, not a prerelease."
+      - name: Build the self-contained Windows desktop executable
+        run: npm run build:windows
+
+      - name: Smoke test packaged desktop application
+        run: npm run smoke:windows
+
+      - name: Rename release artifact
+        shell: pwsh
+        run: |
+          Rename-Item -Path "dist/DNS.Pulse.exe" -NewName $env:RELEASE_FILE
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Stable release $env:RELEASE_TAG`n`nBuilt the standalone Windows x64 desktop application $env:RELEASE_FILE. This is a stable release, not a prerelease."
 
       - name: Publish GitHub release
         env:

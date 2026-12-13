@@ -12,6 +12,7 @@ const { domainToASCII } = require('node:url');
 const { randomInt } = require('node:crypto');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const APP_VERSION = process.env.DNS_PULSE_VERSION || require('./package.json').version;
 const PORT = Number.parseInt(process.env.PORT || '4173', 10);
 const HAS_EXPLICIT_PORT = Boolean(process.env.PORT);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -456,6 +457,7 @@ async function handleApi(req, res, pathname) {
       hostname: os.hostname(),
       localAddresses: getLocalAddresses(),
       platform: os.platform(),
+      version: APP_VERSION,
     });
     return;
   }

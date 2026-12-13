@@ -68,6 +68,12 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    mainWindow.webContents.on('page-title-updated', (event, title) => {
+      event.preventDefault();
+      if (!mainWindow) return;
+      const versionLabel = `v${app.getVersion()}`;
+      mainWindow.setTitle(title.includes(versionLabel) ? title : `${title} · ${versionLabel}`);
+    });
     mainWindow.once('ready-to-show', () => {
       if (!isSmokeTest) mainWindow.show();
     });
@@ -81,13 +87,26 @@ if (!app.requestSingleInstanceLock()) {
             const english = document.getElementById('languageEnButton');
             const russian = document.getElementById('languageRuButton');
             const concurrency = document.getElementById('concurrency');
-            if (!english || !russian || !concurrency) return { languageSwitchWorks: false, defaultConcurrencyWorks: false };
+            const appVersion = document.getElementById('appVersion');
+            const externalIp = document.getElementById('externalIpValue');
+            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false };
+            const groups = typeof groupResultsByProvider === 'function'
+              ? groupResultsByProvider([
+                { name: 'Cloudflare', address: '1.1.1.1' },
+                { name: 'Cloudflare', address: '1.0.0.1' },
+                { name: 'Google', address: '8.8.8.8' },
+              ])
+              : [];
+            const cloudflareGroup = groups.find((group) => group.provider?.id === 'cloudflare');
             english.click();
             const switchedToEnglish = document.documentElement.lang === 'en' && document.title.includes('DNS Server Tester');
             russian.click();
             return {
               languageSwitchWorks: switchedToEnglish && document.documentElement.lang === 'ru',
               defaultConcurrencyWorks: concurrency.value === '16',
+              versionVisible: appVersion.textContent.startsWith('v'),
+              externalIpVisible: externalIp.textContent.length > 0,
+              providerGroupingWorks: groups.length === 2 && cloudflareGroup?.results.length === 2,
             };
           })()`);
           fs.mkdirSync(path.dirname(smokeFile), { recursive: true });
@@ -111,6 +130,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     process.env.DNS_PULSE_DESKTOP = '1';
+    process.env.DNS_PULSE_VERSION = app.getVersion();
     process.env.HOST = '127.0.0.1';
 
     const savedPort = readSavedPort();
