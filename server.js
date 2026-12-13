@@ -707,16 +707,19 @@ async function serveStatic(req, res, pathname) {
     json(res, 404, { error: 'Файл не найден.' });
     return;
   }
+  const body = decodedPath === '/' || decodedPath === '/index.html'
+    ? Buffer.from(asset.body.toString('utf8').replace('__DNS_PULSE_VERSION__', JSON.stringify(APP_VERSION)))
+    : asset.body;
 
   res.writeHead(200, {
     'Content-Type': asset.contentType,
-    'Content-Length': asset.body.length,
+    'Content-Length': body.length,
     'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
   });
   if (req.method === 'HEAD') res.end();
-  else res.end(asset.body);
+  else res.end(body);
 }
 
 const server = http.createServer((req, res) => {

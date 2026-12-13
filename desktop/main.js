@@ -112,6 +112,8 @@ if (!app.requestSingleInstanceLock()) {
               languageSwitchWorks: switchedToEnglish && document.documentElement.lang === 'ru',
               defaultConcurrencyWorks: concurrency.value === '16',
               versionVisible: Boolean(expectedVersion) && appVersion.textContent === expectedVersion,
+              expectedVersion,
+              displayedVersion: appVersion.textContent,
               externalIpVisible: externalIp.textContent.length > 0,
               providerGroupingWorks: groups.length === 2 && cloudflareGroup?.results.length === 2,
             };
@@ -122,6 +124,8 @@ if (!app.requestSingleInstanceLock()) {
             languageSwitchWorks: smokeChecks.languageSwitchWorks === true,
             defaultConcurrencyWorks: smokeChecks.defaultConcurrencyWorks === true,
             versionVisible: smokeChecks.versionVisible === true,
+            expectedVersion: smokeChecks.expectedVersion,
+            displayedVersion: smokeChecks.displayedVersion,
             externalIpVisible: smokeChecks.externalIpVisible === true,
             providerGroupingWorks: smokeChecks.providerGroupingWorks === true,
             url: origin,

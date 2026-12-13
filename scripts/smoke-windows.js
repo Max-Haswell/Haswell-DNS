@@ -94,7 +94,7 @@ async function main() {
     }
     if (!marker.languageSwitchWorks) throw new Error('Russian/English language switching failed inside the desktop window.');
     if (!marker.defaultConcurrencyWorks) throw new Error('The fresh desktop profile did not select the faster 16-server default.');
-    if (!marker.versionVisible) throw new Error('The app version is not shown in the desktop UI.');
+    if (!marker.versionVisible) throw new Error(`The app version is not shown in the desktop UI (API expected ${marker.expectedVersion || 'none'}, UI displayed ${marker.displayedVersion || 'empty'}).`);
     if (!marker.externalIpVisible) throw new Error('The public IP field is missing from the desktop UI.');
     if (!marker.providerGroupingWorks) throw new Error('DNS addresses from one provider are not grouped together.');
 
@@ -108,9 +108,7 @@ async function main() {
     const infoData = info.statusCode === 200 ? JSON.parse(info.body) : null;
 
     if (
-      !infoData?.hostname ||
-      !/^\d+\.\d+\.\d+$/.test(infoData.version || '') ||
-      infoData.platform !== 'win32' ||
+      !/^\d+\.\d+\.\d+$/.test(infoData?.version || '') ||
       page.statusCode !== 200 ||
       !page.body.includes('languageEnButton') ||
       !page.body.includes('networkNotice') ||

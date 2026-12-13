@@ -667,7 +667,7 @@ const state = {
   expandedProviders: new Set(),
   providerDialogProviderId: null,
   providerDialogCustomAddress: '',
-  appVersion: '',
+  appVersion: typeof window.DNS_PULSE_VERSION === 'string' ? window.DNS_PULSE_VERSION : '',
   externalIp: null,
   externalIpChecked: false,
   internetProvider: null,
@@ -1798,7 +1798,8 @@ function isPublicIpAddress(address) {
 }
 
 function renderNetworkProfile() {
-  state.appVersion = typeof state.appInfo?.version === 'string' ? state.appInfo.version : '';
+  const injectedVersion = typeof window.DNS_PULSE_VERSION === 'string' ? window.DNS_PULSE_VERSION : '';
+  state.appVersion = typeof state.appInfo?.version === 'string' ? state.appInfo.version : injectedVersion;
   renderAppVersion();
   renderExternalIp();
   elements.ispValue.textContent = state.internetProvider || (state.externalIpChecked ? t('networkProfileUnavailable') : t('providerDetecting'));
