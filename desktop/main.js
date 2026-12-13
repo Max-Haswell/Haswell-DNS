@@ -128,6 +128,7 @@ if (!app.requestSingleInstanceLock()) {
               networkProfileReady: Boolean(state.networkProfile),
               networkProfileError: Boolean(state.networkProfile?.error),
               deadlineArmed: Boolean(state.profileDeadlineTimer),
+              startupError: state.startupError || null,
               documentVisibility: document.visibilityState,
             };
             const scanIndicator = document.getElementById('scanIndicator');

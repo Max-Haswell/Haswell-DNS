@@ -2315,20 +2315,25 @@ function bindEvents() {
 }
 
 function start() {
-  restoreLanguage();
-  restoreSettings();
-  renderProviders();
-  renderCustomTags();
-  bindEvents();
-  updateSelectedCount();
-  configureAutoRun();
-  const profileRequestId = ++state.profileRequestId;
-  armNetworkProfileDeadline(profileRequestId, 5500);
-  loadAppInfo();
-  Promise.allSettled([loadNetworkProfile(profileRequestId), loadExternalNetworkInfo(profileRequestId)])
-    .finally(() => completeNetworkProfileLookups(profileRequestId))
-    .catch(() => {});
-  runTest();
+  try {
+    restoreLanguage();
+    restoreSettings();
+    renderProviders();
+    renderCustomTags();
+    bindEvents();
+    updateSelectedCount();
+    configureAutoRun();
+    const profileRequestId = ++state.profileRequestId;
+    armNetworkProfileDeadline(profileRequestId, 5500);
+    loadAppInfo();
+    Promise.allSettled([loadNetworkProfile(profileRequestId), loadExternalNetworkInfo(profileRequestId)])
+      .finally(() => completeNetworkProfileLookups(profileRequestId))
+      .catch(() => {});
+    runTest();
+  } catch (error) {
+    state.startupError = error?.stack || String(error);
+    throw error;
+  }
 }
 
 start();
