@@ -492,7 +492,10 @@ async function probeServer(entry, settings) {
 }
 
 async function probeServerSafely(entry, settings) {
-  const deadlineMs = RESOLVE_TIMEOUT_MS + (settings.timeoutMs * settings.attempts) + 4000;
+  const resolveBudgetMs = entry.parsed?.family ? 0 : RESOLVE_TIMEOUT_MS;
+  const dnsBudgetMs = settings.mode === 'ping' ? 0 : settings.timeoutMs * settings.attempts;
+  const pingBudgetMs = settings.mode === 'dns' ? 0 : (settings.timeoutMs * settings.attempts) + 1000;
+  const deadlineMs = resolveBudgetMs + Math.max(dnsBudgetMs, pingBudgetMs) + 750;
   try {
     return await withTimeout(
       probeServer(entry, settings),

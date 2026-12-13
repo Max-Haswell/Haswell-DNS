@@ -92,7 +92,7 @@ if (!app.requestSingleInstanceLock()) {
             const externalIp = document.getElementById('externalIpValue');
             const brandIcon = document.querySelector('.brand-mark');
             const providerIcons = [...document.querySelectorAll('.provider-logo')];
-            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false, brandIconLoaded: false, providerIconsLoaded: false };
+            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false, brandIconLoaded: false, providerIconsLoaded: false, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
             const infoResponse = await fetch('/api/info');
             const info = infoResponse.ok ? await infoResponse.json() : null;
             const expectedVersion = typeof info?.version === 'string' ? 'v' + info.version : '';
@@ -111,6 +111,21 @@ if (!app.requestSingleInstanceLock()) {
             english.click();
             const switchedToEnglish = document.documentElement.lang === 'en' && document.title.includes('DNS Server Tester');
             russian.click();
+            const networkValues = () => ['externalIpValue', 'ispValue', 'systemDnsValue', 'upstreamDnsValue']
+              .map((id) => document.getElementById(id)?.textContent.trim() || '');
+            const isDetecting = (value) => value === 'Определяем…' || value === 'Detecting…';
+            const networkDeadline = Date.now() + 7000;
+            while (networkValues().some(isDetecting) && Date.now() < networkDeadline) {
+              await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            const networkLookupsFinished = networkValues().every((value) => value && !isDetecting(value));
+            const scanIndicator = document.getElementById('scanIndicator');
+            const testDeadline = Date.now() + 20000;
+            while (scanIndicator?.classList.contains('is-running') && Date.now() < testDeadline) {
+              await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            const initialTestFinished = !scanIndicator?.classList.contains('is-running');
+            const initialTestResultGroups = document.querySelectorAll('#resultsBody .provider-result-row').length;
             return {
               languageSwitchWorks: switchedToEnglish && document.documentElement.lang === 'ru',
               defaultConcurrencyWorks: concurrency.value === '16',
@@ -121,6 +136,9 @@ if (!app.requestSingleInstanceLock()) {
               providerGroupingWorks: groups.length === 2 && cloudflareGroup?.results.length === 2,
               brandIconLoaded: brandIcon instanceof HTMLImageElement && brandIcon.complete && brandIcon.naturalWidth > 0,
               providerIconsLoaded: providerIcons.length === 8 && providerIcons.every((icon) => icon.complete && icon.naturalWidth > 0),
+              networkLookupsFinished,
+              initialTestFinished,
+              initialTestResultGroups,
             };
           })()`);
           fs.mkdirSync(path.dirname(smokeFile), { recursive: true });
@@ -135,6 +153,9 @@ if (!app.requestSingleInstanceLock()) {
             providerGroupingWorks: smokeChecks.providerGroupingWorks === true,
             brandIconLoaded: smokeChecks.brandIconLoaded === true,
             providerIconsLoaded: smokeChecks.providerIconsLoaded === true,
+            networkLookupsFinished: smokeChecks.networkLookupsFinished === true,
+            initialTestFinished: smokeChecks.initialTestFinished === true,
+            initialTestResultGroups: smokeChecks.initialTestResultGroups,
             url: origin,
             title: mainWindow.getTitle(),
           }), 'utf8');

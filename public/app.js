@@ -180,6 +180,9 @@ const TRANSLATIONS = {
     scanRunning: 'Проверяем {recordType} · {domain} · {mode}',
     scanSending: 'Отправляем запросы с заданными параметрами…',
     scanProgress: 'Готово {done} из {total}',
+    scanProgressElapsed: 'Готово {done} из {total} · прошло {seconds} с',
+    scanWaiting: 'Ответы задерживаются — проверка продолжается ({seconds} с)',
+    scanPartialResults: 'Получено {done} из {total}; показаны доступные результаты.',
     apiTestFailed: 'Не удалось выполнить проверку.',
     requestTimedOut: 'Превышено время ожидания ответа.',
     testTimedOut: 'Проверка не ответила вовремя. Попробуйте уменьшить число серверов или увеличить параллельность.',
@@ -490,6 +493,9 @@ const TRANSLATIONS = {
     scanRunning: 'Testing {recordType} · {domain} · {mode}',
     scanSending: 'Sending requests with the selected settings…',
     scanProgress: '{done} of {total} complete',
+    scanProgressElapsed: '{done} of {total} complete · {seconds}s elapsed',
+    scanWaiting: 'Responses are taking a while; the test is still running ({seconds}s)',
+    scanPartialResults: 'Received {done} of {total}; showing available results.',
     apiTestFailed: 'The test could not be completed.',
     requestTimedOut: 'The request timed out.',
     testTimedOut: 'The test did not return in time. Try fewer servers or more parallel checks.',
@@ -1758,42 +1764,65 @@ async function runTest({ automatic = false } = {}) {
   const serverCount = `${servers.length} ${pluralize(servers.length, 'сервер', 'сервера', 'серверов', 'server', 'servers')}`;
   const testSignature = getTestSignature(servers, settings);
   const batches = Math.ceil(servers.length / Math.max(1, settings.concurrency));
-  const testTimeoutMs = Math.min(10 * 60 * 1000, Math.max(
-    15000,
-    batches * (3000 + settings.timeoutMs * settings.attempts + 4000) + 5000,
-  ));
+  const probeBudgetMs = 3000 + settings.timeoutMs * settings.attempts + (settings.mode === 'dns' ? 1000 : 2000) + 1000;
+  const testTimeoutMs = Math.min(30 * 60 * 1000, Math.max(10000, batches * probeBudgetMs + 2000));
   const controller = new AbortController();
-  const requestTimer = setTimeout(() => controller.abort(), testTimeoutMs);
+  let requestTimer;
+  let progressTimer;
   let completed = false;
+  let failureMessage = '';
+  const startedAt = Date.now();
+  const runningStatus = () => automatic
+    ? t('scanAutoRunning')
+    : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode: getModeLabel(settings.mode) });
+  const renderRunningProgress = () => {
+    if (!state.isTesting) return;
+    const seconds = Math.floor((Date.now() - startedAt) / 1000);
+    state.currentTestProgress = { done: state.results.length, total: servers.length };
+    setScanState('running', runningStatus(), t('scanProgressElapsed', {
+      done: state.results.length,
+      total: servers.length,
+      seconds,
+    }));
+    if (!state.results.length && seconds >= 3) {
+      const waitingMessage = elements.resultsBody.querySelector('.empty-row span:last-child');
+      if (waitingMessage) waitingMessage.textContent = t('scanWaiting', { seconds });
+    }
+  };
   elements.tableDescription.textContent = t('scanTestingServers', { count: serverCount, mode: modeLabel, repeat: repeatLabel });
   renderResults();
-  setScanState('running', automatic
-    ? t('scanAutoRunning')
-    : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode: modeLabel }),
-  t('scanProgress', state.currentTestProgress));
   elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>${escapeHtml(t('scanSending'))}</span></td></tr>`;
+  renderRunningProgress();
+  progressTimer = setInterval(renderRunningProgress, 1000);
 
   try {
-    const response = await fetch('/api/test', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ servers, settings: readApiSettings(settings), stream: true }),
-      signal: controller.signal,
+    const timeoutPromise = new Promise((_, reject) => {
+      requestTimer = setTimeout(() => {
+        controller.abort();
+        reject(new Error(t('testTimedOut')));
+      }, testTimeoutMs);
     });
-    if (!response.ok) {
-      let errorData = {};
-      try { errorData = await response.json(); } catch { /* The server may return a plain-text failure. */ }
-      throw new Error(errorData.error || t('apiTestFailed'));
-    }
-    const data = await readStreamedTestResponse(response, servers.length, (partialResults) => {
-      state.results = partialResults;
-      state.currentTestProgress = { done: partialResults.length, total: servers.length };
-      renderResults();
-      setScanState('running', automatic
-        ? t('scanAutoRunning')
-        : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode: modeLabel }),
-      t('scanProgress', state.currentTestProgress));
-    });
+    const requestPromise = (async () => {
+      const response = await fetch('/api/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ servers, settings: readApiSettings(settings), stream: true }),
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        let errorData = {};
+        try { errorData = await response.json(); } catch { /* The server may return a plain-text failure. */ }
+        throw new Error(errorData.error || t('apiTestFailed'));
+      }
+      return readStreamedTestResponse(response, servers.length, (partialResults) => {
+        if (controller.signal.aborted || !state.isTesting) return;
+        state.results = partialResults;
+        state.currentTestProgress = { done: partialResults.length, total: servers.length };
+        renderResults();
+        renderRunningProgress();
+      });
+    })();
+    const data = await Promise.race([requestPromise, timeoutPromise]);
     state.results = data.results || [];
     state.lastSettings = { ...settings, ...(data.settings || {}) };
     state.lastTestSignature = testSignature;
@@ -1808,20 +1837,24 @@ async function runTest({ automatic = false } = {}) {
     updateLastUpdated();
     elements.tableDescription.textContent = getResultsDescription();
   } catch (error) {
-    const message = controller.signal.aborted
+    const timedOut = controller.signal.aborted;
+    failureMessage = timedOut
       ? t('testTimedOut')
-      : (translateBackendError(error.message) || t('apiTestFailed'));
-    state.results = [];
-    renderStats();
-    setScanState('error', t('scanError'), '');
-    if (/домен|domain/i.test(error.message)) {
+      : (translateBackendError(error?.message) || t('apiTestFailed'));
+    if (!timedOut) controller.abort();
+    setScanState('error', t('scanError'), t('scanProgressElapsed', {
+      done: state.results.length,
+      total: servers.length,
+      seconds: Math.floor((Date.now() - startedAt) / 1000),
+    }));
+    if (/домен|domain/i.test(error?.message || '')) {
       elements.queryDomain.setAttribute('aria-invalid', 'true');
       elements.queryDomain.focus();
     }
-    showToast(message, true);
-    elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">!</span><span>${escapeHtml(message || t('apiTestFailed'))}</span></td></tr>`;
+    showToast(failureMessage, true);
   } finally {
     clearTimeout(requestTimer);
+    clearInterval(progressTimer);
     state.isTesting = false;
     state.currentTestAutomatic = false;
     state.currentTestProgress = null;
@@ -1829,6 +1862,22 @@ async function runTest({ automatic = false } = {}) {
     if (completed) {
       renderResults();
       markSettingsChanged();
+    } else if (state.results.length) {
+      renderResults();
+      elements.tableDescription.textContent = t('scanPartialResults', {
+        done: state.results.length,
+        total: servers.length,
+      });
+      const failureRow = document.createElement('tr');
+      failureRow.className = 'empty-row';
+      failureRow.innerHTML = `<td colspan="5"><span class="empty-state-icon">!</span><span>${escapeHtml(failureMessage || t('apiTestFailed'))}</span></td>`;
+      elements.resultsBody.appendChild(failureRow);
+    } else {
+      renderStats();
+      renderNetworkNotice();
+      elements.exportButton.disabled = true;
+      elements.tableDescription.textContent = failureMessage || t('apiTestFailed');
+      elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">!</span><span>${escapeHtml(failureMessage || t('apiTestFailed'))}</span></td></tr>`;
     }
   }
 }
@@ -1925,11 +1974,20 @@ function renderNetworkProfile() {
 
 async function requestJson(url, options = {}, timeoutMs = 5000) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
+  let timer;
+  const request = (async () => {
     const response = await fetch(url, { ...options, signal: controller.signal });
     const data = await response.json();
     return { response, data };
+  })();
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(t('requestTimedOut')));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([request, timeout]);
   } catch (error) {
     if (controller.signal.aborted) throw new Error(t('requestTimedOut'));
     throw error;
@@ -1951,7 +2009,7 @@ async function loadAppInfo() {
 
 async function loadNetworkProfile(requestId = state.profileRequestId) {
   try {
-    const { response, data } = await requestJson('/api/network-profile', { cache: 'no-store' }, 5000);
+    const { response, data } = await requestJson('/api/network-profile', { cache: 'no-store' }, 4000);
     if (!response.ok) throw new Error(data.error || 'Network profile unavailable.');
     if (requestId === state.profileRequestId) state.networkProfile = data;
   } catch {
@@ -1960,7 +2018,7 @@ async function loadNetworkProfile(requestId = state.profileRequestId) {
   if (requestId === state.profileRequestId) renderNetworkProfile();
 }
 
-async function fetchExternalJson(url, timeoutMs = 3000) {
+async function fetchExternalJson(url, timeoutMs = 2000) {
   const { response, data } = await requestJson(url, {
     cache: 'no-store',
     credentials: 'omit',
@@ -1975,25 +2033,31 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
   state.externalIp = null;
   state.internetProvider = null;
   renderNetworkProfile();
+  let totalTimer;
   try {
-    let address = '';
-    let providerName = null;
-    try {
-      const profile = await fetchExternalJson('https://ipwho.is/');
-      if (profile?.success === false) throw new Error('ISP lookup unavailable.');
-      address = typeof profile?.ip === 'string' ? profile.ip.trim() : '';
-      if (!isPublicIpAddress(address)) throw new Error('Public IP response was invalid.');
-      const connection = profile.connection && typeof profile.connection === 'object' ? profile.connection : {};
-      const provider = [connection.isp, connection.org].find((value) => typeof value === 'string' && value.trim());
-      providerName = provider ? provider.trim() : null;
-    } catch {
-      const fallback = await fetchExternalJson('https://api64.ipify.org?format=json');
-      address = typeof fallback?.ip === 'string' ? fallback.ip.trim() : '';
-      if (!isPublicIpAddress(address)) throw new Error('Public IP response was invalid.');
-    }
+    const lookup = (async () => {
+      try {
+        const profile = await fetchExternalJson('https://ipwho.is/', 2000);
+        if (profile?.success === false) throw new Error('ISP lookup unavailable.');
+        const address = typeof profile?.ip === 'string' ? profile.ip.trim() : '';
+        if (!isPublicIpAddress(address)) throw new Error('Public IP response was invalid.');
+        const connection = profile.connection && typeof profile.connection === 'object' ? profile.connection : {};
+        const provider = [connection.isp, connection.org].find((value) => typeof value === 'string' && value.trim());
+        return { address, providerName: provider ? provider.trim() : null };
+      } catch {
+        const fallback = await fetchExternalJson('https://api64.ipify.org?format=json', 2000);
+        const address = typeof fallback?.ip === 'string' ? fallback.ip.trim() : '';
+        if (!isPublicIpAddress(address)) throw new Error('Public IP response was invalid.');
+        return { address, providerName: null };
+      }
+    })();
+    const deadline = new Promise((_, reject) => {
+      totalTimer = setTimeout(() => reject(new Error(t('requestTimedOut'))), 4500);
+    });
+    const result = await Promise.race([lookup, deadline]);
     if (requestId === state.profileRequestId) {
-      state.externalIp = address;
-      state.internetProvider = providerName;
+      state.externalIp = result.address;
+      state.internetProvider = result.providerName;
     }
   } catch {
     if (requestId === state.profileRequestId) {
@@ -2001,6 +2065,7 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
       state.internetProvider = null;
     }
   } finally {
+    clearTimeout(totalTimer);
     if (requestId === state.profileRequestId) {
       state.externalIpChecked = true;
       renderNetworkProfile();

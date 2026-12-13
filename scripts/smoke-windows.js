@@ -127,6 +127,9 @@ async function main() {
     if (!marker.providerGroupingWorks) throw new Error('DNS addresses from one provider are not grouped together.');
     if (!marker.brandIconLoaded) throw new Error('The DNS Pulse app icon did not load in the desktop UI.');
     if (!marker.providerIconsLoaded) throw new Error('One or more DNS provider logos did not load in the desktop UI.');
+    if (!marker.networkLookupsFinished) throw new Error('Network-profile fields remained in the detecting state after their deadline.');
+    if (!marker.initialTestFinished) throw new Error('The first automatic DNS test did not finish within its deadline.');
+    if (marker.initialTestResultGroups !== 8) throw new Error(`The first automatic DNS test rendered ${marker.initialTestResultGroups} provider groups instead of 8.`);
 
     const origin = new URL(marker.url);
     if (origin.hostname !== '127.0.0.1' || !origin.port) throw new Error(`Unexpected desktop UI address: ${marker.url}`);
@@ -195,7 +198,7 @@ async function main() {
       throw new Error(`DNS test did not stream a complete bounded result: HTTP ${streamedTest.statusCode}; events ${streamTypes.join(',') || '(none)'}.`);
     }
 
-    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, loaded the app and provider icons, returned a bounded network profile, streamed a DNS timeout result, grouped provider addresses, and served the versioned local API successfully.');
+    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, resolved every network-profile loading state, completed its first automatic DNS test, loaded provider icons, streamed a DNS timeout result, and served the versioned local API successfully.');
   } finally {
     await stopChild(child);
     fs.rmSync(userData, { recursive: true, force: true });
