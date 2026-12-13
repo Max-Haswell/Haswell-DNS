@@ -65,6 +65,7 @@ if (!app.requestSingleInstanceLock()) {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
+        backgroundThrottling: !isSmokeTest,
       },
     });
 
@@ -120,6 +121,15 @@ if (!app.requestSingleInstanceLock()) {
             }
             const networkProfileValues = networkValues();
             const networkLookupsFinished = networkProfileValues.every((value) => value && !isDetecting(value));
+            const networkProfileDiagnostics = typeof state === 'undefined' ? null : {
+              requestId: state.profileRequestId,
+              profileLoading: state.profileLoading,
+              externalIpChecked: state.externalIpChecked,
+              networkProfileReady: Boolean(state.networkProfile),
+              networkProfileError: Boolean(state.networkProfile?.error),
+              deadlineArmed: Boolean(state.profileDeadlineTimer),
+              documentVisibility: document.visibilityState,
+            };
             const scanIndicator = document.getElementById('scanIndicator');
             const testDeadline = Date.now() + 20000;
             while (scanIndicator?.classList.contains('is-running') && Date.now() < testDeadline) {
@@ -139,6 +149,7 @@ if (!app.requestSingleInstanceLock()) {
               providerIconsLoaded: providerIcons.length === 8 && providerIcons.every((icon) => icon.complete && icon.naturalWidth > 0),
               networkLookupsFinished,
               networkProfileValues,
+              networkProfileDiagnostics,
               initialTestFinished,
               initialTestResultGroups,
             };
@@ -157,6 +168,7 @@ if (!app.requestSingleInstanceLock()) {
             providerIconsLoaded: smokeChecks.providerIconsLoaded === true,
             networkLookupsFinished: smokeChecks.networkLookupsFinished === true,
             networkProfileValues: smokeChecks.networkProfileValues,
+            networkProfileDiagnostics: smokeChecks.networkProfileDiagnostics,
             initialTestFinished: smokeChecks.initialTestFinished === true,
             initialTestResultGroups: smokeChecks.initialTestResultGroups,
             url: origin,

@@ -127,7 +127,7 @@ async function main() {
     if (!marker.providerGroupingWorks) throw new Error('DNS addresses from one provider are not grouped together.');
     if (!marker.brandIconLoaded) throw new Error('The DNS Pulse app icon did not load in the desktop UI.');
     if (!marker.providerIconsLoaded) throw new Error('One or more DNS provider logos did not load in the desktop UI.');
-    if (!marker.networkLookupsFinished) throw new Error(`Network-profile fields remained pending after their deadline: ${JSON.stringify(marker.networkProfileValues || [])}.`);
+    if (!marker.networkLookupsFinished) throw new Error(`Network-profile fields remained pending after their deadline: ${JSON.stringify({ values: marker.networkProfileValues || [], diagnostics: marker.networkProfileDiagnostics || null })}.`);
     if (!marker.initialTestFinished) throw new Error('The first automatic DNS test did not finish within its deadline.');
     if (marker.initialTestResultGroups !== 8) throw new Error(`The first automatic DNS test rendered ${marker.initialTestResultGroups} provider groups instead of 8.`);
 

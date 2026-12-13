@@ -61,7 +61,7 @@ test('profile watchdog changes unresolved fields to unavailable instead of leavi
     profileLoading: true,
   };
   let renders = 0;
-  const armNetworkProfileDeadline = loadClientFunction('armNetworkProfileDeadline', 'clearNetworkProfileDeadline', {
+  const armNetworkProfileDeadline = loadClientFunction('armNetworkProfileDeadline', 'loadNetworkProfile', {
     state: profileState,
     renderNetworkProfile: () => { renders += 1; },
   });
@@ -74,6 +74,68 @@ test('profile watchdog changes unresolved fields to unavailable instead of leavi
   assert.equal(profileState.profileLoading, false);
   assert.equal(profileState.profileDeadlineTimer, null);
   assert.equal(renders, 1);
+});
+
+test('profile completion deadline clears the timer and resolves every remaining field', () => {
+  const timeoutToken = {};
+  const clearedTimers = [];
+  const profileState = {
+    profileDeadlineTimer: timeoutToken,
+    profileRequestId: 7,
+    networkProfile: null,
+    externalIpChecked: false,
+    externalIp: 'stale-ip',
+    internetProvider: 'stale-isp',
+    profileLoading: true,
+  };
+  let renders = 0;
+  const completeNetworkProfileLookups = loadClientFunction('completeNetworkProfileLookups', 'loadNetworkProfile', {
+    state: profileState,
+    clearNetworkProfileDeadline: (requestId) => {
+      if (requestId !== profileState.profileRequestId) return;
+      clearedTimers.push(profileState.profileDeadlineTimer);
+      profileState.profileDeadlineTimer = null;
+    },
+    renderNetworkProfile: () => { renders += 1; },
+  });
+
+  completeNetworkProfileLookups(7);
+
+  assert.equal(profileState.networkProfile.error, true);
+  assert.equal(profileState.externalIpChecked, true);
+  assert.equal(profileState.externalIp, null);
+  assert.equal(profileState.internetProvider, null);
+  assert.equal(profileState.profileLoading, false);
+  assert.equal(profileState.profileDeadlineTimer, null);
+  assert.deepEqual(clearedTimers, [timeoutToken]);
+  assert.equal(renders, 1);
+});
+
+test('stale profile completion cannot clear or overwrite a newer request', () => {
+  const timeoutToken = {};
+  const profileState = {
+    profileDeadlineTimer: timeoutToken,
+    profileRequestId: 8,
+    networkProfile: { systemDnsServers: ['1.1.1.1'] },
+    externalIpChecked: true,
+    externalIp: '203.0.113.7',
+    internetProvider: 'Example ISP',
+    profileLoading: true,
+  };
+  let renders = 0;
+  const completeNetworkProfileLookups = loadClientFunction('completeNetworkProfileLookups', 'loadNetworkProfile', {
+    state: profileState,
+    clearNetworkProfileDeadline: () => assert.fail('a stale request must not clear the active timer'),
+    renderNetworkProfile: () => { renders += 1; },
+  });
+
+  completeNetworkProfileLookups(7);
+
+  assert.equal(profileState.profileDeadlineTimer, timeoutToken);
+  assert.equal(profileState.networkProfile.systemDnsServers[0], '1.1.1.1');
+  assert.equal(profileState.externalIp, '203.0.113.7');
+  assert.equal(profileState.profileLoading, true);
+  assert.equal(renders, 0);
 });
 
 test('streamed NDJSON results render in server order when chunks split between events', async () => {

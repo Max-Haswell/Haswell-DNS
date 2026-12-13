@@ -2010,24 +2010,26 @@ async function loadAppInfo() {
 
 function armNetworkProfileDeadline(requestId, timeoutMs = 5000) {
   if (state.profileDeadlineTimer) clearTimeout(state.profileDeadlineTimer);
-  state.profileDeadlineTimer = setTimeout(() => {
-    if (requestId !== state.profileRequestId) return;
-    state.profileDeadlineTimer = null;
-    if (!state.networkProfile) state.networkProfile = { error: true };
-    if (!state.externalIpChecked) {
-      state.externalIpChecked = true;
-      state.externalIp = null;
-      state.internetProvider = null;
-    }
-    state.profileLoading = false;
-    renderNetworkProfile();
-  }, timeoutMs);
+  state.profileDeadlineTimer = setTimeout(() => completeNetworkProfileLookups(requestId), timeoutMs);
 }
 
 function clearNetworkProfileDeadline(requestId) {
   if (requestId !== state.profileRequestId) return;
   clearTimeout(state.profileDeadlineTimer);
   state.profileDeadlineTimer = null;
+}
+
+function completeNetworkProfileLookups(requestId) {
+  if (requestId !== state.profileRequestId) return;
+  clearNetworkProfileDeadline(requestId);
+  if (!state.networkProfile) state.networkProfile = { error: true };
+  if (!state.externalIpChecked) {
+    state.externalIpChecked = true;
+    state.externalIp = null;
+    state.internetProvider = null;
+  }
+  state.profileLoading = false;
+  renderNetworkProfile();
 }
 
 async function loadNetworkProfile(requestId = state.profileRequestId) {
@@ -2106,14 +2108,12 @@ async function refreshNetworkProfile() {
   state.internetProvider = null;
   renderNetworkProfile();
   const requestId = ++state.profileRequestId;
-  armNetworkProfileDeadline(requestId);
+  armNetworkProfileDeadline(requestId, 5500);
   try {
-    await Promise.all([loadNetworkProfile(requestId), loadExternalNetworkInfo(requestId)]);
+    await Promise.allSettled([loadNetworkProfile(requestId), loadExternalNetworkInfo(requestId)]);
   } finally {
     if (requestId === state.profileRequestId) {
-      clearNetworkProfileDeadline(requestId);
-      state.profileLoading = false;
-      renderNetworkProfile();
+      completeNetworkProfileLookups(requestId);
     }
   }
 }
@@ -2323,10 +2323,10 @@ function start() {
   updateSelectedCount();
   configureAutoRun();
   const profileRequestId = ++state.profileRequestId;
-  armNetworkProfileDeadline(profileRequestId);
+  armNetworkProfileDeadline(profileRequestId, 5500);
   loadAppInfo();
-  Promise.all([loadNetworkProfile(profileRequestId), loadExternalNetworkInfo(profileRequestId)])
-    .finally(() => clearNetworkProfileDeadline(profileRequestId))
+  Promise.allSettled([loadNetworkProfile(profileRequestId), loadExternalNetworkInfo(profileRequestId)])
+    .finally(() => completeNetworkProfileLookups(profileRequestId))
     .catch(() => {});
   runTest();
 }
