@@ -681,6 +681,7 @@ const state = {
   internetProvider: null,
   profileLoading: false,
   profileRequestId: 0,
+  profileDeadlineTimer: null,
   currentTestProgress: null,
   language: 'ru',
   currentTestAutomatic: false,
@@ -2007,6 +2008,28 @@ async function loadAppInfo() {
   renderNetworkProfile();
 }
 
+function armNetworkProfileDeadline(requestId, timeoutMs = 5000) {
+  if (state.profileDeadlineTimer) clearTimeout(state.profileDeadlineTimer);
+  state.profileDeadlineTimer = setTimeout(() => {
+    if (requestId !== state.profileRequestId) return;
+    state.profileDeadlineTimer = null;
+    if (!state.networkProfile) state.networkProfile = { error: true };
+    if (!state.externalIpChecked) {
+      state.externalIpChecked = true;
+      state.externalIp = null;
+      state.internetProvider = null;
+    }
+    state.profileLoading = false;
+    renderNetworkProfile();
+  }, timeoutMs);
+}
+
+function clearNetworkProfileDeadline(requestId) {
+  if (requestId !== state.profileRequestId) return;
+  clearTimeout(state.profileDeadlineTimer);
+  state.profileDeadlineTimer = null;
+}
+
 async function loadNetworkProfile(requestId = state.profileRequestId) {
   try {
     const { response, data } = await requestJson('/api/network-profile', { cache: 'no-store' }, 4000);
@@ -2083,9 +2106,16 @@ async function refreshNetworkProfile() {
   state.internetProvider = null;
   renderNetworkProfile();
   const requestId = ++state.profileRequestId;
-  await Promise.all([loadNetworkProfile(requestId), loadExternalNetworkInfo(requestId)]);
-  state.profileLoading = false;
-  renderNetworkProfile();
+  armNetworkProfileDeadline(requestId);
+  try {
+    await Promise.all([loadNetworkProfile(requestId), loadExternalNetworkInfo(requestId)]);
+  } finally {
+    if (requestId === state.profileRequestId) {
+      clearNetworkProfileDeadline(requestId);
+      state.profileLoading = false;
+      renderNetworkProfile();
+    }
+  }
 }
 
 async function resolveCustomServers(items) {
@@ -2293,9 +2323,11 @@ function start() {
   updateSelectedCount();
   configureAutoRun();
   const profileRequestId = ++state.profileRequestId;
+  armNetworkProfileDeadline(profileRequestId);
   loadAppInfo();
-  loadNetworkProfile(profileRequestId);
-  loadExternalNetworkInfo(profileRequestId);
+  Promise.all([loadNetworkProfile(profileRequestId), loadExternalNetworkInfo(profileRequestId)])
+    .finally(() => clearNetworkProfileDeadline(profileRequestId))
+    .catch(() => {});
   runTest();
 }
 

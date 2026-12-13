@@ -118,7 +118,8 @@ if (!app.requestSingleInstanceLock()) {
             while (networkValues().some(isDetecting) && Date.now() < networkDeadline) {
               await new Promise((resolve) => setTimeout(resolve, 100));
             }
-            const networkLookupsFinished = networkValues().every((value) => value && !isDetecting(value));
+            const networkProfileValues = networkValues();
+            const networkLookupsFinished = networkProfileValues.every((value) => value && !isDetecting(value));
             const scanIndicator = document.getElementById('scanIndicator');
             const testDeadline = Date.now() + 20000;
             while (scanIndicator?.classList.contains('is-running') && Date.now() < testDeadline) {
@@ -137,6 +138,7 @@ if (!app.requestSingleInstanceLock()) {
               brandIconLoaded: brandIcon instanceof HTMLImageElement && brandIcon.complete && brandIcon.naturalWidth > 0,
               providerIconsLoaded: providerIcons.length === 8 && providerIcons.every((icon) => icon.complete && icon.naturalWidth > 0),
               networkLookupsFinished,
+              networkProfileValues,
               initialTestFinished,
               initialTestResultGroups,
             };
@@ -154,6 +156,7 @@ if (!app.requestSingleInstanceLock()) {
             brandIconLoaded: smokeChecks.brandIconLoaded === true,
             providerIconsLoaded: smokeChecks.providerIconsLoaded === true,
             networkLookupsFinished: smokeChecks.networkLookupsFinished === true,
+            networkProfileValues: smokeChecks.networkProfileValues,
             initialTestFinished: smokeChecks.initialTestFinished === true,
             initialTestResultGroups: smokeChecks.initialTestResultGroups,
             url: origin,
