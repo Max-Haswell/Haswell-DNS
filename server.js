@@ -18,9 +18,12 @@ const HOST = process.env.HOST || '0.0.0.0';
 const MAX_BODY_BYTES = 24 * 1024;
 const MAX_SERVERS = 32;
 const RESOLVE_TIMEOUT_MS = 3000;
-const ICMP_TIMEOUT_MS = 1800;
-const DNS_TIMEOUT_MS = 1600;
-const DNS_TEST_NAME = 'example.com';
+const DEFAULT_TIMEOUT_MS = 2000;
+const DNS_RECORD_TYPES = { A: 1, AAAA: 28, CNAME: 5, MX: 15, NS: 2, TXT: 16 };
+const ALLOWED_ATTEMPTS = [1, 3, 5];
+const ALLOWED_TIMEOUTS = [1000, 2000, 3000, 5000];
+const ALLOWED_CONCURRENCY = [1, 4, 8, 16];
+const ALLOWED_MODES = ['both', 'dns', 'ping'];
 const RCODE_NAMES = {
   0: 'NOERROR',
   1: 'FORMERR',
@@ -113,6 +116,59 @@ function normalizeAddress(value) {
   return { address: hostname, hostname, family: 0 };
 }
 
+function badRequest(message) {
+  const error = new Error(message);
+  error.status = 400;
+  return error;
+}
+
+function normalizeQueryDomain(value) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw badRequest('Укажите домен для DNS-запроса.');
+  }
+  const domain = domainToASCII(value.trim().replace(/\.$/, ''));
+  if (
+    !domain ||
+    domain.length > 253 ||
+    domain.split('.').some((label) =>
+      label.length === 0 ||
+      label.length > 63 ||
+      !/^[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?$/i.test(label)
+    )
+  ) {
+    throw badRequest('Введите корректный домен для DNS-запроса.');
+  }
+  return domain;
+}
+
+function normalizeTestSettings(value) {
+  const input = value && typeof value === 'object' ? value : {};
+  const domain = normalizeQueryDomain(input.domain ?? 'example.com');
+  const recordType = String(input.recordType ?? 'A').toUpperCase();
+  const attempts = Number(input.attempts ?? 1);
+  const timeoutMs = Number(input.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  const concurrency = Number(input.concurrency ?? 8);
+  const mode = String(input.mode ?? 'both');
+
+  if (!Object.hasOwn(DNS_RECORD_TYPES, recordType)) {
+    throw badRequest('Выберите поддерживаемый тип DNS-записи.');
+  }
+  if (!ALLOWED_ATTEMPTS.includes(attempts)) {
+    throw badRequest('Количество измерений должно быть 1, 3 или 5.');
+  }
+  if (!ALLOWED_TIMEOUTS.includes(timeoutMs)) {
+    throw badRequest('Таймаут должен быть 1, 2, 3 или 5 секунд.');
+  }
+  if (!ALLOWED_CONCURRENCY.includes(concurrency)) {
+    throw badRequest('Параллельность должна быть 1, 4, 8 или 16 серверов.');
+  }
+  if (!ALLOWED_MODES.includes(mode)) {
+    throw badRequest('Выберите режим DNS, ICMP или DNS + ICMP.');
+  }
+
+  return { domain, recordType, attempts, timeoutMs, concurrency, mode };
+}
+
 function withTimeout(promise, timeoutMs, message) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(message)), timeoutMs);
@@ -142,52 +198,71 @@ async function resolveAddress(parsed) {
   return record.address;
 }
 
-function getPingArguments(address) {
+function getPingArguments(address, timeoutMs, attempts) {
   const family = net.isIP(address);
   if (process.platform === 'win32') {
-    return [...(family === 6 ? ['-6'] : []), '-n', '1', '-w', String(ICMP_TIMEOUT_MS), address];
+    return [...(family === 6 ? ['-6'] : []), '-n', String(attempts), '-w', String(timeoutMs), address];
   }
   if (process.platform === 'darwin' || process.platform === 'freebsd' || process.platform === 'openbsd') {
-    return ['-n', '-c', '1', '-W', String(ICMP_TIMEOUT_MS), address];
+    return ['-n', '-c', String(attempts), '-W', String(timeoutMs), address];
   }
-  return ['-n', '-c', '1', '-W', '1', address];
+  return ['-n', '-c', String(attempts), '-W', String(Math.max(1, Math.ceil(timeoutMs / 1000))), address];
 }
 
-function pingHost(address) {
+function pingHost(address, settings) {
+  const { timeoutMs, attempts } = settings;
   return new Promise((resolve) => {
     execFile(
       'ping',
-      getPingArguments(address),
-      { timeout: ICMP_TIMEOUT_MS + 400, windowsHide: true, maxBuffer: 64 * 1024 },
+      getPingArguments(address, timeoutMs, attempts),
+      { timeout: (timeoutMs * attempts) + 1000, windowsHide: true, maxBuffer: 64 * 1024 },
       (error, stdout = '', stderr = '') => {
         const output = `${stdout}\n${stderr}`;
-        const replyLine = output.split(/\r?\n/).find((line) =>
+        const replyLines = output.split(/\r?\n/).filter((line) =>
           /(?:\d+\s+bytes?\s+from\b|reply from\b|ответ от\b)/i.test(line) &&
           /(?:\bttl\s*=|\bbytes\s*=|число байт)/i.test(line)
         );
-        const match = replyLine?.match(/(?:time|время)\s*([=<])?\s*([\d.,]+)\s*(?:ms|мс)/i);
-        if (replyLine) {
-          const value = match ? Number.parseFloat(match[2].replace(',', '.')) : null;
-          const isLessThan = match?.[1] === '<';
+        const samples = replyLines.map((line) => {
+          const match = line.match(/(?:time|время)\s*([=<])?\s*([\d.,]+)\s*(?:ms|мс)/i);
+          if (!match) return null;
+          const raw = Number.parseFloat(match[2].replace(',', '.'));
+          if (!Number.isFinite(raw)) return null;
+          return { ms: match[1] === '<' ? raw / 2 : raw, lessThan: match[1] === '<', reported: raw };
+        }).filter(Boolean);
+
+        if (replyLines.length) {
+          const values = samples.map((sample) => sample.ms);
+          const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
           resolve({
+            tested: true,
             reachable: true,
-            ms: Number.isFinite(value) ? (isLessThan ? Math.min(value, 1) : value) : null,
-            display: isLessThan && Number.isFinite(value) ? `<${value} ms` : null,
+            ms: average,
+            minMs: values.length ? Math.min(...values) : null,
+            maxMs: values.length ? Math.max(...values) : null,
+            replies: replyLines.length,
+            attempts,
+            display: attempts === 1 && samples[0]?.lessThan ? `<${samples[0].reported} ms` : null,
             error: null,
           });
           return;
         }
-        if (error?.code === 'ENOENT') {
-          resolve({ reachable: false, ms: null, display: null, error: 'Утилита ping не найдена' });
-          return;
-        }
-        resolve({ reachable: false, ms: null, display: null, error: 'Нет ICMP-ответа' });
+        resolve({
+          tested: true,
+          reachable: false,
+          ms: null,
+          minMs: null,
+          maxMs: null,
+          replies: 0,
+          attempts,
+          display: null,
+          error: error?.code === 'ENOENT' ? 'Утилита ping не найдена' : 'Нет ICMP-ответа',
+        });
       }
     );
   });
 }
 
-function makeDnsQuery(domain) {
+function makeDnsQuery(domain, recordType) {
   const ascii = domainToASCII(domain);
   const labels = ascii.split('.');
   const labelBuffers = labels.map((label) => {
@@ -202,24 +277,24 @@ function makeDnsQuery(domain) {
   header.writeUInt16BE(0x0100, 2); // Standard query with recursion desired.
   header.writeUInt16BE(1, 4); // One question.
   const question = Buffer.alloc(4);
-  question.writeUInt16BE(1, 0); // A record.
+  question.writeUInt16BE(DNS_RECORD_TYPES[recordType], 0);
   question.writeUInt16BE(1, 2); // IN class.
   return { id, packet: Buffer.concat([header, questionName, question]) };
 }
 
-function queryDns(address, domain = DNS_TEST_NAME) {
+function queryDns(address, settings) {
   return new Promise((resolve) => {
     const family = net.isIP(address);
     if (!family) {
-      resolve({ responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось определить адрес DNS-сервера.' });
+      resolve({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось определить адрес DNS-сервера.' });
       return;
     }
 
     let query;
     try {
-      query = makeDnsQuery(domain);
+      query = makeDnsQuery(settings.domain, settings.recordType);
     } catch (error) {
-      resolve({ responded: false, ms: null, rcode: null, rcodeName: null, error: error.message });
+      resolve({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: error.message });
       return;
     }
 
@@ -238,11 +313,11 @@ function queryDns(address, domain = DNS_TEST_NAME) {
       resolve(result);
     };
     const timer = setTimeout(() => {
-      finish({ responded: false, ms: null, rcode: null, rcodeName: null, error: 'Таймаут DNS-запроса' });
-    }, DNS_TIMEOUT_MS);
+      finish({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: 'Таймаут DNS-запроса' });
+    }, settings.timeoutMs);
 
     socket.on('error', () => {
-      finish({ responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось отправить DNS-запрос' });
+      finish({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось отправить DNS-запрос' });
     });
     socket.on('message', (message) => {
       if (message.length < 12 || message.readUInt16BE(0) !== query.id) return;
@@ -251,6 +326,7 @@ function queryDns(address, domain = DNS_TEST_NAME) {
       const rcode = flags & 0x000f;
       const elapsed = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
       finish({
+        tested: true,
         responded: true,
         ms: elapsed,
         rcode,
@@ -263,12 +339,12 @@ function queryDns(address, domain = DNS_TEST_NAME) {
       socket.connect(53, address, () => {
         socket.send(query.packet, (error) => {
           if (error) {
-            finish({ responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось отправить DNS-запрос' });
+            finish({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось отправить DNS-запрос' });
           }
         });
       });
     } catch {
-      finish({ responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось подключиться к DNS-серверу' });
+      finish({ tested: true, responded: false, ms: null, rcode: null, rcodeName: null, error: 'Не удалось подключиться к DNS-серверу' });
     }
   });
 }
@@ -288,14 +364,37 @@ function makeEntry(value, index) {
   return { name, address, parsed, validationError };
 }
 
-async function probeServer(entry) {
+async function queryDnsRepeated(address, settings) {
+  const measurements = [];
+  for (let attempt = 0; attempt < settings.attempts; attempt += 1) {
+    measurements.push(await queryDns(address, settings));
+  }
+  const responses = measurements.filter((measurement) => measurement.responded);
+  const times = responses.map((measurement) => measurement.ms).filter(Number.isFinite);
+  const successful = responses.find((measurement) => measurement.rcode === 0);
+  const lastResponse = responses[responses.length - 1];
+  return {
+    tested: true,
+    responded: responses.length > 0,
+    ms: times.length ? times.reduce((sum, value) => sum + value, 0) / times.length : null,
+    minMs: times.length ? Math.min(...times) : null,
+    maxMs: times.length ? Math.max(...times) : null,
+    replies: responses.length,
+    attempts: settings.attempts,
+    rcode: successful?.rcode ?? lastResponse?.rcode ?? null,
+    rcodeName: successful?.rcodeName ?? lastResponse?.rcodeName ?? null,
+    error: successful ? null : (lastResponse?.error || measurements.at(-1)?.error || 'Нет DNS-ответа'),
+  };
+}
+
+async function probeServer(entry, settings) {
   const base = {
     name: entry.name,
     address: entry.address,
     ip: null,
     family: null,
-    ping: { reachable: false, ms: null, display: null, error: null },
-    dns: { responded: false, ms: null, rcode: null, rcodeName: null, error: null },
+    ping: { tested: false, reachable: false, ms: null, minMs: null, maxMs: null, replies: 0, attempts: settings.attempts, display: null, error: null },
+    dns: { tested: false, responded: false, ms: null, minMs: null, maxMs: null, replies: 0, attempts: settings.attempts, rcode: null, rcodeName: null, error: null },
     error: null,
   };
   if (entry.validationError) {
@@ -310,7 +409,13 @@ async function probeServer(entry) {
   }
 
   const family = net.isIP(ip);
-  const [ping, dnsResult] = await Promise.all([pingHost(ip), queryDns(ip)]);
+  const pingTask = settings.mode === 'dns'
+    ? Promise.resolve(base.ping)
+    : pingHost(ip, settings);
+  const dnsTask = settings.mode === 'ping'
+    ? Promise.resolve(base.dns)
+    : queryDnsRepeated(ip, settings);
+  const [ping, dnsResult] = await Promise.all([pingTask, dnsTask]);
   return { ...base, ip, family, ping, dns: dnsResult };
 }
 
@@ -380,10 +485,11 @@ async function handleApi(req, res, pathname) {
       json(res, 400, { error: `Передайте от 1 до ${MAX_SERVERS} DNS-серверов для проверки.` });
       return;
     }
+    const settings = normalizeTestSettings(body.settings);
     const entries = body.servers.map(makeEntry);
     const startedAt = Date.now();
-    const results = await mapLimit(entries, 8, probeServer);
-    json(res, 200, { results, durationMs: Date.now() - startedAt, checkedAt: new Date().toISOString() });
+    const results = await mapLimit(entries, settings.concurrency, (entry) => probeServer(entry, settings));
+    json(res, 200, { results, settings, durationMs: Date.now() - startedAt, checkedAt: new Date().toISOString() });
     return;
   }
 

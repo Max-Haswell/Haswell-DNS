@@ -50,11 +50,100 @@
         </aside>
       </section>
 
+      <section class="settings-panel panel" aria-labelledby="settingsTitle">
+        <div class="settings-header">
+          <div class="settings-heading-copy">
+            <span class="settings-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 4v6M7 14v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7" r="2" fill="white" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="17" r="2" fill="white" stroke="currentColor" stroke-width="1.7"/></svg>
+            </span>
+            <div>
+              <div class="panel-kicker">ПАРАМЕТРЫ ИЗМЕРЕНИЯ</div>
+              <h2 id="settingsTitle">Настройте тест под свою сеть</h2>
+            </div>
+          </div>
+          <div class="settings-header-actions">
+            <span id="settingsSaved" class="settings-saved"><span></span>Настройки сохраняются</span>
+            <button id="resetSettingsButton" class="text-button" type="button">Сбросить</button>
+          </div>
+        </div>
+        <div class="settings-grid">
+          <label class="setting-field setting-domain-field" for="queryDomain">
+            <span class="setting-label">Домен для запроса</span>
+            <span class="setting-input-wrap domain-input-wrap">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 10h14M10 3a11 11 0 0 1 0 14M10 3a11 11 0 0 0 0 14" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+              <input id="queryDomain" type="text" value="example.com" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="253" aria-describedby="domainHint">
+            </span>
+            <span id="domainHint" class="setting-hint">Домен, который будем запрашивать</span>
+          </label>
+          <label class="setting-field" for="recordType">
+            <span class="setting-label">Тип DNS-записи</span>
+            <select id="recordType" class="setting-select">
+              <option value="A">A · IPv4-адрес</option>
+              <option value="AAAA">AAAA · IPv6-адрес</option>
+              <option value="MX">MX · почтовый сервер</option>
+              <option value="TXT">TXT · текстовая запись</option>
+              <option value="CNAME">CNAME · псевдоним</option>
+              <option value="NS">NS · DNS-сервер</option>
+            </select>
+            <span class="setting-hint">Запись в DNS-запросе</span>
+          </label>
+          <label class="setting-field" for="attempts">
+            <span class="setting-label">Измерений на сервер</span>
+            <select id="attempts" class="setting-select">
+              <option value="1">1 запрос</option>
+              <option value="3">3 запроса · среднее</option>
+              <option value="5">5 запросов · среднее</option>
+            </select>
+            <span class="setting-hint">Повторы повышают точность</span>
+          </label>
+          <label class="setting-field" for="timeoutMs">
+            <span class="setting-label">Таймаут ответа</span>
+            <select id="timeoutMs" class="setting-select">
+              <option value="1000">1 секунда</option>
+              <option value="2000" selected>2 секунды</option>
+              <option value="3000">3 секунды</option>
+              <option value="5000">5 секунд</option>
+            </select>
+            <span class="setting-hint">Ожидание каждого ответа</span>
+          </label>
+          <label class="setting-field" for="testMode">
+            <span class="setting-label">Что измерять</span>
+            <select id="testMode" class="setting-select">
+              <option value="both">DNS + ICMP ping</option>
+              <option value="dns">Только DNS-запрос</option>
+              <option value="ping">Только ICMP ping</option>
+            </select>
+            <span class="setting-hint">Можно отключить ICMP</span>
+          </label>
+          <label class="setting-field" for="concurrency">
+            <span class="setting-label">Параллельно серверов</span>
+            <select id="concurrency" class="setting-select">
+              <option value="1">1 · последовательно</option>
+              <option value="4">4 сервера</option>
+              <option value="8" selected>8 серверов</option>
+              <option value="16">16 серверов</option>
+            </select>
+            <span class="setting-hint">Нагрузка и скорость скана</span>
+          </label>
+          <label class="setting-field" for="autoInterval">
+            <span class="setting-label">Автопроверка</span>
+            <select id="autoInterval" class="setting-select">
+              <option value="30">Каждые 30 секунд</option>
+              <option value="60" selected>Каждую минуту</option>
+              <option value="120">Каждые 2 минуты</option>
+              <option value="300">Каждые 5 минут</option>
+            </select>
+            <span class="setting-hint">Интервал повторного теста</span>
+          </label>
+        </div>
+        <div class="settings-footnote"><span class="settings-footnote-mark">✓</span><span>Параметры применяются при следующем запуске теста и сохраняются в этом браузере.</span><span id="settingsSummary" class="settings-summary">A · example.com · 1 повтор</span></div>
+      </section>
+
       <section class="workspace" aria-label="Проверка DNS-серверов">
         <aside class="control-panel panel">
           <div class="panel-heading">
             <div>
-              <div class="panel-kicker">НАСТРОЙКИ ТЕСТА</div>
+              <div class="panel-kicker">ВЫБОР ЦЕЛЕВЫХ DNS-СЕРВЕРОВ</div>
               <h2>Серверы для проверки</h2>
             </div>
             <button id="selectAllButton" class="text-button" type="button">Выбрать все</button>
@@ -186,7 +275,7 @@
           </div>
           <div class="results-footnote">
             <span class="footnote-icon">↗</span>
-            <span>Проверяется запрос записи A для <code>example.com</code>. «DNS RTT» показывает время ответа DNS, а ICMP ping — обычный сетевой ping.</span>
+            <span>Запрос <code id="queryRecordFootnote">A</code> для <code id="queryDomainFootnote">example.com</code>. «DNS RTT» — время ответа DNS, ICMP ping — обычный сетевой ping.</span>
           </div>
         </section>
       </section>
