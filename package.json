@@ -7,6 +7,7 @@
   "scripts": {
     "start": "electron .",
     "start:server": "node server.js",
+    "test": "node --test",
     "build:windows": "electron-builder --win portable --x64",
     "smoke:windows": "node scripts/smoke-windows.js"
   },
@@ -26,6 +27,7 @@
     "files": [
       "desktop/**/*",
       "public/**/*",
+      "lib/**/*",
       "server.js",
       "package.json"
     ],

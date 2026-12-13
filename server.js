@@ -9,6 +9,7 @@ const dns = require('node:dns').promises;
 const dgram = require('node:dgram');
 const { execFile } = require('node:child_process');
 const { domainToASCII } = require('node:url');
+const { createPingResult } = require('./lib/ping-output');
 const { randomInt } = require('node:crypto');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -217,48 +218,9 @@ function pingHost(address, settings) {
     execFile(
       'ping',
       getPingArguments(address, timeoutMs, attempts),
-      { timeout: (timeoutMs * attempts) + 1000, windowsHide: true, maxBuffer: 64 * 1024 },
-      (error, stdout = '', stderr = '') => {
-        const output = `${stdout}\n${stderr}`;
-        const replyLines = output.split(/\r?\n/).filter((line) =>
-          /(?:\d+\s+bytes?\s+from\b|reply from\b|ответ от\b)/i.test(line) &&
-          /(?:\bttl\s*=|\bbytes\s*=|число байт)/i.test(line)
-        );
-        const samples = replyLines.map((line) => {
-          const match = line.match(/(?:time|время)\s*([=<])?\s*([\d.,]+)\s*(?:ms|мс)/i);
-          if (!match) return null;
-          const raw = Number.parseFloat(match[2].replace(',', '.'));
-          if (!Number.isFinite(raw)) return null;
-          return { ms: match[1] === '<' ? raw / 2 : raw, lessThan: match[1] === '<', reported: raw };
-        }).filter(Boolean);
-
-        if (replyLines.length) {
-          const values = samples.map((sample) => sample.ms);
-          const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
-          resolve({
-            tested: true,
-            reachable: true,
-            ms: average,
-            minMs: values.length ? Math.min(...values) : null,
-            maxMs: values.length ? Math.max(...values) : null,
-            replies: replyLines.length,
-            attempts,
-            display: attempts === 1 && samples[0]?.lessThan ? `<${samples[0].reported} ms` : null,
-            error: null,
-          });
-          return;
-        }
-        resolve({
-          tested: true,
-          reachable: false,
-          ms: null,
-          minMs: null,
-          maxMs: null,
-          replies: 0,
-          attempts,
-          display: null,
-          error: error?.code === 'ENOENT' ? 'Утилита ping не найдена' : 'Нет ICMP-ответа',
-        });
+      { timeout: (timeoutMs * attempts) + 1000, windowsHide: true, maxBuffer: 64 * 1024, encoding: 'buffer' },
+      (error, stdout = Buffer.alloc(0), stderr = Buffer.alloc(0)) => {
+        resolve(createPingResult(error, Buffer.concat([stdout, stderr]), attempts));
       }
     );
   });

@@ -1068,8 +1068,9 @@ function formatMetric(metric, kind) {
     ? metric.display.replace(/\s*(?:ms|мс)$/i, ` ${t('milliseconds')}`)
     : (Number.isFinite(metric.ms) ? `${formatMs(metric.ms)} ${t('milliseconds')}` : t('answer'));
   const attempts = Number(metric.attempts) || 1;
-  const replyCount = Number(metric.replies) || 0;
-  const text = attempts > 1 ? `${time} · ${t('receivedCount', { received: replyCount, attempts })}` : time;
+  const hasReplyCount = Number.isInteger(metric.replies);
+  const replyCount = hasReplyCount ? metric.replies : 0;
+  const text = attempts > 1 && hasReplyCount ? `${time} · ${t('receivedCount', { received: replyCount, attempts })}` : time;
   const range = Number.isFinite(metric.minMs) && Number.isFinite(metric.maxMs)
     ? t('metricRange', { min: formatMs(metric.minMs), max: formatMs(metric.maxMs) })
     : '';
@@ -1407,7 +1408,11 @@ function downloadCsv() {
     t('csvServer'), t('csvAddress'), t('csvResolvedIp'), t('csvPingMs'), t('csvPingReplies'),
     t('csvDnsRttMs'), t('csvDnsReplies'), t('csvQueryDomain'), t('csvRecordType'), t('csvDnsAnswer'), t('csvStatus'),
   ];
-  const responseCount = (metric) => metric?.tested ? `${metric.replies || 0}/${metric.attempts || 1}` : '';
+  const responseCount = (metric) => {
+    if (!metric?.tested) return '';
+    if (!Number.isInteger(metric.replies)) return '≥1';
+    return `${metric.replies}/${metric.attempts || 1}`;
+  };
   const rows = state.results.map((result) => {
     const status = resultStatus(result).label;
     return [
