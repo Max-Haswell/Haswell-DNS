@@ -201,7 +201,12 @@ async function main() {
     console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, resolved every network-profile loading state, completed its first automatic DNS test, loaded provider icons, streamed a DNS timeout result, and served the versioned local API successfully.');
   } finally {
     await stopChild(child);
-    fs.rmSync(userData, { recursive: true, force: true });
+    try {
+      fs.rmSync(userData, { recursive: true, force: true, maxRetries: 12, retryDelay: 250 });
+    } catch (error) {
+      if (!['EBUSY', 'EPERM', 'ENOTEMPTY'].includes(error.code)) throw error;
+      console.warn(`Windows kept the temporary smoke-test profile locked; leaving it for runner cleanup: ${error.message}`);
+    }
   }
 }
 
