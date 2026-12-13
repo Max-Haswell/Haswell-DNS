@@ -15,10 +15,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js for the build only
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -28,6 +28,43 @@ jobs:
 
       - name: Build the self-contained Windows executable
         run: npm run build:windows
+
+      - name: Smoke test packaged executable
+        shell: pwsh
+        run: |
+          $env:PORT = "4173"
+          $env:DNS_PULSE_NO_BROWSER = "1"
+          $stdout = Join-Path $PWD "dist/smoke-stdout.log"
+          $stderr = Join-Path $PWD "dist/smoke-stderr.log"
+          $process = Start-Process -FilePath (Join-Path $PWD "dist/DNS-Pulse.exe") -PassThru -WorkingDirectory $PWD -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+
+          try {
+            $ready = $false
+            $deadline = (Get-Date).AddSeconds(30)
+            while ((Get-Date) -lt $deadline) {
+              if ($process.HasExited) {
+                throw "DNS-Pulse.exe exited unexpectedly. $(Get-Content $stderr -Raw)"
+              }
+              try {
+                $page = Invoke-WebRequest -Uri "http://127.0.0.1:4173/" -TimeoutSec 2 -UseBasicParsing
+                $styles = Invoke-WebRequest -Uri "http://127.0.0.1:4173/styles.css" -TimeoutSec 2 -UseBasicParsing
+                $info = Invoke-RestMethod -Uri "http://127.0.0.1:4173/api/info" -TimeoutSec 2
+                if ($page.StatusCode -eq 200 -and $page.Content.Contains("DNS Pulse") -and $styles.StatusCode -eq 200 -and $info.hostname) {
+                  $ready = $true
+                  break
+                }
+              } catch {
+                Start-Sleep -Milliseconds 500
+              }
+            }
+            if (-not $ready) {
+              throw "Packaged executable did not serve the UI and API within 30 seconds. $(Get-Content $stderr -Raw)"
+            }
+          } finally {
+            if ($process -and -not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+            }
+          }
 
       - name: Set stable version and create checksum
         shell: pwsh

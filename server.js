@@ -447,7 +447,7 @@ server.on('listening', () => {
   console.log(`Прослушивается интерфейс: ${HOST}:${actualPort}`);
 
   // The Windows release is self-contained and opens its local interface on launch.
-  if (process.pkg && process.platform === 'win32') {
+  if (process.pkg && process.platform === 'win32' && process.env.DNS_PULSE_NO_BROWSER !== '1') {
     setTimeout(() => {
       execFile('cmd.exe', ['/d', '/s', '/c', `start "" "${url}"`], { windowsHide: true }, (error) => {
         if (error) console.warn('Не удалось автоматически открыть браузер. Откройте адрес:', url);
