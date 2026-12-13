@@ -1,0 +1,63 @@
+name: Windows stable release
+
+on:
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build and publish a stable Windows release
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js for the build only
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install build dependency
+        run: npm ci
+
+      - name: Build the self-contained Windows executable
+        run: npm run build:windows
+
+      - name: Set stable version and create checksum
+        shell: pwsh
+        run: |
+          $patch = [Math]::Max(0, ([int]$env:GITHUB_RUN_NUMBER - 1))
+          $tag = "v1.0.$patch"
+          Add-Content -Path $env:GITHUB_ENV -Value "RELEASE_TAG=$tag"
+
+          $hash = (Get-FileHash "dist/DNS-Pulse.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "dist/SHA256SUMS.txt" -Value "$hash  DNS-Pulse.exe" -Encoding ascii
+
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Stable release $tag`n`nBuilt `DNS-Pulse.exe` for Windows x64. This is a stable release, not a prerelease."
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $notes = @"
+          Стабильный релиз DNS Pulse для Windows x64.
+
+          Скачайте `DNS-Pulse.exe` и запустите двойным щелчком. Node.js и установка зависимостей на компьютере пользователя не требуются. Интерфейс откроется в браузере автоматически.
+
+          Архивы исходного кода доступны в разделе Source code этого релиза. SHA-256 исполняемого файла находится в `SHA256SUMS.txt`.
+          "@
+
+          gh release create "$env:RELEASE_TAG" `
+            "dist/DNS-Pulse.exe" `
+            "dist/SHA256SUMS.txt" `
+            --title "DNS Pulse $env:RELEASE_TAG" `
+            --notes $notes `
+            --target "$env:GITHUB_SHA" `
+            --latest

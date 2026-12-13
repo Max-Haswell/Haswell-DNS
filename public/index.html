@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <meta name="description" content="Проверка ICMP ping и скорости ответа DNS-серверов.">
+  <title>DNS Pulse — проверка DNS-серверов</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="DNS Pulse — главная">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M4 17h5l3-8 5.4 15 3.2-9H28" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="1.5" opacity=".2"/>
+          </svg>
+        </span>
+        <span class="brand-name">DNS<span>Pulse</span></span>
+      </a>
+      <div class="topbar-right">
+        <span class="local-badge"><span class="badge-dot"></span>Локальная диагностика</span>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        <span class="topbar-caption">Только DNS и ICMP · без внешней аналитики</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span>СЕТЕВАЯ ДИАГНОСТИКА</div>
+          <h1>Найдите DNS,<br><span>который отвечает быстрее.</span></h1>
+          <p class="hero-description">Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.</p>
+        </div>
+        <aside class="ip-card" aria-label="Автоматически определённые IP-адреса">
+          <div class="ip-card-top">
+            <span class="ip-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-4.4 7-11a7 7 0 1 0-14 0c0 6.6 7 11 7 11Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.7"/></svg>
+            </span>
+            <span class="ip-card-label">IP среды запуска</span>
+            <span class="live-dot" title="Определяется автоматически"></span>
+          </div>
+          <div id="localIpList" class="local-ip-list">
+            <span class="ip-skeleton"></span>
+          </div>
+          <div id="localHostname" class="local-hostname">Определяем адреса…</div>
+        </aside>
+      </section>
+
+      <section class="workspace" aria-label="Проверка DNS-серверов">
+        <aside class="control-panel panel">
+          <div class="panel-heading">
+            <div>
+              <div class="panel-kicker">НАСТРОЙКИ ТЕСТА</div>
+              <h2>Серверы для проверки</h2>
+            </div>
+            <button id="selectAllButton" class="text-button" type="button">Выбрать все</button>
+          </div>
+          <div class="selected-count"><span class="count-dot"></span><span id="selectedCount">16 адресов выбрано</span></div>
+
+          <div class="section-label-row">
+            <span class="section-label">Популярные DNS</span>
+            <span class="section-hint">Выберите провайдеров</span>
+          </div>
+          <div id="providerList" class="provider-grid" aria-label="Популярные DNS-провайдеры"></div>
+
+          <div class="custom-section">
+            <div class="section-label-row custom-label-row">
+              <label class="section-label" for="customInput">Свои адреса</label>
+              <span class="section-hint">IP или домен · порт 53</span>
+            </div>
+            <textarea id="customInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Например: 4.2.2.1&#10;dns.example.net"></textarea>
+            <div class="input-actions">
+              <span class="input-note">Можно несколько: через запятую или с новой строки</span>
+              <button id="addCustomButton" class="add-button" type="button">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                Добавить
+              </button>
+            </div>
+            <div id="customTags" class="custom-tags" aria-live="polite"></div>
+          </div>
+
+          <div class="control-divider"></div>
+          <button id="runTestButton" class="run-button" type="button">
+            <span class="run-button-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M4 12h4l2.2-6L14 18l2.1-6H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 22a10 10 0 1 0-10-10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            <span class="run-button-label">Проверить серверы</span>
+            <span class="run-button-arrow" aria-hidden="true">→</span>
+          </button>
+          <label class="auto-toggle">
+            <input id="autoRunToggle" type="checkbox" checked>
+            <span class="toggle-track" aria-hidden="true"><span></span></span>
+            <span class="auto-copy"><strong>Автопроверка включена</strong><small>Повторять каждые 60 секунд</small></span>
+          </label>
+          <div class="scan-state" aria-live="polite">
+            <span id="scanIndicator" class="scan-indicator"></span>
+            <span id="scanStatus">Первый тест начнётся автоматически</span>
+            <span id="scanDuration" class="scan-duration"></span>
+          </div>
+          <div class="tip-box">
+            <span class="tip-icon" aria-hidden="true">i</span>
+            <p><strong>Важно:</strong> ICMP ping может блокироваться самим сервером. Для сравнения DNS используйте показатель <b>DNS RTT</b> — время ответа на реальный запрос к порту 53.</p>
+          </div>
+        </aside>
+
+        <section class="results-panel panel" aria-labelledby="resultsTitle">
+          <div class="results-heading">
+            <div>
+              <div class="panel-kicker">СРАВНЕНИЕ ЗАДЕРЖКИ</div>
+              <h2 id="resultsTitle">Результаты теста</h2>
+              <p id="lastUpdated" class="last-updated">Ожидание первого измерения</p>
+            </div>
+            <div class="results-actions">
+              <button id="sortButton" class="sort-button" type="button" aria-label="Изменить сортировку">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5h10M7 10h8M9 15h6M4 5v10m0 0-2-2m2 2 2-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>DNS RTT ↑</span>
+              </button>
+              <button id="exportButton" class="icon-button" type="button" title="Скачать CSV" aria-label="Скачать результаты в CSV" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0 3-3m-3 3L7 9M4 14v2h12v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card stat-blue">
+              <div class="stat-label">DNS ответили</div>
+              <div class="stat-value"><span id="respondedStat">—</span><span class="stat-unit">/ —</span></div>
+              <div class="stat-foot"><span class="stat-mark"></span>UDP · порт 53</div>
+            </article>
+            <article class="stat-card stat-green">
+              <div class="stat-label">Лучший DNS RTT</div>
+              <div class="stat-value"><span id="bestDnsStat">—</span><span class="stat-unit">мс</span></div>
+              <div id="bestDnsName" class="stat-foot">Ждём измерения</div>
+            </article>
+            <article class="stat-card stat-purple">
+              <div class="stat-label">Лучший ICMP ping</div>
+              <div class="stat-value"><span id="bestPingStat">—</span><span class="stat-unit">мс</span></div>
+              <div id="bestPingName" class="stat-foot">Может быть отключён</div>
+            </article>
+            <article class="stat-card stat-amber">
+              <div class="stat-label">Средний DNS RTT</div>
+              <div class="stat-value"><span id="averageDnsStat">—</span><span class="stat-unit">мс</span></div>
+              <div class="stat-foot">По ответившим серверам</div>
+            </article>
+          </div>
+
+          <section class="chart-panel" aria-labelledby="chartTitle">
+            <div class="chart-heading">
+              <div>
+                <h3 id="chartTitle">Самые быстрые ответы DNS</h3>
+                <p>Меньше — быстрее · измерение UDP-запросом</p>
+              </div>
+              <span class="chart-unit">мс</span>
+            </div>
+            <div id="latencyChart" class="latency-chart">
+              <div class="chart-empty"><span class="empty-pulse"></span>Диаграмма появится после проверки</div>
+            </div>
+          </section>
+
+          <div class="table-heading">
+            <div>
+              <h3>Все результаты</h3>
+              <p id="tableDescription">Проверяется 16 DNS-адресов</p>
+            </div>
+            <span class="table-live"><span class="table-live-dot"></span>ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">DNS-сервер</th>
+                  <th scope="col">Определённый IP</th>
+                  <th scope="col">ICMP ping</th>
+                  <th scope="col">DNS RTT</th>
+                  <th scope="col">Статус</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody">
+                <tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>Начинаем проверку DNS-серверов…</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="results-footnote">
+            <span class="footnote-icon">↗</span>
+            <span>Проверяется запрос записи A для <code>example.com</code>. «DNS RTT» показывает время ответа DNS, а ICMP ping — обычный сетевой ping.</span>
+          </div>
+        </section>
+      </section>
+
+      <footer class="page-footer">
+        <span><span class="footer-mark">●</span> DNS Pulse <span class="footer-muted">— локальный инструмент диагностики сети</span></span>
+        <span>Серверы тестируются с устройства, где запущено приложение</span>
+      </footer>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
