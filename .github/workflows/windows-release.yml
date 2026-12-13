@@ -37,9 +37,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $released = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName | ConvertFrom-Json
+          $tags = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[].tag_name'
           if ($LASTEXITCODE -ne 0) { throw "Could not list existing releases." }
-          $patches = @($released | ForEach-Object { if ($_.tagName -match '^v1\.0\.(\d+)$') { [int]$Matches[1] } })
+          $patches = @($tags | ForEach-Object { if ($_ -match '^v1\.0\.(\d+)$') { [int]$Matches[1] } })
           $patch = if ($patches.Count -gt 0) { ($patches | Measure-Object -Maximum).Maximum + 1 } else { 0 }
           $tag = "v1.0.$patch"
           Add-Content -Path $env:GITHUB_ENV -Value "RELEASE_TAG=$tag"

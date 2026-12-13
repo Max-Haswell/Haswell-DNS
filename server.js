@@ -39,6 +39,21 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
 };
 
+// Read the three known UI files once. This also keeps them accessible from the
+// read-only snapshot filesystem inside the packaged Windows executable.
+const STATIC_ASSETS = new Map([
+  ['/', 'index.html'],
+  ['/index.html', 'index.html'],
+  ['/styles.css', 'styles.css'],
+  ['/app.js', 'app.js'],
+].map(([route, fileName]) => {
+  const extension = path.extname(fileName).toLowerCase();
+  return [route, {
+    body: fs.readFileSync(path.join(PUBLIC_DIR, fileName)),
+    contentType: MIME_TYPES[extension] || 'application/octet-stream',
+  }];
+}));
+
 function json(res, status, value) {
   const body = JSON.stringify(value);
   res.writeHead(status, {
@@ -388,32 +403,21 @@ async function serveStatic(req, res, pathname) {
     json(res, 400, { error: 'Некорректный адрес страницы.' });
     return;
   }
-  const relativePath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
-  const filePath = path.resolve(PUBLIC_DIR, relativePath);
-  if (filePath !== PUBLIC_DIR && !filePath.startsWith(`${PUBLIC_DIR}${path.sep}`)) {
-    json(res, 403, { error: 'Доступ запрещён.' });
-    return;
-  }
-
-  let stat;
-  try {
-    stat = await fs.promises.stat(filePath);
-    if (!stat.isFile()) throw new Error('Not a file');
-  } catch {
+  const asset = STATIC_ASSETS.get(decodedPath);
+  if (!asset) {
     json(res, 404, { error: 'Файл не найден.' });
     return;
   }
 
-  const contentType = MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
   res.writeHead(200, {
-    'Content-Type': contentType,
-    'Content-Length': stat.size,
+    'Content-Type': asset.contentType,
+    'Content-Length': asset.body.length,
     'Cache-Control': 'no-cache',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
   });
   if (req.method === 'HEAD') res.end();
-  else fs.createReadStream(filePath).pipe(res);
+  else res.end(asset.body);
 }
 
 const server = http.createServer((req, res) => {
