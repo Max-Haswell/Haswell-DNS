@@ -11,6 +11,451 @@ const PROVIDERS = [
   { id: 'comodo', name: 'Comodo', short: 'CS', className: 'comodo', addresses: ['8.26.56.26', '8.20.247.20'] },
 ];
 
+const TRANSLATIONS = {
+  ru: {
+    documentTitle: 'DNS Pulse — проверка DNS-серверов',
+    metaDescription: 'Проверка ICMP ping и скорости ответа DNS-серверов.',
+    brandLabel: 'DNS Pulse — главная',
+    localDiagnostic: 'Локальная диагностика',
+    privacyCaption: 'Только DNS и ICMP · без внешней аналитики',
+    languageLabel: 'Язык интерфейса',
+    languageRussian: 'Русский',
+    languageEnglish: 'Английский',
+    heroEyebrow: 'СЕТЕВАЯ ДИАГНОСТИКА',
+    heroTitleFirst: 'Найдите DNS,',
+    heroTitleSecond: 'который отвечает быстрее.',
+    heroDescription: 'Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.',
+    ipCardAria: 'Автоматически определённые IP-адреса',
+    ipCardLabel: 'IP среды запуска',
+    ipAutoTitle: 'Определяется автоматически',
+    ipDetecting: 'Определяем адреса…',
+    settingsKicker: 'ПАРАМЕТРЫ ИЗМЕРЕНИЯ',
+    settingsTitle: 'Настройте тест под свою сеть',
+    settingsSaved: 'Автосохранение включено',
+    resetSettings: 'Сбросить',
+    fieldDomain: 'Домен для запроса',
+    domainHint: 'Домен, который будем запрашивать',
+    fieldRecordType: 'Тип DNS-записи',
+    recordA: 'A · IPv4-адрес',
+    recordAAAA: 'AAAA · IPv6-адрес',
+    recordMX: 'MX · почтовый сервер',
+    recordTXT: 'TXT · текстовая запись',
+    recordCNAME: 'CNAME · псевдоним',
+    recordNS: 'NS · DNS-сервер',
+    recordHint: 'Запись в DNS-запросе',
+    fieldAttempts: 'Измерений на сервер',
+    attemptOne: '1 запрос',
+    attemptThree: '3 запроса · среднее',
+    attemptFive: '5 запросов · среднее',
+    attemptsHint: 'Повторы повышают точность',
+    fieldTimeout: 'Таймаут ответа',
+    timeoutOne: '1 секунда',
+    timeoutTwo: '2 секунды',
+    timeoutThree: '3 секунды',
+    timeoutFive: '5 секунд',
+    timeoutHint: 'Ожидание каждого ответа',
+    fieldMode: 'Что измерять',
+    modeBoth: 'DNS + ICMP ping',
+    modeDns: 'Только DNS-запрос',
+    modePing: 'Только ICMP ping',
+    modeHint: 'Можно отключить ICMP',
+    fieldConcurrency: 'Параллельно серверов',
+    concurrencyOne: '1 · последовательно',
+    concurrencyFour: '4 сервера',
+    concurrencyEight: '8 серверов',
+    concurrencySixteen: '16 серверов',
+    concurrencyHint: 'Нагрузка и скорость скана',
+    fieldAutoInterval: 'Автопроверка',
+    intervalThirty: 'Каждые 30 секунд',
+    intervalSixty: 'Каждую минуту',
+    intervalOneTwenty: 'Каждые 2 минуты',
+    intervalThreeHundred: 'Каждые 5 минут',
+    intervalHint: 'Интервал повторного теста',
+    settingsNote: 'Параметры применяются при следующем запуске теста и сохраняются на устройстве.',
+    summaryDomainMissing: 'домен не задан',
+    modeBothShort: 'DNS + ICMP',
+    modeDnsShort: 'только DNS',
+    modePingShort: 'только ICMP',
+    secondsShort: 'с',
+    autoOffShort: 'автотест выкл.',
+    summarySettings: '{record} · {domain} · {attempts} · {timeout} с · {mode} · {concurrency} параллельно{interval}',
+    workspaceAria: 'Проверка DNS-серверов',
+    serverListKicker: 'ВЫБОР ЦЕЛЕВЫХ DNS-СЕРВЕРОВ',
+    serversTitle: 'Серверы для проверки',
+    selectAll: 'Выбрать все',
+    deselectAll: 'Снять выбор',
+    selectedCount: '{count} выбрано',
+    selectedDnsCount: 'Выбрано {count}',
+    noServersSelected: 'Выберите серверы',
+    maxServersLabel: 'Лимит — 32 адреса',
+    runTest: 'Проверить серверы',
+    popularDns: 'Популярные DNS',
+    chooseProviders: 'Выберите провайдеров',
+    popularDnsAria: 'Популярные DNS-провайдеры',
+    customAddresses: 'Свои адреса',
+    customHint: 'IP или домен · порт 53',
+    customPlaceholder: 'Например: 4.2.2.1\ndns.example.net',
+    customInputNote: 'Можно несколько: через запятую или с новой строки',
+    addCustom: 'Добавить',
+    customServer: 'Пользовательский',
+    customInitials: 'Мой',
+    customResolving: 'определяем IP…',
+    ipNotFound: 'IP не найден',
+    customAdded: 'добавлен',
+    removeAddressAria: 'Удалить {address}',
+    removeTitle: 'Удалить',
+    autoRunEnabled: 'Автопроверка включена',
+    autoRunEveryMinute: 'Повторять каждую минуту',
+    autoRunDisabled: 'Автопроверка выключена',
+    intervalLabelSeconds: 'каждые {count} секунд',
+    intervalLabelMinute: 'каждую минуту',
+    intervalLabelTwoMinutes: 'каждые 2 минуты',
+    intervalLabelFiveMinutes: 'каждые 5 минут',
+    repeatEvery: 'Повторять {interval}',
+    autoRunManualOnly: 'Только по кнопке «Проверить»',
+    scanInitial: 'Первый тест начнётся автоматически',
+    tipImportant: 'Важно:',
+    tipPing: 'ICMP ping может блокироваться самим сервером. Для сравнения DNS используйте показатель',
+    tipDns: ' — время ответа на реальный запрос к порту 53.',
+    resultsKicker: 'СРАВНЕНИЕ ЗАДЕРЖКИ',
+    resultsTitle: 'Результаты теста',
+    lastUpdatedInitial: 'Ожидание первого измерения',
+    sortAria: 'Изменить сортировку',
+    sortDns: 'DNS RTT ↑',
+    sortPing: 'ICMP ping ↑',
+    exportTitle: 'Скачать CSV',
+    exportAria: 'Скачать результаты в CSV',
+    statDnsResponded: 'DNS ответили',
+    statUdp: 'UDP · порт 53',
+    statBestDns: 'Лучший DNS RTT',
+    statBestPing: 'Лучший ICMP ping',
+    statAverageDns: 'Средний DNS RTT',
+    statAverageFoot: 'По ответившим серверам',
+    milliseconds: 'мс',
+    chartTitle: 'Самые быстрые ответы DNS',
+    chartSubtitle: 'Меньше — быстрее · измерение UDP-запросом',
+    chartEmptyInitial: 'Диаграмма появится после проверки',
+    chartNoDns: 'Нет DNS-ответов для диаграммы',
+    chartNeedsDns: 'Включите DNS-запросы, чтобы построить диаграмму',
+    chartItemTitle: '{name} · {address} — {time} мс',
+    allResults: 'Все результаты',
+    tableDescriptionInitial: 'Проверяется 16 DNS-адресов',
+    tableLive: 'ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ',
+    columnServer: 'DNS-сервер',
+    columnIp: 'Определённый IP',
+    columnPing: 'ICMP ping',
+    columnDnsRtt: 'DNS RTT',
+    columnStatus: 'Статус',
+    initialResults: 'Начинаем проверку DNS-серверов…',
+    footnoteQuery: 'Запрос',
+    footnoteFor: 'для',
+    footnoteRtt: '. «DNS RTT» — время ответа DNS, ICMP ping — обычный сетевой ping.',
+    footerLocal: '— локальный инструмент диагностики сети',
+    footerDevice: 'Серверы тестируются с устройства, где запущено приложение',
+    selectServersToast: 'Выберите DNS-провайдера или добавьте адрес.',
+    maxServersError: 'Можно проверять не более 32 адресов за раз',
+    reduceServersToast: 'Сократите список до 32 DNS-адресов.',
+    domainRequired: 'Введите домен, для которого проверять DNS-запись.',
+    buttonChecking: 'Проверяем…',
+    modeBothLabel: 'DNS + ICMP',
+    modeDnsLabel: 'только DNS',
+    modePingLabel: 'только ICMP',
+    scanTestingServers: 'Проверяем {count} · {mode}{repeat}',
+    scanAutoRunning: 'Автоматическая проверка…',
+    scanRunning: 'Проверяем {recordType} · {domain} · {mode}',
+    scanSending: 'Отправляем запросы с заданными параметрами…',
+    apiTestFailed: 'Не удалось выполнить проверку.',
+    networkFailure: 'Не удалось связаться с локальным сервером приложения.',
+    scanError: 'Ошибка проверки',
+    dnsRespondedOutcome: 'DNS ответили: {count}',
+    icmpModeOutcome: 'режим ICMP',
+    scanComplete: 'Проверено {count} · {outcome}',
+    lastUpdated: 'Последнее измерение · {time}',
+    resultDescription: '{count} · {recordType} {domain}{repeat}',
+    settingsChanged: 'Настройки изменены — нажмите «Проверить серверы»',
+    scanLimitError: 'Можно проверять не более 32 адресов за раз',
+    statusIpNotFound: 'IP не найден',
+    statusDnsAvailable: 'DNS доступен',
+    statusError: 'ошибка',
+    statusDnsError: 'DNS · {error}',
+    statusPingOnly: 'Только ping',
+    statusPingAvailable: 'Ping доступен',
+    statusNotChecked: 'Не проверялся',
+    statusNoAnswer: 'Нет ответа',
+    statusNoDnsReply: 'Нет DNS-ответа',
+    statusNoPingReply: 'Нет ICMP-ответа',
+    dnsRequestDisabled: 'DNS-запрос отключён',
+    noDnsAnswers: 'Нет DNS-ответов',
+    waitingMeasurements: 'Ждём измерения',
+    icmpDisabled: 'ICMP ping отключён',
+    icmpNoAnswer: 'ICMP не ответил',
+    icmpMayBeDisabled: 'Может быть отключён',
+    metricNotRun: 'Этот тип измерения не запускался',
+    pingUnavailable: 'ping недоступен',
+    timeout: 'Таймаут',
+    noReply: 'Ответ не получен',
+    answer: 'Ответ',
+    metricRange: 'Минимум {min} мс, максимум {max} мс.',
+    replyCount: 'Ответов {received} из {attempts}. ',
+    receivedCount: '{received}/{attempts}',
+    getIpFailed: 'Не удалось получить IP.',
+    noIpFound: 'IP не найден',
+    noInterface: 'активный интерфейс не обнаружен',
+    localIpSuffix: 'локальный IP',
+    localEnvironment: 'Среда запуска',
+    unavailable: 'недоступно',
+    localIpFailed: 'Не удалось определить локальный IP',
+    resolveFailed: 'Не удалось определить IP.',
+    enterServerAddress: 'Введите IP-адрес или доменное имя DNS-сервера.',
+    serverLimitToast: 'Можно проверять не более 32 адресов за один запуск; остальные пропущены.',
+    tooLongAddress: 'Слишком длинный адрес пропущен: {address}',
+    duplicateServers: 'Такие адреса уже добавлены или выбраны.',
+    customAddedToast: 'Добавлено: {count}. IP определяются автоматически.',
+    resetToast: 'Параметры тестирования сброшены.',
+    csvServer: 'DNS-сервер',
+    csvAddress: 'Адрес',
+    csvResolvedIp: 'Определённый IP',
+    csvPingMs: 'ICMP ping, мс',
+    csvPingReplies: 'ICMP ответы',
+    csvDnsRttMs: 'DNS RTT, мс',
+    csvDnsReplies: 'DNS ответы',
+    csvQueryDomain: 'Домен запроса',
+    csvRecordType: 'Тип DNS-записи',
+    csvDnsAnswer: 'DNS ответ',
+    csvStatus: 'Статус',
+    providerCloudflare: 'Cloudflare',
+    providerGoogle: 'Google',
+    providerQuad9: 'Quad9',
+    providerOpenDns: 'OpenDNS',
+    providerAdGuard: 'AdGuard',
+    providerYandex: 'Яндекс DNS',
+    providerCleanBrowsing: 'CleanBrowsing',
+    providerComodo: 'Comodo',
+  },
+  en: {
+    documentTitle: 'DNS Pulse — DNS Server Tester',
+    metaDescription: 'Test ICMP ping and DNS server response times.',
+    brandLabel: 'DNS Pulse — home',
+    localDiagnostic: 'Local diagnostics',
+    privacyCaption: 'DNS and ICMP only · no external analytics',
+    languageLabel: 'Interface language',
+    languageRussian: 'Russian',
+    languageEnglish: 'English',
+    heroEyebrow: 'NETWORK DIAGNOSTICS',
+    heroTitleFirst: 'Find the DNS',
+    heroTitleSecond: 'server that responds fastest.',
+    heroDescription: 'Measure popular DNS servers, add your own addresses, and compare results in one place.',
+    ipCardAria: 'Automatically detected IP addresses',
+    ipCardLabel: 'Device IP addresses',
+    ipAutoTitle: 'Detected automatically',
+    ipDetecting: 'Detecting addresses…',
+    settingsKicker: 'TEST SETTINGS',
+    settingsTitle: 'Tune the test for your network',
+    settingsSaved: 'Auto-save enabled',
+    resetSettings: 'Reset',
+    fieldDomain: 'Query domain',
+    domainHint: 'Domain to query on each DNS server',
+    fieldRecordType: 'DNS record type',
+    recordA: 'A · IPv4 address',
+    recordAAAA: 'AAAA · IPv6 address',
+    recordMX: 'MX · mail server',
+    recordTXT: 'TXT · text record',
+    recordCNAME: 'CNAME · alias',
+    recordNS: 'NS · name server',
+    recordHint: 'Record type sent in the DNS query',
+    fieldAttempts: 'Measurements per server',
+    attemptOne: '1 request',
+    attemptThree: '3 requests · average',
+    attemptFive: '5 requests · average',
+    attemptsHint: 'Repeats improve reliability',
+    fieldTimeout: 'Response timeout',
+    timeoutOne: '1 second',
+    timeoutTwo: '2 seconds',
+    timeoutThree: '3 seconds',
+    timeoutFive: '5 seconds',
+    timeoutHint: 'Maximum wait for each response',
+    fieldMode: 'Measurements to run',
+    modeBoth: 'DNS + ICMP ping',
+    modeDns: 'DNS queries only',
+    modePing: 'ICMP ping only',
+    modeHint: 'ICMP can be disabled',
+    fieldConcurrency: 'Concurrent servers',
+    concurrencyOne: '1 · sequential',
+    concurrencyFour: '4 servers',
+    concurrencyEight: '8 servers',
+    concurrencySixteen: '16 servers',
+    concurrencyHint: 'Balance scan speed and load',
+    fieldAutoInterval: 'Auto-test interval',
+    intervalThirty: 'Every 30 seconds',
+    intervalSixty: 'Every minute',
+    intervalOneTwenty: 'Every 2 minutes',
+    intervalThreeHundred: 'Every 5 minutes',
+    intervalHint: 'Time between automatic tests',
+    settingsNote: 'Settings apply to the next test and are saved on this device.',
+    summaryDomainMissing: 'no domain set',
+    modeBothShort: 'DNS + ICMP',
+    modeDnsShort: 'DNS only',
+    modePingShort: 'ICMP only',
+    secondsShort: 's',
+    autoOffShort: 'auto-test off',
+    summarySettings: '{record} · {domain} · {attempts} · {timeout}s · {mode} · {concurrency} at once{interval}',
+    workspaceAria: 'DNS server testing',
+    serverListKicker: 'DNS SERVER SELECTION',
+    serversTitle: 'Servers to test',
+    selectAll: 'Select all',
+    deselectAll: 'Clear selection',
+    selectedCount: '{count} selected',
+    selectedDnsCount: '{count} selected',
+    noServersSelected: 'Select servers',
+    maxServersLabel: 'Limit: 32 addresses',
+    runTest: 'Test servers',
+    popularDns: 'Popular DNS',
+    chooseProviders: 'Choose providers',
+    popularDnsAria: 'Popular DNS providers',
+    customAddresses: 'Custom servers',
+    customHint: 'IP address or domain · port 53',
+    customPlaceholder: 'For example: 4.2.2.1\ndns.example.net',
+    customInputNote: 'Add several: separate with commas or new lines',
+    addCustom: 'Add',
+    customServer: 'Custom',
+    customInitials: 'MY',
+    customResolving: 'resolving IP…',
+    ipNotFound: 'IP not found',
+    customAdded: 'added',
+    removeAddressAria: 'Remove {address}',
+    removeTitle: 'Remove',
+    autoRunEnabled: 'Auto-test enabled',
+    autoRunEveryMinute: 'Repeat every minute',
+    autoRunDisabled: 'Auto-test disabled',
+    intervalLabelSeconds: 'every {count} seconds',
+    intervalLabelMinute: 'every minute',
+    intervalLabelTwoMinutes: 'every 2 minutes',
+    intervalLabelFiveMinutes: 'every 5 minutes',
+    repeatEvery: 'Repeat {interval}',
+    autoRunManualOnly: 'Run only when you click “Test servers”',
+    scanInitial: 'The first test will start automatically',
+    tipImportant: 'Note:',
+    tipPing: 'ICMP ping may be blocked by the server. To compare DNS performance, use',
+    tipDns: ' — the response time of a real DNS query to port 53.',
+    resultsKicker: 'LATENCY COMPARISON',
+    resultsTitle: 'Test results',
+    lastUpdatedInitial: 'Waiting for the first measurement',
+    sortAria: 'Change sorting',
+    sortDns: 'DNS RTT ↑',
+    sortPing: 'ICMP ping ↑',
+    exportTitle: 'Download CSV',
+    exportAria: 'Download results as CSV',
+    statDnsResponded: 'DNS responses',
+    statUdp: 'UDP · port 53',
+    statBestDns: 'Best DNS RTT',
+    statBestPing: 'Best ICMP ping',
+    statAverageDns: 'Average DNS RTT',
+    statAverageFoot: 'Across responding servers',
+    milliseconds: 'ms',
+    chartTitle: 'Fastest DNS responses',
+    chartSubtitle: 'Lower is faster · measured with UDP queries',
+    chartEmptyInitial: 'The chart will appear after a test',
+    chartNoDns: 'No DNS responses to chart',
+    chartNeedsDns: 'Enable DNS queries to build this chart',
+    chartItemTitle: '{name} · {address} — {time} ms',
+    allResults: 'All results',
+    tableDescriptionInitial: 'Testing 16 DNS addresses',
+    tableLive: 'LIVE UPDATES',
+    columnServer: 'DNS server',
+    columnIp: 'Resolved IP',
+    columnPing: 'ICMP ping',
+    columnDnsRtt: 'DNS RTT',
+    columnStatus: 'Status',
+    initialResults: 'Starting DNS server test…',
+    footnoteQuery: 'Query',
+    footnoteFor: 'for',
+    footnoteRtt: '. “DNS RTT” is DNS response time; ICMP ping is a standard network ping.',
+    footerLocal: '— local network diagnostics tool',
+    footerDevice: 'Servers are tested from the device running this app',
+    selectServersToast: 'Select a DNS provider or add a server address.',
+    maxServersError: 'You can test no more than 32 addresses at once',
+    reduceServersToast: 'Reduce the selection to 32 DNS addresses or fewer.',
+    domainRequired: 'Enter a domain to query for DNS records.',
+    buttonChecking: 'Testing…',
+    modeBothLabel: 'DNS + ICMP',
+    modeDnsLabel: 'DNS only',
+    modePingLabel: 'ICMP only',
+    scanTestingServers: 'Testing {count} · {mode}{repeat}',
+    scanAutoRunning: 'Automatic test running…',
+    scanRunning: 'Testing {recordType} · {domain} · {mode}',
+    scanSending: 'Sending requests with the selected settings…',
+    apiTestFailed: 'The test could not be completed.',
+    networkFailure: 'Could not connect to the local application server.',
+    scanError: 'Test error',
+    dnsRespondedOutcome: 'DNS responses: {count}',
+    icmpModeOutcome: 'ICMP mode',
+    scanComplete: 'Checked {count} · {outcome}',
+    lastUpdated: 'Last measurement · {time}',
+    resultDescription: '{count} · {recordType} {domain}{repeat}',
+    settingsChanged: 'Settings changed — click “Test servers” to run again',
+    scanLimitError: 'You can test no more than 32 addresses at once',
+    statusIpNotFound: 'IP not found',
+    statusDnsAvailable: 'DNS available',
+    statusError: 'error',
+    statusDnsError: 'DNS · {error}',
+    statusPingOnly: 'Ping only',
+    statusPingAvailable: 'Ping available',
+    statusNotChecked: 'Not tested',
+    statusNoAnswer: 'No response',
+    statusNoDnsReply: 'No DNS response',
+    statusNoPingReply: 'No ICMP response',
+    dnsRequestDisabled: 'DNS query disabled',
+    noDnsAnswers: 'No DNS responses',
+    waitingMeasurements: 'Waiting for measurements',
+    icmpDisabled: 'ICMP ping disabled',
+    icmpNoAnswer: 'No ICMP response',
+    icmpMayBeDisabled: 'It may be disabled',
+    metricNotRun: 'This measurement was not run',
+    pingUnavailable: 'ping command unavailable',
+    timeout: 'Timed out',
+    noReply: 'No response received',
+    answer: 'Response',
+    metricRange: 'Min {min} ms, max {max} ms.',
+    replyCount: '{received} of {attempts} responses. ',
+    receivedCount: '{received}/{attempts}',
+    getIpFailed: 'Could not retrieve local IP information.',
+    noIpFound: 'No IP address found',
+    noInterface: 'no active network interface detected',
+    localIpSuffix: 'local IP',
+    localEnvironment: 'Runtime environment',
+    unavailable: 'unavailable',
+    localIpFailed: 'Could not detect a local IP address',
+    resolveFailed: 'Could not resolve the IP address.',
+    enterServerAddress: 'Enter a DNS server IP address or domain name.',
+    serverLimitToast: 'Only 32 addresses can be tested at once; the remaining entries were skipped.',
+    tooLongAddress: 'Address is too long and was skipped: {address}',
+    duplicateServers: 'These addresses are already selected or added.',
+    customAddedToast: 'Added: {count}. Resolving IP addresses automatically.',
+    resetToast: 'Test settings have been reset.',
+    csvServer: 'DNS server',
+    csvAddress: 'Address',
+    csvResolvedIp: 'Resolved IP',
+    csvPingMs: 'ICMP ping, ms',
+    csvPingReplies: 'ICMP replies',
+    csvDnsRttMs: 'DNS RTT, ms',
+    csvDnsReplies: 'DNS replies',
+    csvQueryDomain: 'Query domain',
+    csvRecordType: 'DNS record type',
+    csvDnsAnswer: 'DNS response',
+    csvStatus: 'Status',
+    providerCloudflare: 'Cloudflare',
+    providerGoogle: 'Google',
+    providerQuad9: 'Quad9',
+    providerOpenDns: 'OpenDNS',
+    providerAdGuard: 'AdGuard',
+    providerYandex: 'Yandex DNS',
+    providerCleanBrowsing: 'CleanBrowsing',
+    providerComodo: 'Comodo',
+  },
+};
+
+const LANGUAGE_STORAGE_KEY = 'dns-pulse-language-v1';
+
 const DEFAULT_SETTINGS = {
   domain: 'example.com',
   recordType: 'A',
@@ -35,6 +480,10 @@ const state = {
   lastTestSignature: null,
   lastTestStatus: '',
   lastTestDuration: '',
+  lastCheckedAt: null,
+  localInfo: null,
+  language: 'ru',
+  currentTestAutomatic: false,
 };
 
 const elements = {
@@ -77,6 +526,8 @@ const elements = {
   settingsSummary: document.getElementById('settingsSummary'),
   queryRecordFootnote: document.getElementById('queryRecordFootnote'),
   queryDomainFootnote: document.getElementById('queryDomainFootnote'),
+  languageRuButton: document.getElementById('languageRuButton'),
+  languageEnButton: document.getElementById('languageEnButton'),
 };
 
 function escapeHtml(value) {
@@ -87,6 +538,104 @@ function escapeHtml(value) {
     '"': '&quot;',
     "'": '&#39;',
   })[character]);
+}
+
+function t(key, values = {}) {
+  const template = TRANSLATIONS[state.language]?.[key] ?? TRANSLATIONS.ru[key] ?? key;
+  return String(template).replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? ''));
+}
+
+function translateBackendError(message) {
+  if (!message) return message;
+  if (/^(failed to fetch|fetch failed)$/i.test(message)) return t('networkFailure');
+  if (state.language === 'ru') return message;
+  const messages = {
+    'Укажите IP-адрес или имя DNS-сервера.': 'Enter a DNS server IP address or host name.',
+    'Пустой адрес.': 'The address is empty.',
+    'Введите корректный IP-адрес или доменное имя без порта и схемы.': 'Enter a valid IP address or domain name without a port or URL scheme.',
+    'Укажите домен для DNS-запроса.': 'Enter a domain for the DNS query.',
+    'Введите корректный домен для DNS-запроса.': 'Enter a valid domain for the DNS query.',
+    'Выберите поддерживаемый тип DNS-записи.': 'Choose a supported DNS record type.',
+    'Количество измерений должно быть 1, 3 или 5.': 'The number of measurements must be 1, 3, or 5.',
+    'Таймаут должен быть 1, 2, 3 или 5 секунд.': 'Timeout must be 1, 2, 3, or 5 seconds.',
+    'Параллельность должна быть 1, 4, 8 или 16 серверов.': 'Concurrency must be 1, 4, 8, or 16 servers.',
+    'Выберите режим DNS, ICMP или DNS + ICMP.': 'Choose DNS, ICMP, or DNS + ICMP mode.',
+    'Истекло время ожидания определения IP-адреса.': 'Timed out while resolving the IP address.',
+    'Для этого имени не найден IP-адрес.': 'No IP address was found for this name.',
+    'Некорректное имя DNS-запроса.': 'Invalid DNS query name.',
+    'Не удалось определить IP-адрес DNS-сервера.': 'Could not resolve the DNS server IP address.',
+    'Таймаут DNS-запроса': 'DNS query timed out.',
+    'Не удалось отправить DNS-запрос': 'Could not send the DNS query.',
+    'Не удалось подключиться к DNS-серверу': 'Could not connect to the DNS server.',
+    'Утилита ping не найдена': 'The ping utility was not found.',
+    'Нет ICMP-ответа': 'No ICMP response.',
+  };
+  return messages[message] || message;
+}
+
+function applyStaticTranslations() {
+  document.documentElement.lang = state.language;
+  document.title = t('documentTitle');
+  document.querySelectorAll('[data-i18n]').forEach((element) => {
+    element.textContent = t(element.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-content]').forEach((element) => {
+    element.setAttribute('content', t(element.dataset.i18nContent));
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
+    element.setAttribute('placeholder', t(element.dataset.i18nPlaceholder));
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((element) => {
+    element.setAttribute('title', t(element.dataset.i18nTitle));
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach((element) => {
+    element.setAttribute('aria-label', t(element.dataset.i18nAria));
+  });
+  elements.languageRuButton.classList.toggle('is-active', state.language === 'ru');
+  elements.languageEnButton.classList.toggle('is-active', state.language === 'en');
+  elements.languageRuButton.setAttribute('aria-pressed', String(state.language === 'ru'));
+  elements.languageEnButton.setAttribute('aria-pressed', String(state.language === 'en'));
+}
+
+function restoreLanguage() {
+  try {
+    state.language = localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en' ? 'en' : 'ru';
+  } catch {
+    state.language = 'ru';
+  }
+  applyStaticTranslations();
+}
+
+function setLanguage(language) {
+  const nextLanguage = language === 'en' ? 'en' : 'ru';
+  if (nextLanguage === state.language) return;
+  state.language = nextLanguage;
+  try {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, state.language);
+  } catch {
+    // Language selection remains active for this session if storage is unavailable.
+  }
+  applyStaticTranslations();
+  updateSettingsSummary();
+  renderProviders();
+  renderCustomTags();
+  updateSelectedCount();
+  configureAutoRun();
+  renderLocalInfo();
+  if (state.isTesting) {
+    const settings = readSettings();
+    const mode = getModeLabel(settings.mode);
+    setScanState('running', state.currentTestAutomatic
+      ? t('scanAutoRunning')
+      : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode }));
+  } else if (state.results.length) {
+    renderResults();
+    state.lastTestStatus = getCompletionStatus();
+    updateLastUpdated();
+    elements.tableDescription.textContent = getResultsDescription();
+    if (getTestSignature() === state.lastTestSignature) setScanState('done', state.lastTestStatus, state.lastTestDuration);
+    else markSettingsChanged();
+  }
 }
 
 function readSettings() {
@@ -142,11 +691,18 @@ function restoreSettings() {
 
 function updateSettingsSummary() {
   const settings = readSettings();
-  const attempts = `${settings.attempts} ${pluralize(settings.attempts, 'измерение', 'измерения', 'измерений')}`;
-  const mode = settings.mode === 'both' ? 'DNS + ICMP' : (settings.mode === 'dns' ? 'только DNS' : 'только ICMP');
-  const interval = settings.autoRun ? ` · ${settings.intervalSeconds} с` : ' · автотест выкл.';
-  const domain = settings.domain || 'домен не задан';
-  elements.settingsSummary.textContent = `${settings.recordType} · ${domain} · ${attempts} · ${settings.timeoutMs / 1000} с · ${mode} · ${settings.concurrency} параллельно${interval}`;
+  const attempts = `${settings.attempts} ${pluralize(settings.attempts, 'измерение', 'измерения', 'измерений', 'measurement', 'measurements')}`;
+  const interval = settings.autoRun ? ` · ${settings.intervalSeconds} ${t('secondsShort')}` : ` · ${t('autoOffShort')}`;
+  const domain = settings.domain || t('summaryDomainMissing');
+  elements.settingsSummary.textContent = t('summarySettings', {
+    record: settings.recordType,
+    domain,
+    attempts,
+    timeout: settings.timeoutMs / 1000,
+    mode: getModeLabel(settings.mode),
+    concurrency: settings.concurrency,
+    interval,
+  });
   elements.queryRecordFootnote.textContent = settings.recordType;
   elements.queryDomainFootnote.textContent = domain;
 }
@@ -187,7 +743,7 @@ function renderProviders() {
         <input id="provider-${provider.id}" type="checkbox" data-provider="${provider.id}" ${selected ? 'checked' : ''}>
         <span class="provider-check" aria-hidden="true"></span>
         <span class="provider-monogram provider-${provider.className}">${escapeHtml(provider.short)}</span>
-        <span class="provider-copy"><strong>${escapeHtml(provider.name)}</strong><small>${provider.addresses.map(escapeHtml).join(' · ')}</small></span>
+        <span class="provider-copy"><strong>${escapeHtml(getProviderName(provider))}</strong><small>${provider.addresses.map(escapeHtml).join(' · ')}</small></span>
         <span class="provider-count">${provider.addresses.length}</span>
       </label>
     </div>`;
@@ -206,12 +762,13 @@ function renderProviders() {
 
 function renderCustomTags() {
   elements.customTags.innerHTML = state.customServers.map((item, index) => {
-    const hint = item.resolving ? 'определяем IP…' : (item.ip ? `→ ${item.ip}` : (item.error ? 'IP не найден' : 'добавлен'));
+    const hint = item.resolving ? t('customResolving') : (item.ip ? `→ ${item.ip}` : (item.error ? t('ipNotFound') : t('customAdded')));
     const hasError = Boolean(item.error);
+    const removeLabel = t('removeAddressAria', { address: item.address });
     return `<span class="custom-tag" title="${escapeHtml(item.address)}${item.ip ? ` → ${escapeHtml(item.ip)}` : ''}">
       <span class="custom-tag-text">${escapeHtml(item.address)}</span>
       <small${hasError ? ' class="dns-error"' : ''}>${escapeHtml(hint)}</small>
-      <button class="remove-tag" type="button" data-remove-custom="${index}" aria-label="Удалить ${escapeHtml(item.address)}" title="Удалить">×</button>
+      <button class="remove-tag" type="button" data-remove-custom="${index}" aria-label="${escapeHtml(removeLabel)}" title="${escapeHtml(t('removeTitle'))}">×</button>
     </span>`;
   }).join('');
   elements.customTags.querySelectorAll('[data-remove-custom]').forEach((button) => {
@@ -227,23 +784,46 @@ function renderCustomTags() {
 function updateSelectedCount() {
   const count = getSelectedServers().length;
   const exceedsLimit = count > 32;
-  elements.selectedCount.textContent = `${count} ${pluralize(count, 'адрес', 'адреса', 'адресов')} выбрано`;
+  const addresses = `${count} ${pluralize(count, 'адрес', 'адреса', 'адресов', 'address', 'addresses')}`;
+  const dnsAddresses = `${count} ${pluralize(count, 'DNS-адрес', 'DNS-адреса', 'DNS-адресов', 'DNS address', 'DNS addresses')}`;
+  elements.selectedCount.textContent = t('selectedCount', { count: addresses });
   if (!state.results.length && !state.isTesting) {
-    elements.tableDescription.textContent = `Выбрано ${count} ${pluralize(count, 'DNS-адрес', 'DNS-адреса', 'DNS-адресов')}`;
+    elements.tableDescription.textContent = t('selectedDnsCount', { count: dnsAddresses });
   }
   elements.runTestButton.disabled = count === 0 || exceedsLimit || state.isTesting;
   if (!state.isTesting) {
-    elements.runTestLabel.textContent = count === 0 ? 'Выберите серверы' : (exceedsLimit ? 'Лимит — 32 адреса' : 'Проверить серверы');
+    elements.runTestLabel.textContent = count === 0 ? t('noServersSelected') : (exceedsLimit ? t('maxServersLabel') : t('runTest'));
   }
-  elements.selectAllButton.textContent = state.selectedProviders.size === PROVIDERS.length ? 'Снять выбор' : 'Выбрать все';
+  elements.selectAllButton.textContent = state.selectedProviders.size === PROVIDERS.length ? t('deselectAll') : t('selectAll');
 }
 
-function pluralize(value, one, few, many) {
+function pluralize(value, one, few, many, englishOne, englishMany) {
+  if (state.language === 'en') return Number(value) === 1 ? englishOne : englishMany;
   const mod10 = value % 10;
   const mod100 = value % 100;
   if (mod10 === 1 && mod100 !== 11) return one;
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
   return many;
+}
+
+function getModeLabel(mode) {
+  if (mode === 'dns') return t('modeDnsLabel');
+  if (mode === 'ping') return t('modePingLabel');
+  return t('modeBothLabel');
+}
+
+function getProviderName(provider) {
+  const keys = {
+    cloudflare: 'providerCloudflare',
+    google: 'providerGoogle',
+    quad9: 'providerQuad9',
+    opendns: 'providerOpenDns',
+    adguard: 'providerAdGuard',
+    yandex: 'providerYandex',
+    cleanbrowsing: 'providerCleanBrowsing',
+    comodo: 'providerComodo',
+  };
+  return t(keys[provider.id] || 'customServer');
 }
 
 function markSettingsChanged() {
@@ -253,11 +833,11 @@ function markSettingsChanged() {
     return;
   }
   if (getSelectedServers().length > 32) {
-    setScanState('error', 'Можно проверять не более 32 адресов за раз');
+    setScanState('error', t('scanLimitError'));
     return;
   }
   elements.scanIndicator.className = 'scan-indicator';
-  elements.scanStatus.textContent = 'Настройки изменены — нажмите «Проверить серверы»';
+  elements.scanStatus.textContent = t('settingsChanged');
   elements.scanDuration.textContent = '';
 }
 
@@ -278,24 +858,31 @@ function formatMs(value, digits = 1) {
 
 function formatDate(value) {
   const date = value ? new Date(value) : new Date();
-  return new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(date);
+  const locale = state.language === 'ru' ? 'ru-RU' : 'en-US';
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(date);
 }
 
-function getProviderInitials(name) {
-  const provider = PROVIDERS.find((item) => item.name === name);
-  if (provider) return provider.short;
-  return name === 'Пользовательский' ? 'Мой' : String(name).slice(0, 2).toUpperCase();
+function getLocalizedResultName(result) {
+  if (result.name === 'Пользовательский' || result.name === 'Custom') return t('customServer');
+  const provider = PROVIDERS.find((item) => item.addresses.includes(result.address));
+  return provider ? getProviderName(provider) : (result.name || t('customServer'));
+}
+
+function getProviderInitials(name, address) {
+  if (name === 'Пользовательский' || name === 'Custom') return t('customInitials');
+  const provider = PROVIDERS.find((item) => item.addresses.includes(address));
+  return provider ? provider.short : t('customInitials');
 }
 
 function resultStatus(result) {
-  if (result.error) return { className: 'status-offline', label: 'IP не найден' };
+  if (result.error) return { className: 'status-offline', label: t('statusIpNotFound') };
   const dnsTested = Boolean(result.dns?.tested);
   const pingTested = Boolean(result.ping?.tested);
-  if (dnsTested && result.dns?.responded && result.dns?.rcode === 0) return { className: 'status-online', label: 'DNS доступен' };
-  if (dnsTested && result.dns?.responded) return { className: 'status-partial', label: `DNS · ${result.dns.rcodeName || 'ошибка'}` };
-  if (pingTested && result.ping?.reachable) return { className: dnsTested ? 'status-partial' : 'status-online', label: dnsTested ? 'Только ping' : 'Ping доступен' };
-  if (!dnsTested && !pingTested) return { className: 'status-pending', label: 'Не проверялся' };
-  return { className: 'status-offline', label: dnsTested && pingTested ? 'Нет ответа' : (dnsTested ? 'Нет DNS-ответа' : 'Нет ICMP-ответа') };
+  if (dnsTested && result.dns?.responded && result.dns?.rcode === 0) return { className: 'status-online', label: t('statusDnsAvailable') };
+  if (dnsTested && result.dns?.responded) return { className: 'status-partial', label: t('statusDnsError', { error: result.dns.rcodeName || t('statusError') }) };
+  if (pingTested && result.ping?.reachable) return { className: dnsTested ? 'status-partial' : 'status-online', label: dnsTested ? t('statusPingOnly') : t('statusPingAvailable') };
+  if (!dnsTested && !pingTested) return { className: 'status-pending', label: t('statusNotChecked') };
+  return { className: 'status-offline', label: dnsTested && pingTested ? t('statusNoAnswer') : (dnsTested ? t('statusNoDnsReply') : t('statusNoPingReply')) };
 }
 
 function sortedResults(results = state.results) {
@@ -310,6 +897,33 @@ function sortedResults(results = state.results) {
     if (bUsable) return 1;
     return a.address.localeCompare(b.address);
   });
+}
+
+function getCompletionStatus() {
+  const dnsTested = state.lastSettings.mode !== 'ping';
+  const responded = state.results.filter((result) => result.dns?.tested && result.dns?.responded).length;
+  const outcome = dnsTested ? t('dnsRespondedOutcome', { count: responded }) : t('icmpModeOutcome');
+  return t('scanComplete', { count: state.results.length, outcome });
+}
+
+function getResultsDescription() {
+  const count = state.results.length;
+  const serverCount = `${count} ${pluralize(count, 'сервер проверен', 'сервера проверено', 'серверов проверено', 'server checked', 'servers checked')}`;
+  const repeat = state.lastSettings.attempts > 1
+    ? ` · ${state.lastSettings.attempts} ${pluralize(state.lastSettings.attempts, 'измерение', 'измерения', 'измерений', 'measurement', 'measurements')}`
+    : '';
+  return t('resultDescription', {
+    count: serverCount,
+    recordType: state.lastSettings.recordType,
+    domain: state.lastSettings.domain,
+    repeat,
+  });
+}
+
+function updateLastUpdated() {
+  elements.lastUpdated.textContent = state.lastCheckedAt
+    ? t('lastUpdated', { time: formatDate(state.lastCheckedAt) })
+    : t('lastUpdatedInitial');
 }
 
 function renderStats() {
@@ -329,67 +943,72 @@ function renderStats() {
   elements.respondedTotal.textContent = dnsTested ? `/ ${count}` : '/ —';
   elements.bestDnsStat.textContent = dnsTested && bestDns ? formatMs(bestDns.dns.ms) : '—';
   elements.bestDnsName.textContent = !dnsTested
-    ? 'DNS-запрос отключён'
-    : (bestDns ? `${bestDns.name} · ${bestDns.address}` : (count ? 'Нет DNS-ответов' : 'Ждём измерения'));
+    ? t('dnsRequestDisabled')
+    : (bestDns ? `${getLocalizedResultName(bestDns)} · ${bestDns.address}` : (count ? t('noDnsAnswers') : t('waitingMeasurements')));
   elements.bestPingStat.textContent = pingTested && bestPing ? formatMs(bestPing.ping.ms) : '—';
   elements.bestPingName.textContent = !pingTested
-    ? 'ICMP ping отключён'
-    : (bestPing ? `${bestPing.name} · ${bestPing.address}` : (count ? 'ICMP не ответил' : 'Может быть отключён'));
+    ? t('icmpDisabled')
+    : (bestPing ? `${getLocalizedResultName(bestPing)} · ${bestPing.address}` : (count ? t('icmpNoAnswer') : t('icmpMayBeDisabled')));
   elements.averageDnsStat.textContent = !dnsTested || average === null ? '—' : formatMs(average);
   renderChart(dnsWithTime);
 }
 
 function renderChart(results) {
   if (!results.length) {
-    const message = state.lastSettings.mode === 'ping' ? 'Включите DNS-запросы, чтобы построить диаграмму' : 'Нет DNS-ответов для диаграммы';
+    const message = state.lastSettings.mode === 'ping' ? t('chartNeedsDns') : t('chartNoDns');
     elements.latencyChart.innerHTML = `<div class="chart-empty"><span class="empty-pulse"></span>${escapeHtml(message)}</div>`;
     return;
   }
   const fastest = [...results].sort((a, b) => a.dns.ms - b.dns.ms).slice(0, 6);
   const max = Math.max(...fastest.map((result) => result.dns.ms), 1);
   elements.latencyChart.innerHTML = fastest.map((result) => {
-    const label = `${result.name} · ${result.address}`;
+    const name = getLocalizedResultName(result);
+    const label = `${name} · ${result.address}`;
     const width = Math.max(3, Math.round((result.dns.ms / max) * 100));
-    return `<div class="chart-item" title="${escapeHtml(label)} — ${formatMs(result.dns.ms)} мс">
-      <div class="chart-item-top"><span class="chart-name">${escapeHtml(result.name)} · ${escapeHtml(result.address)}</span><span class="chart-value">${formatMs(result.dns.ms)}</span></div>
+    const title = t('chartItemTitle', { name, address: result.address, time: formatMs(result.dns.ms) });
+    return `<div class="chart-item" title="${escapeHtml(title)}">
+      <div class="chart-item-top"><span class="chart-name">${escapeHtml(label)}</span><span class="chart-value">${formatMs(result.dns.ms)}</span></div>
       <div class="chart-track"><div class="chart-fill" style="width:${width}%"></div></div>
     </div>`;
   }).join('');
 }
 
 function formatMetric(metric, kind) {
-  if (!metric?.tested) return { text: '—', className: 'latency-muted', title: 'Этот тип измерения не запускался' };
+  if (!metric?.tested) return { text: '—', className: 'latency-muted', title: t('metricNotRun') };
   const responded = kind === 'dns' ? metric.responded : metric.reachable;
   if (!responded) {
-    const text = kind === 'ping' && metric.error === 'Утилита ping не найдена' ? 'ping недоступен' : 'Таймаут';
-    return { text, className: 'latency-muted', title: metric.error || 'Ответ не получен' };
+    const text = kind === 'ping' && metric.error === 'Утилита ping не найдена' ? t('pingUnavailable') : t('timeout');
+    return { text, className: 'latency-muted', title: translateBackendError(metric.error) || t('noReply') };
   }
-  const time = metric.display || (Number.isFinite(metric.ms) ? `${formatMs(metric.ms)} мс` : 'Ответ');
+  const time = metric.display
+    ? metric.display.replace(/\s*(?:ms|мс)$/i, ` ${t('milliseconds')}`)
+    : (Number.isFinite(metric.ms) ? `${formatMs(metric.ms)} ${t('milliseconds')}` : t('answer'));
   const attempts = Number(metric.attempts) || 1;
   const replyCount = Number(metric.replies) || 0;
-  const text = attempts > 1 ? `${time} · ${replyCount}/${attempts}` : time;
+  const text = attempts > 1 ? `${time} · ${t('receivedCount', { received: replyCount, attempts })}` : time;
   const range = Number.isFinite(metric.minMs) && Number.isFinite(metric.maxMs)
-    ? `Минимум ${formatMs(metric.minMs)} мс, максимум ${formatMs(metric.maxMs)} мс.`
+    ? t('metricRange', { min: formatMs(metric.minMs), max: formatMs(metric.maxMs) })
     : '';
   return {
     text,
     className: kind === 'dns' ? (metric.rcode === 0 ? 'dns-good' : 'dns-error') : '',
-    title: `${attempts > 1 ? `Ответов ${replyCount} из ${attempts}. ` : ''}${range}`.trim() || 'Получен ответ',
+    title: `${attempts > 1 ? t('replyCount', { received: replyCount, attempts }) : ''}${range}`.trim() || t('answer'),
   };
 }
 
 function renderTable() {
   if (!state.results.length) {
-    elements.resultsBody.innerHTML = '<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>Ожидаем результаты проверки…</span></td></tr>';
+    elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>${escapeHtml(t('initialResults'))}</span></td></tr>`;
     return;
   }
   const rows = sortedResults().map((result) => {
-    const initials = getProviderInitials(result.name);
+    const initials = getProviderInitials(result.name, result.address);
+    const name = getLocalizedResultName(result);
     const ping = formatMetric(result.ping, 'ping');
     const dns = formatMetric(result.dns, 'dns');
     const status = resultStatus(result);
     return `<tr>
-      <td><div class="server-cell"><span class="server-mark">${escapeHtml(initials)}</span><span class="server-name-copy"><strong>${escapeHtml(result.name)}</strong><small>${escapeHtml(result.address)}</small></span></div></td>
+      <td><div class="server-cell"><span class="server-mark">${escapeHtml(initials)}</span><span class="server-name-copy"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(result.address)}</small></span></div></td>
       <td class="ip-cell">${escapeHtml(result.ip || '—')}</td>
       <td class="latency-cell ${ping.className}" title="${escapeHtml(ping.title)}">${escapeHtml(ping.text)}</td>
       <td class="latency-cell ${dns.className}" title="${escapeHtml(dns.title)}">${escapeHtml(dns.text)}</td>
@@ -403,7 +1022,7 @@ function renderResults() {
   renderStats();
   renderTable();
   elements.exportButton.disabled = state.results.length === 0;
-  elements.sortButton.querySelector('span').textContent = `${state.sorting === 'dns' ? 'DNS RTT' : 'ICMP ping'} ↑`;
+  elements.sortButton.querySelector('span').textContent = state.sorting === 'dns' ? t('sortDns') : t('sortPing');
 }
 
 function setScanState(kind, text, duration = '') {
@@ -417,34 +1036,38 @@ async function runTest({ automatic = false } = {}) {
   const servers = getSelectedServers();
   const settings = readSettings();
   if (!servers.length) {
-    showToast('Выберите DNS-провайдера или добавьте адрес.', true);
+    showToast(t('selectServersToast'), true);
     return;
   }
   if (servers.length > 32) {
-    setScanState('error', 'Можно проверять не более 32 адресов за раз');
-    showToast('Сократите список до 32 DNS-адресов.', true);
+    setScanState('error', t('maxServersError'));
+    showToast(t('reduceServersToast'), true);
     return;
   }
   if (!settings.domain) {
     elements.queryDomain.setAttribute('aria-invalid', 'true');
-    showToast('Введите домен, для которого проверять DNS-запись.', true);
+    showToast(t('domainRequired'), true);
     elements.queryDomain.focus();
     return;
   }
   elements.queryDomain.removeAttribute('aria-invalid');
 
   state.isTesting = true;
+  state.currentTestAutomatic = automatic;
   elements.runTestButton.disabled = true;
-  elements.runTestLabel.textContent = 'Проверяем…';
-  const modeLabel = settings.mode === 'both' ? 'DNS + ICMP' : (settings.mode === 'dns' ? 'только DNS' : 'только ICMP');
+  elements.runTestLabel.textContent = t('buttonChecking');
+  const modeLabel = getModeLabel(settings.mode);
   const repeatLabel = settings.attempts > 1
-    ? ` · ${settings.attempts} ${pluralize(settings.attempts, 'измерение', 'измерения', 'измерений')}`
+    ? ` · ${settings.attempts} ${pluralize(settings.attempts, 'измерение', 'измерения', 'измерений', 'measurement', 'measurements')}`
     : '';
+  const serverCount = `${servers.length} ${pluralize(servers.length, 'сервер', 'сервера', 'серверов', 'server', 'servers')}`;
   const testSignature = getTestSignature(servers, settings);
   let completed = false;
-  elements.tableDescription.textContent = `Проверяем ${servers.length} ${pluralize(servers.length, 'сервер', 'сервера', 'серверов')} · ${modeLabel}${repeatLabel}`;
-  setScanState('running', automatic ? 'Автоматическая проверка…' : `Проверяем ${settings.recordType} · ${settings.domain} · ${modeLabel}`);
-  elements.resultsBody.innerHTML = '<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>Отправляем запросы с заданными параметрами…</span></td></tr>';
+  elements.tableDescription.textContent = t('scanTestingServers', { count: serverCount, mode: modeLabel, repeat: repeatLabel });
+  setScanState('running', automatic
+    ? t('scanAutoRunning')
+    : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode: modeLabel }));
+  elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>${escapeHtml(t('scanSending'))}</span></td></tr>`;
 
   try {
     const response = await fetch('/api/test', {
@@ -453,44 +1076,42 @@ async function runTest({ automatic = false } = {}) {
       body: JSON.stringify({ servers, settings: readApiSettings(settings) }),
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Не удалось выполнить проверку.');
+    if (!response.ok) throw new Error(data.error || t('apiTestFailed'));
     state.results = data.results || [];
     state.lastSettings = { ...settings, ...(data.settings || {}) };
     state.lastTestSignature = testSignature;
+    state.lastCheckedAt = data.checkedAt || new Date().toISOString();
     completed = true;
     renderResults();
-    const testedDns = state.lastSettings.mode !== 'ping';
-    const responded = state.results.filter((result) => result.dns?.tested && result.dns?.responded).length;
-    const outcome = testedDns ? `DNS ответили ${responded}` : 'режим ICMP';
-    const duration = Number.isFinite(data.durationMs) ? `${(data.durationMs / 1000).toFixed(1)} с` : '';
-    state.lastTestStatus = `Проверено ${state.results.length} · ${outcome}`;
-    state.lastTestDuration = duration;
-    setScanState('done', state.lastTestStatus, state.lastTestDuration);
-    elements.lastUpdated.textContent = `Последнее измерение · ${formatDate(data.checkedAt)}`;
-    const repeatInfo = settings.attempts > 1
-      ? ` · ${settings.attempts} ${pluralize(settings.attempts, 'измерение', 'измерения', 'измерений')}`
+    state.lastTestStatus = getCompletionStatus();
+    state.lastTestDuration = Number.isFinite(data.durationMs)
+      ? `${(data.durationMs / 1000).toFixed(1)} ${t('secondsShort')}`
       : '';
-    elements.tableDescription.textContent = `${state.results.length} ${pluralize(state.results.length, 'сервер проверен', 'сервера проверено', 'серверов проверено')} · ${settings.recordType} ${settings.domain}${repeatInfo}`;
+    setScanState('done', state.lastTestStatus, state.lastTestDuration);
+    updateLastUpdated();
+    elements.tableDescription.textContent = getResultsDescription();
   } catch (error) {
-    setScanState('error', 'Ошибка проверки', '');
-    if (error.message.toLowerCase().includes('домен')) {
+    const message = translateBackendError(error.message) || t('apiTestFailed');
+    setScanState('error', t('scanError'), '');
+    if (/домен|domain/i.test(error.message)) {
       elements.queryDomain.setAttribute('aria-invalid', 'true');
       elements.queryDomain.focus();
     }
-    showToast(error.message || 'Не удалось связаться с локальным сервером приложения.', true);
-    elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">!</span><span>${escapeHtml(error.message || 'Не удалось получить результаты')}</span></td></tr>`;
+    showToast(message, true);
+    elements.resultsBody.innerHTML = `<tr class="empty-row"><td colspan="5"><span class="empty-state-icon">!</span><span>${escapeHtml(message || t('apiTestFailed'))}</span></td></tr>`;
   } finally {
     state.isTesting = false;
+    state.currentTestAutomatic = false;
     updateSelectedCount();
     if (completed) markSettingsChanged();
   }
 }
 
 function getIntervalLabel(seconds) {
-  if (seconds === 60) return 'каждую минуту';
-  if (seconds === 120) return 'каждые 2 минуты';
-  if (seconds === 300) return 'каждые 5 минут';
-  return `каждые ${seconds} секунд`;
+  if (seconds === 60) return t('intervalLabelMinute');
+  if (seconds === 120) return t('intervalLabelTwoMinutes');
+  if (seconds === 300) return t('intervalLabelFiveMinutes');
+  return t('intervalLabelSeconds', { count: seconds });
 }
 
 function configureAutoRun() {
@@ -500,9 +1121,30 @@ function configureAutoRun() {
   if (elements.autoRunToggle.checked) {
     const interval = Number(elements.autoInterval.value) || DEFAULT_SETTINGS.intervalSeconds;
     state.autoTimer = setInterval(() => runTest({ automatic: true }), interval * 1000);
-    copy.innerHTML = `<strong>Автопроверка включена</strong><small>Повторять ${getIntervalLabel(interval)}</small>`;
+    copy.innerHTML = `<strong>${escapeHtml(t('autoRunEnabled'))}</strong><small>${escapeHtml(t('repeatEvery', { interval: getIntervalLabel(interval) }))}</small>`;
   } else {
-    copy.innerHTML = '<strong>Автопроверка выключена</strong><small>Только по кнопке «Проверить»</small>';
+    copy.innerHTML = `<strong>${escapeHtml(t('autoRunDisabled'))}</strong><small>${escapeHtml(t('autoRunManualOnly'))}</small>`;
+  }
+}
+
+function renderLocalInfo() {
+  if (!state.localInfo) {
+    elements.localIpList.innerHTML = '<span class="ip-skeleton"></span>';
+    elements.localHostname.textContent = t('ipDetecting');
+    return;
+  }
+  if (state.localInfo.error) {
+    elements.localIpList.innerHTML = `<span class="ip-address-chip">${escapeHtml(t('unavailable'))}</span>`;
+    elements.localHostname.textContent = t('localIpFailed');
+    return;
+  }
+  const addresses = state.localInfo.localAddresses || [];
+  if (addresses.length) {
+    elements.localIpList.innerHTML = addresses.map((item) => `<span class="ip-address-chip" title="${escapeHtml(item.interface || '')} · ${escapeHtml(item.family)}">${escapeHtml(item.address)}</span>`).join('');
+    elements.localHostname.textContent = `${state.localInfo.hostname || t('localEnvironment')} · ${t('localIpSuffix')}`;
+  } else {
+    elements.localIpList.innerHTML = `<span class="ip-address-chip">${escapeHtml(t('noIpFound'))}</span>`;
+    elements.localHostname.textContent = `${state.localInfo.hostname || t('localEnvironment')} · ${t('noInterface')}`;
   }
 }
 
@@ -510,19 +1152,12 @@ async function loadLocalInfo() {
   try {
     const response = await fetch('/api/info');
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Не удалось получить IP.');
-    const addresses = data.localAddresses || [];
-    if (addresses.length) {
-      elements.localIpList.innerHTML = addresses.map((item) => `<span class="ip-address-chip" title="${escapeHtml(item.interface || '')} · ${escapeHtml(item.family)}">${escapeHtml(item.address)}</span>`).join('');
-      elements.localHostname.textContent = `${data.hostname || 'Устройство'} · локальный IP`;
-    } else {
-      elements.localIpList.innerHTML = '<span class="ip-address-chip">IP не найден</span>';
-      elements.localHostname.textContent = `${data.hostname || 'Среда запуска'} · активный интерфейс не обнаружен`;
-    }
+    if (!response.ok) throw new Error(data.error || t('getIpFailed'));
+    state.localInfo = data;
   } catch {
-    elements.localIpList.innerHTML = '<span class="ip-address-chip">недоступно</span>';
-    elements.localHostname.textContent = 'Не удалось определить локальный IP';
+    state.localInfo = { error: true };
   }
+  renderLocalInfo();
 }
 
 async function resolveCustomServers(items) {
@@ -559,7 +1194,7 @@ async function resolveCustomServers(items) {
 function addCustomServers() {
   const addresses = elements.customInput.value.split(/[\s,;]+/).map((value) => value.trim()).filter(Boolean);
   if (!addresses.length) {
-    showToast('Введите IP-адрес или доменное имя DNS-сервера.', true);
+    showToast(t('enterServerAddress'), true);
     elements.customInput.focus();
     return;
   }
@@ -595,23 +1230,26 @@ function addCustomServers() {
   updateSelectedCount();
   markSettingsChanged();
   if (added.length) resolveCustomServers(added);
-  if (limitReached) showToast('Можно проверять не более 32 адресов за один запуск; остальные пропущены.', true);
-  else if (invalid.length) showToast(`Слишком длинный адрес пропущен: ${invalid[0]}`, true);
-  else if (!added.length) showToast('Такие адреса уже добавлены или выбраны.', false);
-  else showToast(`Добавлено: ${added.length} ${pluralize(added.length, 'адрес', 'адреса', 'адресов')}. Определяем IP автоматически.`);
+  if (limitReached) showToast(t('serverLimitToast'), true);
+  else if (invalid.length) showToast(t('tooLongAddress', { address: invalid[0] }), true);
+  else if (!added.length) showToast(t('duplicateServers'), false);
+  else {
+    const addedCount = `${added.length} ${pluralize(added.length, 'адрес', 'адреса', 'адресов', 'address', 'addresses')}`;
+    showToast(t('customAddedToast', { count: addedCount }));
+  }
 }
 
 function downloadCsv() {
   if (!state.results.length) return;
   const columns = [
-    'DNS-сервер', 'Адрес', 'Определённый IP', 'ICMP ping, мс', 'ICMP ответы',
-    'DNS RTT, мс', 'DNS ответы', 'Домен запроса', 'Тип DNS-записи', 'DNS ответ', 'Статус',
+    t('csvServer'), t('csvAddress'), t('csvResolvedIp'), t('csvPingMs'), t('csvPingReplies'),
+    t('csvDnsRttMs'), t('csvDnsReplies'), t('csvQueryDomain'), t('csvRecordType'), t('csvDnsAnswer'), t('csvStatus'),
   ];
   const responseCount = (metric) => metric?.tested ? `${metric.replies || 0}/${metric.attempts || 1}` : '';
   const rows = state.results.map((result) => {
     const status = resultStatus(result).label;
     return [
-      result.name,
+      getLocalizedResultName(result),
       result.address,
       result.ip || '',
       result.ping?.reachable && Number.isFinite(result.ping.ms) ? result.ping.ms : '',
@@ -620,7 +1258,7 @@ function downloadCsv() {
       responseCount(result.dns),
       state.lastSettings.domain,
       state.lastSettings.recordType,
-      result.dns?.rcodeName || (result.dns?.tested ? result.dns.error || '' : ''),
+      result.dns?.rcodeName || (result.dns?.tested ? translateBackendError(result.dns.error) || '' : ''),
       status,
     ];
   });
@@ -668,17 +1306,20 @@ function bindEvents() {
     elements.autoRunToggle.checked = DEFAULT_SETTINGS.autoRun;
     elements.queryDomain.removeAttribute('aria-invalid');
     saveSettings({ resetAutoTimer: true });
-    showToast('Параметры тестирования сброшены.');
+    showToast(t('resetToast'));
   });
   elements.sortButton.addEventListener('click', () => {
     state.sorting = state.sorting === 'dns' ? 'ping' : 'dns';
     renderTable();
-    elements.sortButton.querySelector('span').textContent = `${state.sorting === 'dns' ? 'DNS RTT' : 'ICMP ping'} ↑`;
+    elements.sortButton.querySelector('span').textContent = state.sorting === 'dns' ? t('sortDns') : t('sortPing');
   });
   elements.exportButton.addEventListener('click', downloadCsv);
+  elements.languageRuButton.addEventListener('click', () => setLanguage('ru'));
+  elements.languageEnButton.addEventListener('click', () => setLanguage('en'));
 }
 
 function start() {
+  restoreLanguage();
   restoreSettings();
   renderProviders();
   renderCustomTags();

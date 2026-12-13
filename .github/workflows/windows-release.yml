@@ -26,10 +26,10 @@ jobs:
       - name: Install build dependency
         run: npm ci
 
-      - name: Build the self-contained Windows executable
+      - name: Build the self-contained Windows desktop executable
         run: npm run build:windows
 
-      - name: Smoke test packaged executable
+      - name: Smoke test packaged desktop application
         run: npm run smoke:windows
 
       - name: Set stable version and create checksum
@@ -47,7 +47,7 @@ jobs:
           $hash = (Get-FileHash "dist/DNS-Pulse.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content -Path "dist/SHA256SUMS.txt" -Value "$hash  DNS-Pulse.exe" -Encoding ascii
 
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Stable release $tag`n`nBuilt `DNS-Pulse.exe` for Windows x64. This is a stable release, not a prerelease."
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Stable release $tag`n`nBuilt the standalone Windows x64 desktop application `DNS-Pulse.exe`. This is a stable release, not a prerelease."
 
       - name: Publish GitHub release
         env:
@@ -57,7 +57,7 @@ jobs:
           $notes = @"
           Стабильный релиз DNS Pulse для Windows x64.
 
-          Скачайте `DNS-Pulse.exe` и запустите двойным щелчком. Node.js и установка зависимостей на компьютере пользователя не требуются. Интерфейс откроется в браузере автоматически.
+          Скачайте `DNS-Pulse.exe` и запустите двойным щелчком. Программа откроется в собственном окне; внешний браузер, Node.js и установка зависимостей не требуются. В интерфейсе можно переключать русский и английский языки.
 
           Архивы исходного кода доступны в разделе Source code этого релиза. SHA-256 исполняемого файла находится в `SHA256SUMS.txt`.
           "@

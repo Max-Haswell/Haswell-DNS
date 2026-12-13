@@ -2,26 +2,60 @@
   "name": "haswell-dns-pulse",
   "version": "1.0.0",
   "private": true,
-  "main": "server.js",
-  "bin": "server.js",
-  "description": "Локальная программа для проверки ICMP ping и времени ответа DNS-серверов.",
+  "main": "desktop/main.js",
+  "description": "Автономная программа с графическим интерфейсом для проверки DNS-серверов.",
   "scripts": {
-    "start": "node server.js",
-    "build:windows": "pkg . --target node22-win-x64 --output dist/DNS-Pulse.exe",
+    "start": "electron .",
+    "start:server": "node server.js",
+    "build:windows": "electron-builder --win portable --x64",
     "smoke:windows": "node scripts/smoke-windows.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12"
   },
   "devDependencies": {
-    "@yao-pkg/pkg": "6.26.3"
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
   },
-  "pkg": {
-    "assets": [
-      "public/**/*"
-    ]
+  "build": {
+    "appId": "com.maxhaswell.dnspulse",
+    "productName": "DNS Pulse",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/**/*",
+      "public/**/*",
+      "server.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "DNS-Pulse.${ext}"
+    },
+    "portable": {
+      "requestExecutionLevel": "user"
+    }
   },
   "overrides": {
-    "tar": "8.1.8"
+    "tar": "8.1.8",
+    "@electron/asar": "4.3.4",
+    "glob": "14.0.6",
+    "app-builder-lib": {
+      "minimatch": "11.0.13"
+    },
+    "@electron/universal": {
+      "minimatch": "11.0.13",
+      "dir-compare": {
+        "minimatch": "3.1.5"
+      }
+    }
   }
 }

@@ -1,0 +1,141 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { app, BrowserWindow, dialog } = require('electron');
+
+const smokeFile = process.env.DNS_PULSE_SMOKE_FILE || '';
+const isSmokeTest = Boolean(smokeFile);
+let mainWindow = null;
+let server = null;
+
+if (process.env.DNS_PULSE_USER_DATA) {
+  const userDataPath = path.resolve(process.env.DNS_PULSE_USER_DATA);
+  fs.mkdirSync(userDataPath, { recursive: true });
+  app.setPath('userData', userDataPath);
+}
+
+app.setAppUserModelId('com.maxhaswell.dnspulse');
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+
+  function showStartupError(error) {
+    console.error('Не удалось открыть DNS Pulse:', error.message);
+    if (!isSmokeTest) dialog.showErrorBox('DNS Pulse', `Не удалось запустить приложение.\n\n${error.message}`);
+    app.quit();
+  }
+
+  function readSavedPort() {
+    const file = path.join(app.getPath('userData'), 'server-port.txt');
+    try {
+      const port = Number(fs.readFileSync(file, 'utf8').trim());
+      return Number.isInteger(port) && port > 0 && port <= 65535 ? port : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function savePort(port) {
+    const directory = app.getPath('userData');
+    fs.mkdirSync(directory, { recursive: true });
+    fs.writeFileSync(path.join(directory, 'server-port.txt'), String(port), 'utf8');
+  }
+
+  function createMainWindow(port) {
+    const origin = `http://127.0.0.1:${port}`;
+    mainWindow = new BrowserWindow({
+      title: 'DNS Pulse',
+      width: 1480,
+      height: 980,
+      minWidth: 900,
+      minHeight: 680,
+      show: false,
+      autoHideMenuBar: true,
+      backgroundColor: '#f4f7fb',
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+
+    mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    mainWindow.webContents.on('will-navigate', (event, url) => {
+      if (url !== `${origin}/` && !url.startsWith(`${origin}/`)) event.preventDefault();
+    });
+    mainWindow.webContents.on('did-finish-load', async () => {
+      if (isSmokeTest) {
+        try {
+          const languageSwitchWorks = await mainWindow.webContents.executeJavaScript(`(() => {
+            const english = document.getElementById('languageEnButton');
+            const russian = document.getElementById('languageRuButton');
+            if (!english || !russian) return false;
+            english.click();
+            const switchedToEnglish = document.documentElement.lang === 'en' && document.title.includes('DNS Server Tester');
+            russian.click();
+            return switchedToEnglish && document.documentElement.lang === 'ru';
+          })()`);
+          fs.mkdirSync(path.dirname(smokeFile), { recursive: true });
+          fs.writeFileSync(smokeFile, JSON.stringify({
+            loaded: true,
+            languageSwitchWorks,
+            url: origin,
+            title: mainWindow.getTitle(),
+          }), 'utf8');
+        } catch (error) {
+          console.error('Не удалось проверить окно приложения:', error.message);
+        }
+      } else {
+        mainWindow.show();
+      }
+    });
+    mainWindow.on('closed', () => { mainWindow = null; });
+    mainWindow.loadURL(`${origin}/`).catch(showStartupError);
+  }
+
+  app.whenReady().then(() => {
+    process.env.DNS_PULSE_DESKTOP = '1';
+    process.env.HOST = '127.0.0.1';
+
+    const savedPort = readSavedPort();
+    if (savedPort) process.env.PORT = String(savedPort);
+
+    server = require('../server');
+    server.once('listening', () => {
+      const address = server.address();
+      if (!address || typeof address === 'string') {
+        showStartupError(new Error('Локальный интерфейс приложения недоступен.'));
+        return;
+      }
+      try {
+        savePort(address.port);
+      } catch (error) {
+        console.warn('Не удалось сохранить порт интерфейса:', error.message);
+      }
+      createMainWindow(address.port);
+    });
+    server.once('startup-error', showStartupError);
+  });
+
+  app.on('before-quit', () => {
+    if (server?.listening) server.close();
+  });
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+  app.on('activate', () => {
+    if (mainWindow) {
+      mainWindow.show();
+      return;
+    }
+    if (server?.listening) createMainWindow(server.address().port);
+  });
+}

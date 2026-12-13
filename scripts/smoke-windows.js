@@ -2,28 +2,18 @@
 
 const fs = require('node:fs');
 const http = require('node:http');
-const net = require('node:net');
+const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
+const { randomUUID } = require('node:crypto');
 
 const executable = path.resolve('dist', 'DNS-Pulse.exe');
-const STARTUP_TIMEOUT_MS = 30_000;
-const REQUEST_TIMEOUT_MS = 2_000;
+const STARTUP_TIMEOUT_MS = 90_000;
+const REQUEST_TIMEOUT_MS = 3_000;
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function findFreePort() {
-  return new Promise((resolve, reject) => {
-    const server = net.createServer();
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      server.close((error) => error ? reject(error) : resolve(port));
-    });
-  });
 }
 
 function get(port, pathname) {
@@ -41,18 +31,43 @@ function get(port, pathname) {
   });
 }
 
+function terminateWindowsProcessTree(pid) {
+  return new Promise((resolve) => {
+    const killer = spawn('taskkill.exe', ['/PID', String(pid), '/T', '/F'], {
+      windowsHide: true,
+      stdio: 'ignore',
+    });
+    killer.once('error', resolve);
+    killer.once('exit', resolve);
+  });
+}
+
+async function stopChild(child) {
+  if (child.exitCode !== null) return;
+  if (process.platform === 'win32') await terminateWindowsProcessTree(child.pid);
+  else child.kill('SIGTERM');
+  if (child.exitCode === null) {
+    await Promise.race([once(child, 'exit').catch(() => {}), delay(5000)]);
+  }
+  if (child.exitCode === null) child.kill('SIGKILL');
+}
+
 async function main() {
   if (!fs.existsSync(executable)) throw new Error(`Missing packaged executable: ${executable}`);
-  const port = await findFreePort();
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'dns-pulse-smoke-'));
+  const readyFile = path.join(userData, `ready-${randomUUID()}.json`);
   const child = spawn(executable, [], {
     cwd: process.cwd(),
-    env: { ...process.env, PORT: String(port), DNS_PULSE_NO_BROWSER: '1' },
+    env: {
+      ...process.env,
+      DNS_PULSE_SMOKE_FILE: readyFile,
+      DNS_PULSE_USER_DATA: userData,
+    },
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 
   let output = '';
-  let lastFailure = 'HTTP server has not responded yet';
   let spawnError = null;
   child.stdout.on('data', (chunk) => { output += chunk.toString(); });
   child.stderr.on('data', (chunk) => { output += chunk.toString(); });
@@ -60,45 +75,58 @@ async function main() {
 
   try {
     const deadline = Date.now() + STARTUP_TIMEOUT_MS;
+    let marker = null;
     while (Date.now() < deadline) {
       if (spawnError) throw spawnError;
       if (child.exitCode !== null) throw new Error(`DNS-Pulse.exe exited with code ${child.exitCode}. ${output}`);
-
-      try {
-        const info = await get(port, '/api/info');
-        const page = await get(port, '/');
-        const styles = await get(port, '/styles.css');
-        const infoData = info.statusCode === 200 ? JSON.parse(info.body) : null;
-        if (
-          infoData?.hostname &&
-          page.statusCode === 200 &&
-          page.body.includes('DNS Pulse') &&
-          styles.statusCode === 200 &&
-          styles.body.includes('.page-shell')
-        ) {
-          console.log('Portable Windows executable served the UI, stylesheet, and IP-detection API successfully.');
-          return;
+      if (fs.existsSync(readyFile)) {
+        try {
+          marker = JSON.parse(fs.readFileSync(readyFile, 'utf8'));
+          break;
+        } catch {
+          // Wait for the marker file to finish writing.
         }
-        lastFailure = `HTTP responses: API ${info.statusCode}, page ${page.statusCode}, stylesheet ${styles.statusCode}`;
-      } catch (error) {
-        lastFailure = error.message;
-        if (Date.now() >= deadline) throw new Error(`${lastFailure}\nProcess output: ${output || '(empty)'}`);
       }
-      await delay(300);
+      await delay(250);
     }
-    throw new Error(`DNS-Pulse.exe did not become ready within ${STARTUP_TIMEOUT_MS} ms. Last check: ${lastFailure}. Process output: ${output || '(empty)'}`);
+    if (!marker?.loaded) {
+      throw new Error(`Desktop window did not load within ${STARTUP_TIMEOUT_MS} ms. Process output: ${output || '(empty)'}`);
+    }
+    if (!marker.languageSwitchWorks) throw new Error('Russian/English language switching failed inside the desktop window.');
+
+    const origin = new URL(marker.url);
+    if (origin.hostname !== '127.0.0.1' || !origin.port) throw new Error(`Unexpected desktop UI address: ${marker.url}`);
+    const port = Number(origin.port);
+    const info = await get(port, '/api/info');
+    const page = await get(port, '/');
+    const styles = await get(port, '/styles.css');
+    const script = await get(port, '/app.js');
+    const infoData = info.statusCode === 200 ? JSON.parse(info.body) : null;
+
+    if (
+      !infoData?.hostname ||
+      infoData.platform !== 'win32' ||
+      page.statusCode !== 200 ||
+      !page.body.includes('languageEnButton') ||
+      !page.body.includes('DNS Pulse') ||
+      styles.statusCode !== 200 ||
+      !styles.body.includes('.language-switch') ||
+      script.statusCode !== 200 ||
+      !script.body.includes('DNS Server Tester')
+    ) {
+      throw new Error(`Desktop smoke checks failed: API ${info.statusCode}, page ${page.statusCode}, stylesheet ${styles.statusCode}, script ${script.statusCode}.`);
+    }
+
+    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, and served UI assets and the local IP API successfully.');
   } finally {
-    if (child.exitCode === null) {
-      child.kill();
-      await Promise.race([once(child, 'exit'), delay(3000)]);
-      if (child.exitCode === null) child.kill('SIGKILL');
-    }
+    await stopChild(child);
+    fs.rmSync(userData, { recursive: true, force: true });
   }
 }
 
 main().catch((error) => {
   const message = error.stack || error.message || String(error);
   console.error(message);
-  console.error(`::error title=Windows portable smoke test::${message.replace(/[\r\n]/g, ' ')}`);
+  console.error(`::error title=Windows desktop smoke test::${message.replace(/[\r\n]/g, ' ')}`);
   process.exitCode = 1;
 });

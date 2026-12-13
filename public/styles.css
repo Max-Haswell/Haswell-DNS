@@ -62,6 +62,10 @@ button:focus-visible, textarea:focus-visible, input:focus-visible + .toggle-trac
 .badge-dot { width: 6px; height: 6px; background: #43b985; border-radius: 50%; box-shadow: 0 0 0 3px rgba(67, 185, 133, .12); }
 .topbar-divider { height: 18px; width: 1px; background: #dfe6ef; }
 .topbar-caption { color: #8995a7; }
+.language-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid #e4eaf2; border-radius: 8px; background: rgba(255, 255, 255, .75); }
+.language-button { min-width: 29px; height: 22px; padding: 0 6px; border: 0; border-radius: 5px; color: #8693a6; background: transparent; cursor: pointer; font-size: 8px; font-weight: 760; transition: color .15s, background .15s, box-shadow .15s; }
+.language-button:hover:not(.is-active) { color: #53657f; background: #f6f8fc; }
+.language-button.is-active { color: #416fe4; background: #fff; box-shadow: 0 1px 3px rgba(28, 48, 82, .12); }
 
 .hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; padding: 39px 0 32px; }
 .eyebrow, .panel-kicker { display: flex; align-items: center; gap: 8px; color: #8491a5; font-size: 9px; font-weight: 760; letter-spacing: 1.45px; }
@@ -305,6 +309,7 @@ tbody tr:first-child td { border-top: 0; }
   .topbar-right { gap: 0; }
   .topbar-divider, .topbar-caption { display: none; }
   .local-badge { padding: 6px 8px; font-size: 9px; }
+  .language-switch { margin-left: 9px; }
   .hero { align-items: stretch; flex-direction: column; gap: 18px; padding: 29px 0 21px; }
   .hero h1 { font-size: 31px; }
   .hero-description { max-width: 100%; font-size: 12px; }

@@ -15,6 +15,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const PORT = Number.parseInt(process.env.PORT || '4173', 10);
 const HAS_EXPLICIT_PORT = Boolean(process.env.PORT);
 const HOST = process.env.HOST || '0.0.0.0';
+const IS_DESKTOP = process.env.DNS_PULSE_DESKTOP === '1';
 const MAX_BODY_BYTES = 24 * 1024;
 const MAX_SERVERS = 32;
 const RESOLVE_TIMEOUT_MS = 3000;
@@ -556,25 +557,19 @@ server.on('listening', () => {
   console.log(`DNS Pulse запущен: ${url}`);
   console.log(`Прослушивается интерфейс: ${HOST}:${actualPort}`);
 
-  // The Windows release is self-contained and opens its local interface on launch.
-  if (process.pkg && process.platform === 'win32' && process.env.DNS_PULSE_NO_BROWSER !== '1') {
-    setTimeout(() => {
-      execFile('cmd.exe', ['/d', '/s', '/c', `start "" "${url}"`], { windowsHide: true }, (error) => {
-        if (error) console.warn('Не удалось автоматически открыть браузер. Откройте адрес:', url);
-      });
-    }, 700);
-  }
 });
 
 server.on('error', (error) => {
-  if (error.code === 'EADDRINUSE' && !HAS_EXPLICIT_PORT && !usedFallbackPort) {
+  if (error.code === 'EADDRINUSE' && !usedFallbackPort && (!HAS_EXPLICIT_PORT || IS_DESKTOP)) {
     usedFallbackPort = true;
     console.warn(`Порт ${PORT} занят, выбираем свободный порт.`);
     server.listen(0, HOST);
     return;
   }
   console.error('Не удалось запустить сервер:', error.message);
-  process.exitCode = 1;
+  if (IS_DESKTOP) server.emit('startup-error', error);
+  else process.exitCode = 1;
 });
 
 server.listen(PORT, HOST);
+module.exports = server;

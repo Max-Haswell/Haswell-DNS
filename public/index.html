@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f7fb">
-  <meta name="description" content="Проверка ICMP ping и скорости ответа DNS-серверов.">
-  <title>DNS Pulse — проверка DNS-серверов</title>
+  <meta name="description" content="Проверка ICMP ping и скорости ответа DNS-серверов." data-i18n-content="metaDescription">
+  <title data-i18n="documentTitle">DNS Pulse — проверка DNS-серверов</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <div class="page-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="DNS Pulse — главная">
+      <a class="brand" href="/" aria-label="DNS Pulse — главная" data-i18n-aria="brandLabel">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" fill="none">
             <path d="M4 17h5l3-8 5.4 15 3.2-9H28" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -22,31 +22,35 @@
         <span class="brand-name">DNS<span>Pulse</span></span>
       </a>
       <div class="topbar-right">
-        <span class="local-badge"><span class="badge-dot"></span>Локальная диагностика</span>
+        <span class="local-badge"><span class="badge-dot"></span><span data-i18n="localDiagnostic">Локальная диагностика</span></span>
         <span class="topbar-divider" aria-hidden="true"></span>
-        <span class="topbar-caption">Только DNS и ICMP · без внешней аналитики</span>
+        <span class="topbar-caption" data-i18n="privacyCaption">Только DNS и ICMP · без внешней аналитики</span>
+        <div class="language-switch" role="group" aria-label="Язык интерфейса" data-i18n-aria="languageLabel">
+          <button id="languageRuButton" class="language-button is-active" type="button" data-language="ru" aria-pressed="true" title="Русский" data-i18n-title="languageRussian">RU</button>
+          <button id="languageEnButton" class="language-button" type="button" data-language="en" aria-pressed="false" title="Английский" data-i18n-title="languageEnglish">EN</button>
+        </div>
       </div>
     </header>
 
     <main>
       <section class="hero">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-line"></span>СЕТЕВАЯ ДИАГНОСТИКА</div>
-          <h1>Найдите DNS,<br><span>который отвечает быстрее.</span></h1>
-          <p class="hero-description">Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.</p>
+          <div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="heroEyebrow">СЕТЕВАЯ ДИАГНОСТИКА</span></div>
+          <h1><span data-i18n="heroTitleFirst">Найдите DNS,</span><br><span data-i18n="heroTitleSecond">который отвечает быстрее.</span></h1>
+          <p class="hero-description" data-i18n="heroDescription">Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.</p>
         </div>
-        <aside class="ip-card" aria-label="Автоматически определённые IP-адреса">
+        <aside class="ip-card" aria-label="Автоматически определённые IP-адреса" data-i18n-aria="ipCardAria">
           <div class="ip-card-top">
             <span class="ip-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-4.4 7-11a7 7 0 1 0-14 0c0 6.6 7 11 7 11Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.7"/></svg>
             </span>
-            <span class="ip-card-label">IP среды запуска</span>
-            <span class="live-dot" title="Определяется автоматически"></span>
+            <span class="ip-card-label" data-i18n="ipCardLabel">IP среды запуска</span>
+            <span class="live-dot" title="Определяется автоматически" data-i18n-title="ipAutoTitle"></span>
           </div>
           <div id="localIpList" class="local-ip-list">
             <span class="ip-skeleton"></span>
           </div>
-          <div id="localHostname" class="local-hostname">Определяем адреса…</div>
+          <div id="localHostname" class="local-hostname" data-i18n="ipDetecting">Определяем адреса…</div>
         </aside>
       </section>
 
@@ -57,116 +61,116 @@
               <svg viewBox="0 0 24 24" fill="none"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 4v6M7 14v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7" r="2" fill="white" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="17" r="2" fill="white" stroke="currentColor" stroke-width="1.7"/></svg>
             </span>
             <div>
-              <div class="panel-kicker">ПАРАМЕТРЫ ИЗМЕРЕНИЯ</div>
-              <h2 id="settingsTitle">Настройте тест под свою сеть</h2>
+              <div class="panel-kicker" data-i18n="settingsKicker">ПАРАМЕТРЫ ИЗМЕРЕНИЯ</div>
+              <h2 id="settingsTitle" data-i18n="settingsTitle">Настройте тест под свою сеть</h2>
             </div>
           </div>
           <div class="settings-header-actions">
-            <span id="settingsSaved" class="settings-saved"><span></span>Настройки сохраняются</span>
-            <button id="resetSettingsButton" class="text-button" type="button">Сбросить</button>
+            <span id="settingsSaved" class="settings-saved"><span></span><span data-i18n="settingsSaved">Настройки сохраняются</span></span>
+            <button id="resetSettingsButton" class="text-button" type="button" data-i18n="resetSettings">Сбросить</button>
           </div>
         </div>
         <div class="settings-grid">
           <label class="setting-field setting-domain-field" for="queryDomain">
-            <span class="setting-label">Домен для запроса</span>
+            <span class="setting-label" data-i18n="fieldDomain">Домен для запроса</span>
             <span class="setting-input-wrap domain-input-wrap">
               <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 10h14M10 3a11 11 0 0 1 0 14M10 3a11 11 0 0 0 0 14" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
               <input id="queryDomain" type="text" value="example.com" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="253" aria-describedby="domainHint">
             </span>
-            <span id="domainHint" class="setting-hint">Домен, который будем запрашивать</span>
+            <span id="domainHint" class="setting-hint" data-i18n="domainHint">Домен, который будем запрашивать</span>
           </label>
           <label class="setting-field" for="recordType">
-            <span class="setting-label">Тип DNS-записи</span>
+            <span class="setting-label" data-i18n="fieldRecordType">Тип DNS-записи</span>
             <select id="recordType" class="setting-select">
-              <option value="A">A · IPv4-адрес</option>
-              <option value="AAAA">AAAA · IPv6-адрес</option>
-              <option value="MX">MX · почтовый сервер</option>
-              <option value="TXT">TXT · текстовая запись</option>
-              <option value="CNAME">CNAME · псевдоним</option>
-              <option value="NS">NS · DNS-сервер</option>
+              <option value="A" data-i18n="recordA">A · IPv4-адрес</option>
+              <option value="AAAA" data-i18n="recordAAAA">AAAA · IPv6-адрес</option>
+              <option value="MX" data-i18n="recordMX">MX · почтовый сервер</option>
+              <option value="TXT" data-i18n="recordTXT">TXT · текстовая запись</option>
+              <option value="CNAME" data-i18n="recordCNAME">CNAME · псевдоним</option>
+              <option value="NS" data-i18n="recordNS">NS · DNS-сервер</option>
             </select>
-            <span class="setting-hint">Запись в DNS-запросе</span>
+            <span class="setting-hint" data-i18n="recordHint">Запись в DNS-запросе</span>
           </label>
           <label class="setting-field" for="attempts">
-            <span class="setting-label">Измерений на сервер</span>
+            <span class="setting-label" data-i18n="fieldAttempts">Измерений на сервер</span>
             <select id="attempts" class="setting-select">
-              <option value="1">1 запрос</option>
-              <option value="3">3 запроса · среднее</option>
-              <option value="5">5 запросов · среднее</option>
+              <option value="1" data-i18n="attemptOne">1 запрос</option>
+              <option value="3" data-i18n="attemptThree">3 запроса · среднее</option>
+              <option value="5" data-i18n="attemptFive">5 запросов · среднее</option>
             </select>
-            <span class="setting-hint">Повторы повышают точность</span>
+            <span class="setting-hint" data-i18n="attemptsHint">Повторы повышают точность</span>
           </label>
           <label class="setting-field" for="timeoutMs">
-            <span class="setting-label">Таймаут ответа</span>
+            <span class="setting-label" data-i18n="fieldTimeout">Таймаут ответа</span>
             <select id="timeoutMs" class="setting-select">
-              <option value="1000">1 секунда</option>
-              <option value="2000" selected>2 секунды</option>
-              <option value="3000">3 секунды</option>
-              <option value="5000">5 секунд</option>
+              <option value="1000" data-i18n="timeoutOne">1 секунда</option>
+              <option value="2000" selected data-i18n="timeoutTwo">2 секунды</option>
+              <option value="3000" data-i18n="timeoutThree">3 секунды</option>
+              <option value="5000" data-i18n="timeoutFive">5 секунд</option>
             </select>
-            <span class="setting-hint">Ожидание каждого ответа</span>
+            <span class="setting-hint" data-i18n="timeoutHint">Ожидание каждого ответа</span>
           </label>
           <label class="setting-field" for="testMode">
-            <span class="setting-label">Что измерять</span>
+            <span class="setting-label" data-i18n="fieldMode">Что измерять</span>
             <select id="testMode" class="setting-select">
-              <option value="both">DNS + ICMP ping</option>
-              <option value="dns">Только DNS-запрос</option>
-              <option value="ping">Только ICMP ping</option>
+              <option value="both" data-i18n="modeBoth">DNS + ICMP ping</option>
+              <option value="dns" data-i18n="modeDns">Только DNS-запрос</option>
+              <option value="ping" data-i18n="modePing">Только ICMP ping</option>
             </select>
-            <span class="setting-hint">Можно отключить ICMP</span>
+            <span class="setting-hint" data-i18n="modeHint">Можно отключить ICMP</span>
           </label>
           <label class="setting-field" for="concurrency">
-            <span class="setting-label">Параллельно серверов</span>
+            <span class="setting-label" data-i18n="fieldConcurrency">Параллельно серверов</span>
             <select id="concurrency" class="setting-select">
-              <option value="1">1 · последовательно</option>
-              <option value="4">4 сервера</option>
-              <option value="8" selected>8 серверов</option>
-              <option value="16">16 серверов</option>
+              <option value="1" data-i18n="concurrencyOne">1 · последовательно</option>
+              <option value="4" data-i18n="concurrencyFour">4 сервера</option>
+              <option value="8" selected data-i18n="concurrencyEight">8 серверов</option>
+              <option value="16" data-i18n="concurrencySixteen">16 серверов</option>
             </select>
-            <span class="setting-hint">Нагрузка и скорость скана</span>
+            <span class="setting-hint" data-i18n="concurrencyHint">Нагрузка и скорость скана</span>
           </label>
           <label class="setting-field" for="autoInterval">
-            <span class="setting-label">Автопроверка</span>
+            <span class="setting-label" data-i18n="fieldAutoInterval">Автопроверка</span>
             <select id="autoInterval" class="setting-select">
-              <option value="30">Каждые 30 секунд</option>
-              <option value="60" selected>Каждую минуту</option>
-              <option value="120">Каждые 2 минуты</option>
-              <option value="300">Каждые 5 минут</option>
+              <option value="30" data-i18n="intervalThirty">Каждые 30 секунд</option>
+              <option value="60" selected data-i18n="intervalSixty">Каждую минуту</option>
+              <option value="120" data-i18n="intervalOneTwenty">Каждые 2 минуты</option>
+              <option value="300" data-i18n="intervalThreeHundred">Каждые 5 минут</option>
             </select>
-            <span class="setting-hint">Интервал повторного теста</span>
+            <span class="setting-hint" data-i18n="intervalHint">Интервал повторного теста</span>
           </label>
         </div>
-        <div class="settings-footnote"><span class="settings-footnote-mark">✓</span><span>Параметры применяются при следующем запуске теста и сохраняются в этом браузере.</span><span id="settingsSummary" class="settings-summary">A · example.com · 1 повтор</span></div>
+        <div class="settings-footnote"><span class="settings-footnote-mark">✓</span><span data-i18n="settingsNote">Параметры применяются при следующем запуске теста и сохраняются в этом браузере.</span><span id="settingsSummary" class="settings-summary">A · example.com · 1 повтор</span></div>
       </section>
 
-      <section class="workspace" aria-label="Проверка DNS-серверов">
+      <section class="workspace" aria-label="Проверка DNS-серверов" data-i18n-aria="workspaceAria">
         <aside class="control-panel panel">
           <div class="panel-heading">
             <div>
-              <div class="panel-kicker">ВЫБОР ЦЕЛЕВЫХ DNS-СЕРВЕРОВ</div>
-              <h2>Серверы для проверки</h2>
+              <div class="panel-kicker" data-i18n="serverListKicker">ВЫБОР ЦЕЛЕВЫХ DNS-СЕРВЕРОВ</div>
+              <h2 data-i18n="serversTitle">Серверы для проверки</h2>
             </div>
             <button id="selectAllButton" class="text-button" type="button">Выбрать все</button>
           </div>
           <div class="selected-count"><span class="count-dot"></span><span id="selectedCount">16 адресов выбрано</span></div>
 
           <div class="section-label-row">
-            <span class="section-label">Популярные DNS</span>
-            <span class="section-hint">Выберите провайдеров</span>
+            <span class="section-label" data-i18n="popularDns">Популярные DNS</span>
+            <span class="section-hint" data-i18n="chooseProviders">Выберите провайдеров</span>
           </div>
-          <div id="providerList" class="provider-grid" aria-label="Популярные DNS-провайдеры"></div>
+          <div id="providerList" class="provider-grid" aria-label="Популярные DNS-провайдеры" data-i18n-aria="popularDnsAria"></div>
 
           <div class="custom-section">
             <div class="section-label-row custom-label-row">
-              <label class="section-label" for="customInput">Свои адреса</label>
-              <span class="section-hint">IP или домен · порт 53</span>
+              <label class="section-label" for="customInput" data-i18n="customAddresses">Свои адреса</label>
+              <span class="section-hint" data-i18n="customHint">IP или домен · порт 53</span>
             </div>
-            <textarea id="customInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Например: 4.2.2.1&#10;dns.example.net"></textarea>
+            <textarea id="customInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Например: 4.2.2.1&#10;dns.example.net" data-i18n-placeholder="customPlaceholder"></textarea>
             <div class="input-actions">
-              <span class="input-note">Можно несколько: через запятую или с новой строки</span>
+              <span class="input-note" data-i18n="customInputNote">Можно несколько: через запятую или с новой строки</span>
               <button id="addCustomButton" class="add-button" type="button">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                Добавить
+                <span data-i18n="addCustom">Добавить</span>
               </button>
             </div>
             <div id="customTags" class="custom-tags" aria-live="polite"></div>
@@ -183,32 +187,32 @@
           <label class="auto-toggle">
             <input id="autoRunToggle" type="checkbox" checked>
             <span class="toggle-track" aria-hidden="true"><span></span></span>
-            <span class="auto-copy"><strong>Автопроверка включена</strong><small>Повторять каждые 60 секунд</small></span>
+            <span class="auto-copy"><strong data-i18n="autoRunEnabled">Автопроверка включена</strong><small data-i18n="autoRunEveryMinute">Повторять каждые 60 секунд</small></span>
           </label>
           <div class="scan-state" aria-live="polite">
             <span id="scanIndicator" class="scan-indicator"></span>
-            <span id="scanStatus">Первый тест начнётся автоматически</span>
+            <span id="scanStatus" data-i18n="scanInitial">Первый тест начнётся автоматически</span>
             <span id="scanDuration" class="scan-duration"></span>
           </div>
           <div class="tip-box">
             <span class="tip-icon" aria-hidden="true">i</span>
-            <p><strong>Важно:</strong> ICMP ping может блокироваться самим сервером. Для сравнения DNS используйте показатель <b>DNS RTT</b> — время ответа на реальный запрос к порту 53.</p>
+            <p><strong data-i18n="tipImportant">Важно:</strong> <span data-i18n="tipPing">ICMP ping может блокироваться самим сервером. Для сравнения DNS используйте показатель</span> <b>DNS RTT</b><span data-i18n="tipDns"> — время ответа на реальный запрос к порту 53.</span></p>
           </div>
         </aside>
 
         <section class="results-panel panel" aria-labelledby="resultsTitle">
           <div class="results-heading">
             <div>
-              <div class="panel-kicker">СРАВНЕНИЕ ЗАДЕРЖКИ</div>
-              <h2 id="resultsTitle">Результаты теста</h2>
-              <p id="lastUpdated" class="last-updated">Ожидание первого измерения</p>
+              <div class="panel-kicker" data-i18n="resultsKicker">СРАВНЕНИЕ ЗАДЕРЖКИ</div>
+              <h2 id="resultsTitle" data-i18n="resultsTitle">Результаты теста</h2>
+              <p id="lastUpdated" class="last-updated" data-i18n="lastUpdatedInitial">Ожидание первого измерения</p>
             </div>
             <div class="results-actions">
-              <button id="sortButton" class="sort-button" type="button" aria-label="Изменить сортировку">
+              <button id="sortButton" class="sort-button" type="button" aria-label="Изменить сортировку" data-i18n-aria="sortAria">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5h10M7 10h8M9 15h6M4 5v10m0 0-2-2m2 2 2-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>DNS RTT ↑</span>
               </button>
-              <button id="exportButton" class="icon-button" type="button" title="Скачать CSV" aria-label="Скачать результаты в CSV" disabled>
+              <button id="exportButton" class="icon-button" type="button" title="Скачать CSV" aria-label="Скачать результаты в CSV" data-i18n-title="exportTitle" data-i18n-aria="exportAria" disabled>
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0 3-3m-3 3L7 9M4 14v2h12v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
             </div>
@@ -216,73 +220,73 @@
 
           <div class="stats-grid">
             <article class="stat-card stat-blue">
-              <div class="stat-label">DNS ответили</div>
+              <div class="stat-label" data-i18n="statDnsResponded">DNS ответили</div>
               <div class="stat-value"><span id="respondedStat">—</span><span class="stat-unit">/ —</span></div>
-              <div class="stat-foot"><span class="stat-mark"></span>UDP · порт 53</div>
+              <div class="stat-foot"><span class="stat-mark"></span><span data-i18n="statUdp">UDP · порт 53</span></div>
             </article>
             <article class="stat-card stat-green">
-              <div class="stat-label">Лучший DNS RTT</div>
-              <div class="stat-value"><span id="bestDnsStat">—</span><span class="stat-unit">мс</span></div>
-              <div id="bestDnsName" class="stat-foot">Ждём измерения</div>
+              <div class="stat-label" data-i18n="statBestDns">Лучший DNS RTT</div>
+              <div class="stat-value"><span id="bestDnsStat">—</span><span class="stat-unit" data-i18n="milliseconds">мс</span></div>
+              <div id="bestDnsName" class="stat-foot" data-i18n="waitingMeasurements">Ждём измерения</div>
             </article>
             <article class="stat-card stat-purple">
-              <div class="stat-label">Лучший ICMP ping</div>
-              <div class="stat-value"><span id="bestPingStat">—</span><span class="stat-unit">мс</span></div>
-              <div id="bestPingName" class="stat-foot">Может быть отключён</div>
+              <div class="stat-label" data-i18n="statBestPing">Лучший ICMP ping</div>
+              <div class="stat-value"><span id="bestPingStat">—</span><span class="stat-unit" data-i18n="milliseconds">мс</span></div>
+              <div id="bestPingName" class="stat-foot" data-i18n="icmpMayBeDisabled">Может быть отключён</div>
             </article>
             <article class="stat-card stat-amber">
-              <div class="stat-label">Средний DNS RTT</div>
-              <div class="stat-value"><span id="averageDnsStat">—</span><span class="stat-unit">мс</span></div>
-              <div class="stat-foot">По ответившим серверам</div>
+              <div class="stat-label" data-i18n="statAverageDns">Средний DNS RTT</div>
+              <div class="stat-value"><span id="averageDnsStat">—</span><span class="stat-unit" data-i18n="milliseconds">мс</span></div>
+              <div class="stat-foot" data-i18n="statAverageFoot">По ответившим серверам</div>
             </article>
           </div>
 
           <section class="chart-panel" aria-labelledby="chartTitle">
             <div class="chart-heading">
               <div>
-                <h3 id="chartTitle">Самые быстрые ответы DNS</h3>
-                <p>Меньше — быстрее · измерение UDP-запросом</p>
+                <h3 id="chartTitle" data-i18n="chartTitle">Самые быстрые ответы DNS</h3>
+                <p data-i18n="chartSubtitle">Меньше — быстрее · измерение UDP-запросом</p>
               </div>
-              <span class="chart-unit">мс</span>
+              <span class="chart-unit" data-i18n="milliseconds">мс</span>
             </div>
             <div id="latencyChart" class="latency-chart">
-              <div class="chart-empty"><span class="empty-pulse"></span>Диаграмма появится после проверки</div>
+              <div class="chart-empty"><span class="empty-pulse"></span><span data-i18n="chartEmptyInitial">Диаграмма появится после проверки</span></div>
             </div>
           </section>
 
           <div class="table-heading">
             <div>
-              <h3>Все результаты</h3>
-              <p id="tableDescription">Проверяется 16 DNS-адресов</p>
+              <h3 data-i18n="allResults">Все результаты</h3>
+              <p id="tableDescription" data-i18n="tableDescriptionInitial">Проверяется 16 DNS-адресов</p>
             </div>
-            <span class="table-live"><span class="table-live-dot"></span>ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ</span>
+            <span class="table-live"><span class="table-live-dot"></span><span data-i18n="tableLive">ОБНОВЛЕНИЕ В РЕАЛЬНОМ ВРЕМЕНИ</span></span>
           </div>
           <div class="table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th scope="col">DNS-сервер</th>
-                  <th scope="col">Определённый IP</th>
-                  <th scope="col">ICMP ping</th>
-                  <th scope="col">DNS RTT</th>
-                  <th scope="col">Статус</th>
+                  <th scope="col" data-i18n="columnServer">DNS-сервер</th>
+                  <th scope="col" data-i18n="columnIp">Определённый IP</th>
+                  <th scope="col" data-i18n="columnPing">ICMP ping</th>
+                  <th scope="col" data-i18n="columnDnsRtt">DNS RTT</th>
+                  <th scope="col" data-i18n="columnStatus">Статус</th>
                 </tr>
               </thead>
               <tbody id="resultsBody">
-                <tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span>Начинаем проверку DNS-серверов…</span></td></tr>
+                <tr class="empty-row"><td colspan="5"><span class="empty-state-icon">↗</span><span data-i18n="initialResults">Начинаем проверку DNS-серверов…</span></td></tr>
               </tbody>
             </table>
           </div>
           <div class="results-footnote">
             <span class="footnote-icon">↗</span>
-            <span>Запрос <code id="queryRecordFootnote">A</code> для <code id="queryDomainFootnote">example.com</code>. «DNS RTT» — время ответа DNS, ICMP ping — обычный сетевой ping.</span>
+            <span><span data-i18n="footnoteQuery">Запрос</span> <code id="queryRecordFootnote">A</code> <span data-i18n="footnoteFor">для</span> <code id="queryDomainFootnote">example.com</code><span data-i18n="footnoteRtt">. «DNS RTT» — время ответа DNS, ICMP ping — обычный сетевой ping.</span></span>
           </div>
         </section>
       </section>
 
       <footer class="page-footer">
-        <span><span class="footer-mark">●</span> DNS Pulse <span class="footer-muted">— локальный инструмент диагностики сети</span></span>
-        <span>Серверы тестируются с устройства, где запущено приложение</span>
+        <span><span class="footer-mark">●</span> DNS Pulse <span class="footer-muted" data-i18n="footerLocal">— локальный инструмент диагностики сети</span></span>
+        <span data-i18n="footerDevice">Серверы тестируются с устройства, где запущено приложение</span>
       </footer>
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
