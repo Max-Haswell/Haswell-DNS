@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "main": "server.js",
+  "bin": "server.js",
   "description": "Локальная программа для проверки ICMP ping и времени ответа DNS-серверов.",
   "scripts": {
     "start": "node server.js",
-    "build:windows": "pkg server.js --target node22-win-x64 --output dist/DNS-Pulse.exe",
+    "build:windows": "pkg . --target node22-win-x64 --output dist/DNS-Pulse.exe",
     "smoke:windows": "node scripts/smoke-windows.js"
   },
   "engines": {
