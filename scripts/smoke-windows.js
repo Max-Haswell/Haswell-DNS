@@ -138,6 +138,7 @@ async function main() {
     const page = await get(port, '/');
     const styles = await get(port, '/styles.css');
     const script = await get(port, '/app.js');
+    const advancedScript = await get(port, '/advanced.js');
     const appIcon = await get(port, '/app-icon.svg');
     const providerIcon = await get(port, '/icons/cloudflare.svg');
     const networkProfile = await get(port, '/api/network-profile');
@@ -155,11 +156,13 @@ async function main() {
       page.statusCode !== 200 ||
       !page.body.includes('languageEnButton') ||
       !page.body.includes('networkNotice') ||
+      !page.body.includes('advanced.js') ||
       !page.body.includes('appVersion') ||
       !page.body.includes('externalIpValue') ||
       page.body.includes('networkProfileSource') ||
       !page.body.includes('DNS Pulse') ||
       styles.statusCode !== 200 ||
+      !styles.body.includes('.advanced-suite') ||
       !styles.body.includes('.language-switch') ||
       !styles.body.includes('.network-notice') ||
       !styles.body.includes('.provider-logo') ||
@@ -170,6 +173,9 @@ async function main() {
       !script.body.includes('groupResultsByProvider') ||
       !script.body.includes('readStreamedTestResponse') ||
       !script.body.includes('networkNoDnsNoPingHttps') ||
+      advancedScript.statusCode !== 200 ||
+      !advancedScript.body.includes('historyDnsChart') ||
+      !advancedScript.body.includes('/api/secure-dns-test') ||
       appIcon.statusCode !== 200 ||
       !appIcon.body.includes('<svg') ||
       providerIcon.statusCode !== 200 ||

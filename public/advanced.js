@@ -1,0 +1,1171 @@
+'use strict';
+
+(() => {
+  const app = window.DNSPulse;
+  if (!app) return;
+
+  const STORAGE = {
+    history: 'dns-pulse-history-v1',
+    profiles: 'dns-pulse-server-profiles-v1',
+    monitor: 'dns-pulse-monitor-v1',
+  };
+  const HISTORY_LIMIT = 60;
+  const SPEED_HISTORY_LIMIT = 30;
+  const PROFILE_LIMIT = 20;
+  const PROFILE_FORMAT = 'dns-pulse-server-profiles';
+  const IPV4_PATTERN = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
+  const TAB_KEYS = ['history', 'secure', 'families', 'trace', 'speed', 'profiles', 'monitor', 'report'];
+  const TEXT = {
+    ru: {
+      suiteTitle: 'Дополнительные инструменты',
+      suiteDescription: 'История измерений, защищённый DNS, IPv4/IPv6, мониторинг и отчёт для поддержки.',
+      tabHistory: 'История', tabSecure: 'DoH / DoT', tabFamilies: 'IPv4 / IPv6', tabTrace: 'Маршрут', tabSpeed: 'Скорость', tabProfiles: 'Профили', tabMonitor: 'Мониторинг', tabReport: 'Отчёт',
+      historyTitle: 'История запусков', historyDescription: 'Локальная история DNS-проверок и замеров скорости. Хранится только в этом браузере.', clearHistory: 'Очистить историю',
+      historyRuns: 'DNS-запуски', historyAvailability: 'Доступность DNS', historyLatency: 'Медианный DNS RTT', speedLatency: 'Задержка',
+      dnsLatencyChart: 'DNS RTT по запускам', dnsAvailabilityChart: 'Ответы DNS и NOERROR', speedChart: 'Интернет-тесты скорости',
+      dnsP50Series: 'p50', dnsP95Series: 'p95', dnsReplySeries: 'Ответили', dnsOkSeries: 'NOERROR', downloadSeries: 'Загрузка', uploadSeries: 'Отдача',
+      historyEmpty: 'История появится после завершения теста DNS.', speedHistoryEmpty: 'Запустите тест скорости, чтобы построить график.',
+      dnsHistoryHeading: 'DNS-тесты', speedHistoryHeading: 'Тесты скорости', timeColumn: 'Время', respondersColumn: 'DNS ответили', successColumn: 'NOERROR', p50Column: 'p50', p95Column: 'p95', durationColumn: 'Длительность', downloadColumn: 'Загрузка', uploadColumn: 'Отдача',
+      historyClearConfirm: 'Удалить сохранённую историю DNS и скорости?', historyCleared: 'История очищена.',
+      secureTitle: 'Проверка DoH и DoT', secureDescription: 'Запросы идут с компьютера, на котором запущен DNS Pulse. TLS-сертификат проверяется отдельно; срок действия показывается в результате.',
+      secureDomain: 'Домен для запроса', secureRecordType: 'Тип записи', secureProviders: 'DNS-провайдеры', secureRun: 'Проверить DoH / DoT', secureInitial: 'Выберите провайдеров и запустите проверку.', secureLoading: 'Проверяем HTTPS, TLS-сертификаты и DNS-ответы…', secureTruncated: 'усечённый DNS-ответ',
+      providerColumn: 'Провайдер', dohColumn: 'DoH', dohCertColumn: 'Сертификат DoH', dotColumn: 'DoT', dotCertColumn: 'Сертификат DoT', notSupported: 'Не поддерживается в каталоге', notChecked: 'Не проверялся',
+      certValid: 'Сертификат действителен', certInvalid: 'Сертификат недействителен', certExpires: 'до {date} · ещё {days} дн.', certExpired: 'срок действия истёк', certUnknown: 'Срок действия не определён',
+      dnssecTitle: 'Проверка DNSSEC домена', dnssecDescription: 'Проверяем домен через Cloudflare DoH с флагом DNSSEC и сверяем результат на подписанном и заведомо ошибочном контрольных доменах. Это проверяет валидацию резолвера, а не заменяет аудит DNS-зоны.', dnssecRun: 'Проверить DNSSEC', dnssecLoading: 'Проверяем домен и контрольные записи…', dnssecInitial: 'DNSSEC пока не проверялся.', dnssecResolverValidates: 'Контрольные проверки показывают, что резолвер валидирует DNSSEC.', dnssecResolverNotValidated: 'Контрольные проверки не подтвердили валидацию DNSSEC.', dnssecSelectedDomain: 'Выбранный домен', dnssecSignedControl: 'Подписанный контроль', dnssecBogusControl: 'Ошибочный контроль', dnssecAdFlag: 'Флаг AD', dnssecRejected: 'Отклонён резолвером', dnssecNotRejected: 'Не отклонён или нет ответа', dnssecRcode: 'Ответ: {rcode}', yes: 'да', no: 'нет',
+      familyTitle: 'Отдельные тесты IPv4 и IPv6', familyDescription: 'Проверяем доступность DNS-резолвера отдельно через IPv4 и IPv6. По каждому пути отправляются запросы A и AAAA: тип ответа не зависит от семейства IP, по которому доступен резолвер.', familyRun: 'Сравнить IPv4 / IPv6 и A / AAAA', familyLoading: 'Проверяем адреса резолверов и записи…', familyInitial: 'Запустите сравнение, чтобы увидеть A- и AAAA-ответы по каждому IP-пути.', familyV4Title: 'Путь к DNS-резолверам по IPv4', familyV6Title: 'Путь к DNS-резолверам по IPv6', resolverColumn: 'DNS-резолвер', aRecordsColumn: 'A · IPv4-записи', aaaaRecordsColumn: 'AAAA · IPv6-записи', noFamilyServers: 'Нет выбранных адресов для этого семейства IP.', noRecords: 'NOERROR · записей нет', noDnsReply: 'DNS-ответ не получен',
+      traceTitle: 'Трассировка маршрута', traceDescription: 'Показывает сетевые узлы по пути до выбранного DNS-резолвера. Звёздочки означают, что узел не ответил на трассировочный запрос; они не доказывают потерю обычного DNS-трафика.', traceTarget: 'DNS-резолвер', traceRun: 'Построить маршрут', traceLoading: 'Трассируем маршрут…', traceInitial: 'Выберите адрес и запустите трассировку.', traceUnavailable: 'Утилита трассировки недоступна.', traceResolveFailed: 'Не удалось разрешить имя цели в IP-адрес.', traceResolved: 'Целевой IP: {address}',
+      speedTitle: 'Тест скорости интернета', speedDescription: 'Измерение выполняется до ближайшего узла Cloudflare с компьютера, где запущен DNS Pulse. Используется ограниченный объём трафика; результат зависит от маршрута и нагрузки.', speedRun: 'Запустить тест скорости', speedLoading: 'Измеряем задержку, загрузку и отдачу. Это может занять до минуты…', speedInitial: 'Тест не запускался.', speedLatency: 'HTTP-задержка', speedDownload: 'Скорость загрузки', speedUpload: 'Скорость отдачи', speedMbit: 'Мбит/с', speedFailure: 'Ошибка измерения: {error}', speedTestComplete: 'Измерение завершено · {time}', speedTestNote: 'Тест передал около 5 МБ на загрузку и 1 МБ на отдачу. Не запускайте его автоматически, если расход трафика нежелателен.',
+      profilesTitle: 'Сохранённые профили DNS', profilesDescription: 'Сохраняются выбранные DNS-адреса и параметры теста. Экспортируйте JSON для переноса на другое устройство.', profileName: 'Название профиля', profileNamePlaceholder: 'Например: Домашняя сеть', saveProfile: 'Сохранить профиль', exportProfiles: 'Экспорт JSON', importProfiles: 'Импорт JSON', noProfiles: 'Профилей пока нет.', loadProfile: 'Применить', deleteProfile: 'Удалить', profileSaved: 'Профиль сохранён.', profileLoaded: 'Профиль применён.', profileDeleted: 'Профиль удалён.', profileImportSuccess: 'Импортировано профилей: {count}.', profileExportEmpty: 'Нет профилей для экспорта.', profileInvalid: 'Файл не похож на профиль DNS Pulse или содержит некорректные данные.', profileTooLarge: 'Размер JSON-файла превышает 200 КБ.', profileStorageError: 'Не удалось сохранить данные в локальном хранилище.', profileServersRequired: 'Выберите хотя бы один DNS-сервер перед сохранением профиля.',
+      monitorTitle: 'Фоновый мониторинг и уведомления', monitorDescription: 'Пока DNS Pulse открыт, приложение повторяет проверки по расписанию и уведомляет при переходе через порог задержки или доступности.', monitorEnabled: 'Включить мониторинг', monitorInterval: 'Интервал проверок', monitorLatencyLimit: 'Порог DNS RTT p50, мс', monitorAvailabilityLimit: 'Минимум ответивших DNS-серверов, %', monitorNotifyPermission: 'Разрешить уведомления', monitorStatusOff: 'Мониторинг выключен.', monitorStatusOn: 'Мониторинг активен · {interval}.', monitorPermissionGranted: 'Уведомления разрешены.', monitorPermissionDenied: 'Уведомления запрещены браузером; измените разрешение в настройках.', monitorPermissionDefault: 'Разрешение запрашивается только после нажатия кнопки.', monitorUnsupported: 'Этот браузер не поддерживает системные уведомления.', monitorAlertTitle: 'DNS Pulse: проблема DNS', monitorAlertAvailability: 'Успешный DNS-ответ получили от {responded} из {total} серверов ({percent}%).', monitorAlertLatency: 'DNS RTT p50 выше порога: {latency} мс.', monitorRecovered: 'Показатели DNS вернулись в заданные пределы.',
+      reportTitle: 'Предпросмотр отчёта поддержки', reportDescription: 'Сначала запустите диагностику. В окне предпросмотра можно включить публичный IP, DNS-адреса и домен по отдельности; по умолчанию чувствительные поля скрыты.', openReport: 'Запустить диагностику и открыть предпросмотр', reportPrivacy: 'Отчёт не отправляется автоматически. Проверьте его и удалите нежелательные сведения перед передачей.',
+      actionFailed: 'Не удалось выполнить запрос.', requestTimeout: 'Превышено время ожидания ответа.', copyForSupport: 'Предпросмотр отчёта для поддержки',
+    },
+    en: {
+      suiteTitle: 'Additional tools',
+      suiteDescription: 'Run history, secure DNS, IPv4/IPv6, monitoring, and a support report preview.',
+      tabHistory: 'History', tabSecure: 'DoH / DoT', tabFamilies: 'IPv4 / IPv6', tabTrace: 'Route trace', tabSpeed: 'Speed test', tabProfiles: 'Profiles', tabMonitor: 'Monitor', tabReport: 'Support report',
+      historyTitle: 'Run history', historyDescription: 'Local DNS and speed-test history. It stays in this browser on this device.', clearHistory: 'Clear history',
+      historyRuns: 'DNS runs', historyAvailability: 'DNS availability', historyLatency: 'Median DNS RTT', speedLatency: 'Latency',
+      dnsLatencyChart: 'DNS RTT by run', dnsAvailabilityChart: 'DNS replies and NOERROR', speedChart: 'Internet speed tests',
+      dnsP50Series: 'p50', dnsP95Series: 'p95', dnsReplySeries: 'replied', dnsOkSeries: 'NOERROR', downloadSeries: 'Download', uploadSeries: 'Upload',
+      historyEmpty: 'History appears after a DNS test completes.', speedHistoryEmpty: 'Run a speed test to build this chart.',
+      dnsHistoryHeading: 'DNS tests', speedHistoryHeading: 'Speed tests', timeColumn: 'Time', respondersColumn: 'DNS replies', successColumn: 'NOERROR', p50Column: 'p50', p95Column: 'p95', durationColumn: 'Duration', downloadColumn: 'Download', uploadColumn: 'Upload',
+      historyClearConfirm: 'Delete saved DNS and speed history?', historyCleared: 'History cleared.',
+      secureTitle: 'DoH and DoT checks', secureDescription: 'Requests run from the computer hosting DNS Pulse. TLS certificates are checked separately and their expiry dates are shown.',
+      secureDomain: 'Query domain', secureRecordType: 'Record type', secureProviders: 'DNS providers', secureRun: 'Test DoH / DoT', secureInitial: 'Select providers and start the check.', secureLoading: 'Checking HTTPS, TLS certificates, and DNS replies…', secureTruncated: 'truncated DNS response',
+      providerColumn: 'Provider', dohColumn: 'DoH', dohCertColumn: 'DoH certificate', dotColumn: 'DoT', dotCertColumn: 'DoT certificate', notSupported: 'Not listed as supported', notChecked: 'Not tested',
+      certValid: 'Certificate valid', certInvalid: 'Certificate invalid', certExpires: 'until {date} · {days} days left', certExpired: 'certificate expired', certUnknown: 'Expiry date unavailable',
+      dnssecTitle: 'DNSSEC check for a domain', dnssecDescription: 'Queries the domain through Cloudflare DoH with DNSSEC enabled and compares signed and known-bogus control names. This checks resolver validation; it is not a full DNS-zone audit.', dnssecRun: 'Check DNSSEC', dnssecLoading: 'Checking the domain and control records…', dnssecInitial: 'DNSSEC has not been checked yet.', dnssecResolverValidates: 'Control checks indicate that the resolver validates DNSSEC.', dnssecResolverNotValidated: 'Control checks did not confirm DNSSEC validation.', dnssecSelectedDomain: 'Selected domain', dnssecSignedControl: 'Signed control', dnssecBogusControl: 'Bogus control', dnssecAdFlag: 'AD flag', dnssecRejected: 'Rejected by resolver', dnssecNotRejected: 'Not rejected or no reply', dnssecRcode: 'Response: {rcode}', yes: 'yes', no: 'no',
+      familyTitle: 'Separate IPv4 and IPv6 tests', familyDescription: 'Checks access to DNS resolvers separately over IPv4 and IPv6. Each path sends A and AAAA queries: the answer type is independent of the IP family used to reach the resolver.', familyRun: 'Compare IPv4 / IPv6 and A / AAAA', familyLoading: 'Checking resolver addresses and records…', familyInitial: 'Run the comparison to see A and AAAA answers for each IP path.', familyV4Title: 'DNS resolver path over IPv4', familyV6Title: 'DNS resolver path over IPv6', resolverColumn: 'DNS resolver', aRecordsColumn: 'A · IPv4 records', aaaaRecordsColumn: 'AAAA · IPv6 records', noFamilyServers: 'No selected addresses for this IP family.', noRecords: 'NOERROR · no records', noDnsReply: 'No DNS reply',
+      traceTitle: 'Route trace to a resolver', traceDescription: 'Shows network hops on the path to the selected DNS resolver. Asterisks mean a hop did not answer a trace probe; they do not prove DNS traffic is lost.', traceTarget: 'DNS resolver', traceRun: 'Trace route', traceLoading: 'Tracing route…', traceInitial: 'Choose an address and start the trace.', traceUnavailable: 'Traceroute utility is unavailable.', traceResolveFailed: 'Could not resolve the target hostname to an IP address.', traceResolved: 'Resolved target IP: {address}',
+      speedTitle: 'Internet speed test', speedDescription: 'Measures the connection from the computer running DNS Pulse to a nearby Cloudflare endpoint. It transfers a limited amount of data; results depend on routing and load.', speedRun: 'Run speed test', speedLoading: 'Measuring latency, download, and upload. This may take up to a minute…', speedInitial: 'No speed test has run yet.', speedLatency: 'HTTP latency', speedDownload: 'Download speed', speedUpload: 'Upload speed', speedMbit: 'Mbps', speedFailure: 'Measurement failed: {error}', speedTestComplete: 'Measurement complete · {time}', speedTestNote: 'The test transfers about 5 MB down and 1 MB up. Do not run it automatically if data usage matters.',
+      profilesTitle: 'Saved DNS profiles', profilesDescription: 'Saves selected DNS addresses and test settings. Export JSON to move a profile to another device.', profileName: 'Profile name', profileNamePlaceholder: 'For example: Home network', saveProfile: 'Save profile', exportProfiles: 'Export JSON', importProfiles: 'Import JSON', noProfiles: 'No saved profiles yet.', loadProfile: 'Apply', deleteProfile: 'Delete', profileSaved: 'Profile saved.', profileLoaded: 'Profile applied.', profileDeleted: 'Profile deleted.', profileImportSuccess: 'Imported profiles: {count}.', profileExportEmpty: 'There are no profiles to export.', profileInvalid: 'This file is not a DNS Pulse profile or contains invalid data.', profileTooLarge: 'The JSON file exceeds 200 KB.', profileStorageError: 'Could not save data to local storage.', profileServersRequired: 'Select at least one DNS server before saving a profile.',
+      monitorTitle: 'Background monitoring and alerts', monitorDescription: 'While DNS Pulse is open, scheduled checks continue and notify you when latency or availability crosses a threshold.', monitorEnabled: 'Enable monitoring', monitorInterval: 'Check interval', monitorLatencyLimit: 'DNS RTT p50 threshold, ms', monitorAvailabilityLimit: 'Minimum responding DNS servers, %', monitorNotifyPermission: 'Allow notifications', monitorStatusOff: 'Monitoring is off.', monitorStatusOn: 'Monitoring is active · {interval}.', monitorPermissionGranted: 'Notifications are allowed.', monitorPermissionDenied: 'Notifications are blocked by the browser; change permission in settings.', monitorPermissionDefault: 'Permission is requested only after clicking the button.', monitorUnsupported: 'This browser does not support system notifications.', monitorAlertTitle: 'DNS Pulse: DNS issue', monitorAlertAvailability: '{responded} of {total} DNS servers returned a valid response ({percent}%).', monitorAlertLatency: 'DNS RTT p50 is above the threshold: {latency} ms.', monitorRecovered: 'DNS metrics returned within the configured thresholds.',
+      reportTitle: 'Support report preview', reportDescription: 'Run diagnostics first. In the preview you can include the public IP, DNS addresses, and queried domain separately; sensitive fields are off by default.', openReport: 'Run diagnostics and open preview', reportPrivacy: 'The report is not sent automatically. Review it and remove anything you do not want to share.',
+      actionFailed: 'The request failed.', requestTimeout: 'The request timed out.', copyForSupport: 'Support report preview',
+    },
+  };
+
+  const root = document.createElement('section');
+  root.id = 'advancedTools';
+  root.className = 'advanced-suite panel';
+  const $ = (selector, parent = root) => parent.querySelector(selector);
+  const $$ = (selector, parent = root) => [...parent.querySelectorAll(selector)];
+  const h = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character]);
+  const tr = (key, values = {}) => {
+    const language = app.getLanguage() === 'en' ? 'en' : 'ru';
+    const template = TEXT[language]?.[key] ?? TEXT.ru[key] ?? key;
+    return String(template).replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? ''));
+  };
+  const locale = () => (app.getLanguage() === 'en' ? 'en-US' : 'ru-RU');
+  const number = (value, digits = 1) => Number.isFinite(Number(value))
+    ? Number(value).toLocaleString(locale(), { maximumFractionDigits: digits, minimumFractionDigits: 0 })
+    : '—';
+  const dateTime = (value) => {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime())
+      ? new Intl.DateTimeFormat(locale(), { dateStyle: 'short', timeStyle: 'short' }).format(date)
+      : '—';
+  };
+  const shortTime = (value) => {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime())
+      ? new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(date)
+      : '—';
+  };
+  const median = (values) => {
+    const sorted = values.filter(Number.isFinite).slice().sort((a, b) => a - b);
+    if (!sorted.length) return null;
+    const middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  };
+  const percentile = (values, p) => {
+    const sorted = values.filter(Number.isFinite).slice().sort((a, b) => a - b);
+    if (!sorted.length) return null;
+    const rank = (Math.max(0, Math.min(100, p)) / 100) * (sorted.length - 1);
+    const lower = Math.floor(rank);
+    const upper = Math.ceil(rank);
+    return sorted[lower] + (sorted[upper] - sorted[lower]) * (rank - lower);
+  };
+  const state = {
+    activeTab: 'history',
+    history: { runs: [], speedTests: [] },
+    profiles: [],
+    monitor: {
+      enabled: false,
+      intervalSeconds: 60,
+      latencyThresholdMs: 150,
+      minimumAvailability: 80,
+      previousAutoRun: null,
+      previousInterval: null,
+      alertActive: false,
+    },
+    secureProviderIds: new Set(['cloudflare', 'google', 'quad9']),
+    secureResult: null,
+    dnssecResult: null,
+    familyResult: null,
+    routeResult: null,
+    speedResult: null,
+    pendingReportPreview: false,
+    lastRunSummary: null,
+  };
+
+  function readStorage(key, fallback) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || 'null');
+      return value ?? fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function loadPersistentState() {
+    const history = readStorage(STORAGE.history, {});
+    state.history = {
+      runs: Array.isArray(history?.runs) ? history.runs.filter((run) => run && typeof run.checkedAt === 'string').slice(0, HISTORY_LIMIT) : [],
+      speedTests: Array.isArray(history?.speedTests) ? history.speedTests.filter((run) => run && typeof run.checkedAt === 'string').slice(0, SPEED_HISTORY_LIMIT) : [],
+    };
+    const rawProfiles = readStorage(STORAGE.profiles, []);
+    state.profiles = Array.isArray(rawProfiles)
+      ? rawProfiles.map((profile) => normalizeProfile(profile)).filter(Boolean).slice(0, PROFILE_LIMIT)
+      : [];
+    const monitor = readStorage(STORAGE.monitor, null);
+    if (monitor && typeof monitor === 'object') {
+      state.monitor = {
+        ...state.monitor,
+        enabled: Boolean(monitor.enabled),
+        intervalSeconds: [30, 60, 120, 300].includes(Number(monitor.intervalSeconds)) ? Number(monitor.intervalSeconds) : 60,
+        latencyThresholdMs: clamp(Number(monitor.latencyThresholdMs), 0, 60_000, 150),
+        minimumAvailability: clamp(Number(monitor.minimumAvailability), 0, 100, 80),
+        previousAutoRun: typeof monitor.previousAutoRun === 'boolean' ? monitor.previousAutoRun : null,
+        previousInterval: [30, 60, 120, 300].includes(Number(monitor.previousInterval)) ? Number(monitor.previousInterval) : null,
+        alertActive: false,
+      };
+    }
+  }
+
+  function clamp(value, min, max, fallback) {
+    return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  }
+
+  function saveHistory() {
+    const saved = writeStorage(STORAGE.history, state.history);
+    if (!saved) setNotice('historyStatus', tr('profileStorageError'), true);
+    return saved;
+  }
+
+  function saveProfiles() {
+    const saved = writeStorage(STORAGE.profiles, state.profiles);
+    if (!saved) setNotice('profileStatus', tr('profileStorageError'), true);
+    return saved;
+  }
+
+  function saveMonitor() {
+    const saved = writeStorage(STORAGE.monitor, state.monitor);
+    if (!saved) setNotice('monitorStatus', tr('profileStorageError'), true);
+    return saved;
+  }
+
+  function setNotice(id, message, isError = false) {
+    const element = document.getElementById(id);
+    if (!element) return;
+    element.textContent = message;
+    element.classList.toggle('is-error', isError);
+  }
+
+  function setTab(tab) {
+    if (!TAB_KEYS.includes(tab)) return;
+    state.activeTab = tab;
+    $$('.advanced-tab').forEach((button) => {
+      const active = button.dataset.advTab === tab;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    $$('[data-adv-panel]').forEach((panel) => {
+      panel.hidden = panel.dataset.advPanel !== tab;
+    });
+  }
+
+  function nameForProvider(provider) {
+    const keys = {
+      cloudflare: 'providerCloudflare', google: 'providerGoogle', quad9: 'providerQuad9', opendns: 'providerOpenDns',
+      adguard: 'providerAdGuard', yandex: 'providerYandex', cleanbrowsing: 'providerCleanBrowsing', comodo: 'providerComodo',
+    };
+    return app.t(keys[provider.id]) || provider.name;
+  }
+
+  function renderSecureProviderOptions() {
+    const container = $('#secureProviderOptions');
+    if (!container) return;
+    const providers = app.getProviders();
+    container.innerHTML = providers.map((provider) => `
+      <label class="advanced-provider-option">
+        <input type="checkbox" data-secure-provider="${h(provider.id)}" ${state.secureProviderIds.has(provider.id) ? 'checked' : ''}>
+        <span>${h(nameForProvider(provider))}</span>
+        <small>${provider.dohUrl ? 'DoH' : '—'}${provider.dotHostname ? ' · DoT' : ''}</small>
+      </label>`).join('');
+  }
+
+  function renderTraceTargets() {
+    const select = $('#advancedTraceAddress');
+    if (!select) return;
+    const servers = app.getSelectedServers();
+    const current = state.routeResult?.target || select.value || servers[0]?.address || '';
+    if (!servers.length) {
+      select.innerHTML = `<option value="">${h(tr('noFamilyServers'))}</option>`;
+      return;
+    }
+    select.innerHTML = servers.map((server) => `<option value="${h(server.address)}">${h(server.name)} · ${h(server.address)}</option>`).join('');
+    if (servers.some((server) => server.address === current)) select.value = current;
+  }
+
+  function renderSuite() {
+    const tabs = TAB_KEYS.map((tab) => `<button class="advanced-tab${state.activeTab === tab ? ' is-active' : ''}" id="advanced-tab-${tab}" type="button" role="tab" aria-controls="advanced-panel-${tab}" aria-selected="${state.activeTab === tab}" tabindex="${state.activeTab === tab ? '0' : '-1'}" data-adv-tab="${tab}">${h(tr(`tab${tab[0].toUpperCase()}${tab.slice(1)}`))}</button>`).join('');
+    root.innerHTML = `
+      <div class="advanced-suite-heading">
+        <div><div class="panel-kicker">DNS PULSE · TOOLS</div><h2>${h(tr('suiteTitle'))}</h2><p>${h(tr('suiteDescription'))}</p></div>
+      </div>
+      <div class="advanced-tabs" role="tablist" aria-label="${h(tr('suiteTitle'))}">${tabs}</div>
+      <div class="advanced-content">
+        <section class="advanced-panel-content" id="advanced-panel-history" role="tabpanel" aria-labelledby="advanced-tab-history" data-adv-panel="history"${state.activeTab === 'history' ? '' : ' hidden'}>
+          <div class="advanced-panel-heading"><div><h3>${h(tr('historyTitle'))}</h3><p>${h(tr('historyDescription'))}</p></div><button class="advanced-button advanced-button-quiet" type="button" data-action="clear-history">${h(tr('clearHistory'))}</button></div>
+          <div id="historySummary" class="advanced-summary-grid"></div>
+          <div class="advanced-history-charts">
+            <figure class="advanced-chart-card"><figcaption>${h(tr('dnsLatencyChart'))}</figcaption><div id="historyDnsChart" class="advanced-svg-chart"></div><div id="historyDnsLegend" class="advanced-chart-legend"></div></figure>
+            <figure class="advanced-chart-card"><figcaption>${h(tr('dnsAvailabilityChart'))}</figcaption><div id="historyAvailabilityChart" class="advanced-svg-chart"></div><div id="historyAvailabilityLegend" class="advanced-chart-legend"></div></figure>
+            <figure class="advanced-chart-card"><figcaption>${h(tr('speedChart'))}</figcaption><div id="historySpeedChart" class="advanced-svg-chart"></div><div id="historySpeedLegend" class="advanced-chart-legend"></div></figure>
+          </div>
+          <div class="advanced-history-tables">
+            <section><h4>${h(tr('dnsHistoryHeading'))}</h4><div class="advanced-table-scroll"><table><thead><tr><th>${h(tr('timeColumn'))}</th><th>${h(tr('respondersColumn'))}</th><th>${h(tr('successColumn'))}</th><th>${h(tr('p50Column'))}</th><th>${h(tr('p95Column'))}</th><th>${h(tr('durationColumn'))}</th></tr></thead><tbody id="dnsHistoryRows"></tbody></table></div></section>
+            <section><h4>${h(tr('speedHistoryHeading'))}</h4><div class="advanced-table-scroll"><table><thead><tr><th>${h(tr('timeColumn'))}</th><th>${h(tr('speedLatency'))}</th><th>${h(tr('downloadColumn'))}</th><th>${h(tr('uploadColumn'))}</th></tr></thead><tbody id="speedHistoryRows"></tbody></table></div></section>
+          </div>
+          <p id="historyStatus" class="advanced-inline-status" aria-live="polite"></p>
+        </section>
+
+        <section class="advanced-panel-content" id="advanced-panel-secure" role="tabpanel" aria-labelledby="advanced-tab-secure" data-adv-panel="secure"${state.activeTab === 'secure' ? '' : ' hidden'}>
+          <div class="advanced-panel-heading"><div><h3>${h(tr('secureTitle'))}</h3><p>${h(tr('secureDescription'))}</p></div></div>
+          <div class="advanced-form-row">
+            <label class="advanced-field"><span>${h(tr('secureDomain'))}</span><input id="secureDnsDomain" maxlength="253" spellcheck="false" autocomplete="off"></label>
+            <label class="advanced-field"><span>${h(tr('secureRecordType'))}</span><select id="secureDnsRecordType"><option value="A">A</option><option value="AAAA">AAAA</option><option value="MX">MX</option><option value="TXT">TXT</option><option value="CNAME">CNAME</option><option value="NS">NS</option></select></label>
+            <button class="advanced-button advanced-button-primary" type="button" data-action="secure-test">${h(tr('secureRun'))}</button>
+          </div>
+          <fieldset class="advanced-provider-picker"><legend>${h(tr('secureProviders'))}</legend><div id="secureProviderOptions" class="advanced-provider-grid"></div></fieldset>
+          <p id="secureDnsStatus" class="advanced-inline-status" aria-live="polite">${h(tr('secureInitial'))}</p>
+          <div id="secureDnsResults" class="advanced-table-scroll"></div>
+          <div class="advanced-feature-divider"></div>
+          <div class="advanced-panel-heading advanced-compact-heading"><div><h3>${h(tr('dnssecTitle'))}</h3><p>${h(tr('dnssecDescription'))}</p></div><button class="advanced-button" type="button" data-action="dnssec-test">${h(tr('dnssecRun'))}</button></div>
+          <p id="dnssecStatus" class="advanced-inline-status" aria-live="polite">${h(tr('dnssecInitial'))}</p>
+          <div id="dnssecResults" class="advanced-result-grid"></div>
+        </section>
+
+        <section class="advanced-panel-content" id="advanced-panel-families" role="tabpanel" aria-labelledby="advanced-tab-families" data-adv-panel="families"${state.activeTab === 'families' ? '' : ' hidden'}>
+          <div class="advanced-panel-heading"><div><h3>${h(tr('familyTitle'))}</h3><p>${h(tr('familyDescription'))}</p></div><button class="advanced-button advanced-button-primary" type="button" data-action="family-test">${h(tr('familyRun'))}</button></div>
+          <p id="familyStatus" class="advanced-inline-status" aria-live="polite">${h(tr('familyInitial'))}</p>
+          <div id="familyResults" class="advanced-family-results"></div>
+        </section>
+
+        <section class="advanced-panel-content" id="advanced-panel-trace" role="tabpanel" aria-labelledby="advanced-tab-trace" data-adv-panel="trace"${state.activeTab === 'trace' ? '' : ' hidden'}>
+          <div class="advanced-panel-heading"><div><h3>${h(tr('traceTitle'))}</h3><p>${h(tr('traceDescription'))}</p></div></div>
+          <div class="advanced-form-row advanced-trace-row"><label class="advanced-field"><span>${h(tr('traceTarget'))}</span><select id="advancedTraceAddress"></select></label><button class="advanced-button advanced-button-primary" type="button" data-action="trace-route">${h(tr('traceRun'))}</button></div>
+          <p id="traceStatus" class="advanced-inline-status" aria-live="polite">${h(tr('traceInitial'))}</p>
+          <div id="traceResults" class="advanced-trace-result"></div>
+        </section>
+
+        <section class="advanced-panel-content" id="advanced-panel-speed" role="tabpanel" aria-labelledby="advanced-tab-speed" data-adv-panel="speed"${state.activeTab === 'speed' ? '' : ' hidden'}>
+          <div class="advanced-panel-heading"><div><h3>${h(tr('speedTitle'))}</h3><p>${h(tr('speedDescription'))}</p></div><button class="advanced-button advanced-button-primary" type="button" data-action="speed-test">${h(tr('speedRun'))}</button></div>
+          <p class="advanced-info-note">${h(tr('speedTestNote'))}</p>
+          <p id="speedStatus" class="advanced-inline-status" aria-live="polite">${h(tr('speedInitial'))}</p>
+          <div id="speedResults" class="advanced-speed-results"></div>
+        </section>
+
+        <section class="advanced-panel-content" id="advanced-panel-profiles" role="tabpanel" aria-labelledby="advanced-tab-profiles" data-adv-panel="profiles"${state.activeTab === 'profiles' ? '' : ' hidden'}>
+          <div class="advanced-panel-heading"><div><h3>${h(tr('profilesTitle'))}</h3><p>${h(tr('profilesDescription'))}</p></div><div class="advanced-profile-file-actions"><button class="advanced-button" type="button" data-action="export-profiles">${h(tr('exportProfiles'))}</button><label class="advanced-button advanced-file-button">${h(tr('importProfiles'))}<input id="profileImportFile" type="file" accept="application/json,.json" hidden></label></div></div>
+          <div class="advanced-profile-create"><label class="advanced-field"><span>${h(tr('profileName'))}</span><input id="profileNameInput" maxlength="80" placeholder="${h(tr('profileNamePlaceholder'))}"></label><button class="advanced-button advanced-button-primary" type="button" data-action="save-profile">${h(tr('saveProfile'))}</button></div>
+          <p id="profileStatus" class="advanced-inline-status" aria-live="polite"></p>
+          <div id="savedProfiles" class="advanced-profile-list"></div>
+        </section>
+
+        <section class="advanced-panel-content" id="advanced-panel-monitor" role="tabpanel" aria-labelledby="advanced-tab-monitor" data-adv-panel="monitor"${state.activeTab === 'monitor' ? '' : ' hidden'}>
+          <div class="advanced-panel-heading"><div><h3>${h(tr('monitorTitle'))}</h3><p>${h(tr('monitorDescription'))}</p></div></div>
+          <label class="advanced-monitor-toggle"><input id="monitorEnabled" type="checkbox"><span>${h(tr('monitorEnabled'))}</span></label>
+          <div class="advanced-form-grid">
+            <label class="advanced-field"><span>${h(tr('monitorInterval'))}</span><select id="monitorInterval"><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select></label>
+            <label class="advanced-field"><span>${h(tr('monitorLatencyLimit'))}</span><input id="monitorLatencyThreshold" type="number" min="0" max="60000" step="5"></label>
+            <label class="advanced-field"><span>${h(tr('monitorAvailabilityLimit'))}</span><input id="monitorAvailabilityThreshold" type="number" min="0" max="100" step="5"></label>
+          </div>
+          <div class="advanced-monitor-actions"><button class="advanced-button" type="button" data-action="notification-permission">${h(tr('monitorNotifyPermission'))}</button><span id="monitorPermissionStatus" class="advanced-inline-status"></span></div>
+          <p id="monitorStatus" class="advanced-monitor-status" aria-live="polite"></p>
+        </section>
+
+        <section class="advanced-panel-content" id="advanced-panel-report" role="tabpanel" aria-labelledby="advanced-tab-report" data-adv-panel="report"${state.activeTab === 'report' ? '' : ' hidden'}>
+          <div class="advanced-panel-heading"><div><h3>${h(tr('reportTitle'))}</h3><p>${h(tr('reportDescription'))}</p></div></div>
+          <p class="advanced-info-note">${h(tr('reportPrivacy'))}</p>
+          <button class="advanced-button advanced-button-primary" type="button" data-action="open-report">${h(tr('openReport'))}</button>
+        </section>
+      </div>`;
+
+    renderSecureProviderOptions();
+    renderTraceTargets();
+    renderHistory();
+    renderProfiles();
+    renderMonitor();
+    renderSecureResults();
+    renderDnssecResults();
+    renderFamilyResults();
+    renderRouteResults();
+    renderSpeedResults();
+    setTab(state.activeTab);
+  }
+
+  function summarizeDnsRun(detail) {
+    const results = Array.isArray(detail?.results) ? detail.results : [];
+    const dnsTested = results.filter((result) => result.dns?.tested);
+    const dnsResponded = dnsTested.filter((result) => result.dns?.responded);
+    const dnsOk = dnsTested.filter((result) => result.dns?.responded && result.dns?.rcode === 0 && !result.dns?.truncated);
+    const dnsAvailable = dnsTested.filter((result) => result.dns?.responded && [0, 3].includes(result.dns?.rcode) && !result.dns?.truncated);
+    const pingTested = results.filter((result) => result.ping?.tested);
+    const pingReachable = pingTested.filter((result) => result.ping?.reachable);
+    const samples = dnsResponded.flatMap((result) => (
+      Array.isArray(result.dns.samplesMs) && result.dns.samplesMs.length
+        ? result.dns.samplesMs.filter(Number.isFinite)
+        : (Number.isFinite(result.dns.ms) ? [result.dns.ms] : [])
+    ));
+    return {
+      checkedAt: detail.checkedAt || new Date().toISOString(),
+      durationMs: Number.isFinite(detail.durationMs) ? detail.durationMs : null,
+      serverCount: results.length,
+      dnsTested: dnsTested.length,
+      dnsResponded: dnsResponded.length,
+      dnsOk: dnsOk.length,
+      dnsAvailable: dnsAvailable.length,
+      dnsReplyPercent: dnsTested.length ? (dnsResponded.length / dnsTested.length) * 100 : null,
+      dnsAvailabilityPercent: dnsTested.length ? (dnsAvailable.length / dnsTested.length) * 100 : null,
+      dnsOkPercent: dnsTested.length ? (dnsOk.length / dnsTested.length) * 100 : null,
+      pingTested: pingTested.length,
+      pingReachable: pingReachable.length,
+      pingPercent: pingTested.length ? (pingReachable.length / pingTested.length) * 100 : null,
+      dnsP50: median(samples),
+      dnsP95: percentile(samples, 95),
+      recordType: String(detail.settings?.recordType || ''),
+    };
+  }
+
+  function recordDnsRun(detail) {
+    const summary = summarizeDnsRun(detail);
+    if (summary.dnsTested === 0) return;
+    state.lastRunSummary = summary;
+    state.history.runs.unshift(summary);
+    state.history.runs = state.history.runs.slice(0, HISTORY_LIMIT);
+    saveHistory();
+    renderHistory();
+    checkMonitor(summary);
+  }
+
+  function renderHistory() {
+    const summary = $('#historySummary');
+    const dnsRows = $('#dnsHistoryRows');
+    const speedRows = $('#speedHistoryRows');
+    if (!summary || !dnsRows || !speedRows) return;
+    const latest = state.history.runs[0];
+    summary.innerHTML = [
+      [tr('historyRuns'), number(state.history.runs.length, 0)],
+      [tr('historyAvailability'), latest?.dnsAvailabilityPercent == null ? '—' : `${number(latest.dnsAvailabilityPercent, 0)}%`],
+      [tr('historyLatency'), latest?.dnsP50 == null ? '—' : `${number(latest.dnsP50)} ms`],
+    ].map(([label, value]) => `<article class="advanced-summary-card"><span>${h(label)}</span><strong>${h(value)}</strong></article>`).join('');
+
+    const chronologicalRuns = [...state.history.runs].reverse();
+    renderLineChart($('#historyDnsChart'), chronologicalRuns, [
+      { key: 'dnsP50', label: tr('dnsP50Series'), color: '#3d72f6' },
+      { key: 'dnsP95', label: tr('dnsP95Series'), color: '#d49427' },
+    ], { max: null, suffix: ' ms', empty: tr('historyEmpty') });
+    renderLegend($('#historyDnsLegend'), [
+      { label: tr('dnsP50Series'), color: '#3d72f6' },
+      { label: tr('dnsP95Series'), color: '#d49427' },
+    ]);
+    renderLineChart($('#historyAvailabilityChart'), chronologicalRuns, [
+      { key: 'dnsReplyPercent', label: tr('dnsReplySeries'), color: '#3d72f6' },
+      { key: 'dnsOkPercent', label: tr('dnsOkSeries'), color: '#24a879' },
+    ], { max: 100, suffix: '%', empty: tr('historyEmpty') });
+    renderLegend($('#historyAvailabilityLegend'), [
+      { label: tr('dnsReplySeries'), color: '#3d72f6' },
+      { label: tr('dnsOkSeries'), color: '#24a879' },
+    ]);
+    const chronologicalSpeed = [...state.history.speedTests].reverse();
+    renderLineChart($('#historySpeedChart'), chronologicalSpeed, [
+      { key: 'downloadMbps', label: tr('downloadSeries'), color: '#3d72f6' },
+      { key: 'uploadMbps', label: tr('uploadSeries'), color: '#24a879' },
+    ], { max: null, suffix: ` ${tr('speedMbit')}`, empty: tr('speedHistoryEmpty') });
+    renderLegend($('#historySpeedLegend'), [
+      { label: tr('downloadSeries'), color: '#3d72f6' },
+      { label: tr('uploadSeries'), color: '#24a879' },
+    ]);
+
+    dnsRows.innerHTML = state.history.runs.length
+      ? state.history.runs.slice(0, 12).map((run) => `<tr>
+          <td>${h(dateTime(run.checkedAt))}</td>
+          <td>${h(run.dnsResponded)}/${h(run.dnsTested)}</td>
+          <td>${h(run.dnsOk)}/${h(run.dnsTested)}</td>
+          <td>${run.dnsP50 == null ? '—' : `${h(number(run.dnsP50))} ms`}</td>
+          <td>${run.dnsP95 == null ? '—' : `${h(number(run.dnsP95))} ms`}</td>
+          <td>${run.durationMs == null ? '—' : `${h(number(run.durationMs / 1000))} s`}</td>
+        </tr>`).join('')
+      : `<tr><td colspan="6" class="advanced-empty-cell">${h(tr('historyEmpty'))}</td></tr>`;
+    speedRows.innerHTML = state.history.speedTests.length
+      ? state.history.speedTests.slice(0, 12).map((run) => `<tr>
+          <td>${h(dateTime(run.checkedAt))}</td>
+          <td>${run.latencyMs == null ? '—' : `${h(number(run.latencyMs))} ms`}</td>
+          <td>${run.downloadMbps == null ? '—' : `${h(number(run.downloadMbps))} ${h(tr('speedMbit'))}`}</td>
+          <td>${run.uploadMbps == null ? '—' : `${h(number(run.uploadMbps))} ${h(tr('speedMbit'))}`}</td>
+        </tr>`).join('')
+      : `<tr><td colspan="4" class="advanced-empty-cell">${h(tr('speedHistoryEmpty'))}</td></tr>`;
+  }
+
+  function renderLegend(container, series) {
+    if (!container) return;
+    container.innerHTML = series.map((item) => `<span><i style="--series-color:${item.color}"></i>${h(item.label)}</span>`).join('');
+  }
+
+  function renderLineChart(container, records, series, options = {}) {
+    if (!container) return;
+    const getValue = (record, key) => {
+      const raw = record?.[key];
+      if (raw === null || raw === undefined || raw === '') return null;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : null;
+    };
+    const values = records.flatMap((record) => series.map((item) => getValue(record, item.key)).filter((value) => value !== null));
+    if (!records.length || !values.length) {
+      container.innerHTML = `<div class="advanced-chart-empty">${h(options.empty || tr('historyEmpty'))}</div>`;
+      return;
+    }
+    const width = 620;
+    const height = 175;
+    const left = 42;
+    const right = 14;
+    const top = 12;
+    const bottom = 27;
+    const plotWidth = width - left - right;
+    const plotHeight = height - top - bottom;
+    const max = Number.isFinite(options.max) ? options.max : Math.max(...values, 1);
+    const safeMax = max > 0 ? max : 1;
+    const coordinateX = (index) => left + (records.length < 2 ? plotWidth / 2 : (index / (records.length - 1)) * plotWidth);
+    const coordinateY = (value) => top + plotHeight - (Math.max(0, value) / safeMax) * plotHeight;
+    const grid = [0, 0.5, 1].map((ratio) => {
+      const y = top + plotHeight - ratio * plotHeight;
+      const label = number(safeMax * ratio, safeMax > 100 ? 0 : 1);
+      return `<line x1="${left}" y1="${y.toFixed(1)}" x2="${width - right}" y2="${y.toFixed(1)}" stroke="#e9eef5" stroke-width="1"/><text x="${left - 7}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#8491a5" font-size="9">${h(label)}</text>`;
+    }).join('');
+    const paths = series.map((item) => {
+      const points = records.map((record, index) => {
+        const value = getValue(record, item.key);
+        return value !== null ? `${coordinateX(index).toFixed(1)},${coordinateY(value).toFixed(1)}` : null;
+      }).filter(Boolean);
+      if (!points.length) return '';
+      const circles = records.map((record, index) => {
+        const value = getValue(record, item.key);
+        if (value === null) return '';
+        const title = `${dateTime(record.checkedAt)} · ${item.label}: ${number(value)}${options.suffix || ''}`;
+        return `<circle cx="${coordinateX(index).toFixed(1)}" cy="${coordinateY(value).toFixed(1)}" r="3.2" fill="${item.color}" stroke="#fff" stroke-width="1.5"><title>${h(title)}</title></circle>`;
+      }).join('');
+      return `<polyline points="${points.join(' ')}" fill="none" stroke="${item.color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${circles}`;
+    }).join('');
+    const firstDate = shortTime(records[0]?.checkedAt);
+    const lastDate = shortTime(records[records.length - 1]?.checkedAt);
+    const axis = `<text x="${left}" y="${height - 6}" fill="#8794a7" font-size="9">${h(firstDate)}</text><text x="${width - right}" y="${height - 6}" text-anchor="end" fill="#8794a7" font-size="9">${h(lastDate)}</text>`;
+    container.innerHTML = `<svg class="advanced-chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${h(series.map((item) => item.label).join(', '))}">${grid}${paths}${axis}</svg>`;
+  }
+
+  function renderProfiles() {
+    const container = $('#savedProfiles');
+    if (!container) return;
+    if (!state.profiles.length) {
+      container.innerHTML = `<p class="advanced-empty-state">${h(tr('noProfiles'))}</p>`;
+      return;
+    }
+    container.innerHTML = state.profiles.map((profile) => `<article class="advanced-profile-card">
+      <div class="advanced-profile-copy"><strong>${h(profile.name)}</strong><small>${h(profile.servers.length)} · ${h(dateTime(profile.savedAt))}</small><div class="advanced-profile-addresses">${h(profile.servers.map((item) => item.address).join(' · '))}</div></div>
+      <div class="advanced-profile-actions"><button class="advanced-button" type="button" data-action="load-profile" data-profile-id="${h(profile.id)}">${h(tr('loadProfile'))}</button><button class="advanced-button advanced-button-danger" type="button" data-action="delete-profile" data-profile-id="${h(profile.id)}">${h(tr('deleteProfile'))}</button></div>
+    </article>`).join('');
+  }
+
+  function normalizeProfile(profile) {
+    if (!profile || typeof profile !== 'object' || typeof profile.name !== 'string' || !Array.isArray(profile.servers)) return null;
+    const name = profile.name.trim().slice(0, 80);
+    const servers = profile.servers.filter((server) => server && typeof server.address === 'string' && server.address.trim().length <= 253)
+      .slice(0, 32).map((server) => ({
+        name: typeof server.name === 'string' ? server.name.slice(0, 80) : '',
+        address: server.address.trim(),
+      })).filter((server) => server.address);
+    if (!name || !servers.length) return null;
+    const rawSettings = profile.settings && typeof profile.settings === 'object' ? profile.settings : {};
+    const settings = {
+      domain: typeof rawSettings.domain === 'string' && rawSettings.domain.length <= 253 ? rawSettings.domain : 'example.com',
+      recordType: ['A', 'AAAA', 'MX', 'TXT', 'CNAME', 'NS'].includes(String(rawSettings.recordType).toUpperCase()) ? String(rawSettings.recordType).toUpperCase() : 'A',
+      attempts: [1, 3, 5].includes(Number(rawSettings.attempts)) ? Number(rawSettings.attempts) : 1,
+      timeoutMs: [1000, 2000, 3000, 5000].includes(Number(rawSettings.timeoutMs)) ? Number(rawSettings.timeoutMs) : 2000,
+      mode: ['both', 'dns', 'ping'].includes(rawSettings.mode) ? rawSettings.mode : 'both',
+      concurrency: [1, 4, 8, 16].includes(Number(rawSettings.concurrency)) ? Number(rawSettings.concurrency) : 16,
+      intervalSeconds: [30, 60, 120, 300].includes(Number(rawSettings.intervalSeconds)) ? Number(rawSettings.intervalSeconds) : 60,
+      autoRun: typeof rawSettings.autoRun === 'boolean' ? rawSettings.autoRun : false,
+    };
+    return {
+      id: typeof profile.id === 'string' && profile.id.length <= 100 ? profile.id : makeId(),
+      name,
+      savedAt: typeof profile.savedAt === 'string' && Number.isFinite(Date.parse(profile.savedAt)) ? profile.savedAt : new Date().toISOString(),
+      servers,
+      settings,
+    };
+  }
+
+  function makeId() {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  function saveCurrentProfile() {
+    const nameInput = $('#profileNameInput');
+    const name = nameInput?.value.trim();
+    const servers = app.getSelectedServers();
+    if (!servers.length) {
+      setNotice('profileStatus', tr('profileServersRequired'), true);
+      return;
+    }
+    if (!name) {
+      setNotice('profileStatus', tr('profileName'), true);
+      nameInput?.focus();
+      return;
+    }
+    const profile = normalizeProfile({ id: makeId(), name, savedAt: new Date().toISOString(), servers, settings: app.getSettings() });
+    if (!profile) {
+      setNotice('profileStatus', tr('profileInvalid'), true);
+      return;
+    }
+    state.profiles.unshift(profile);
+    state.profiles = state.profiles.slice(0, PROFILE_LIMIT);
+    const saved = saveProfiles();
+    renderProfiles();
+    if (saved) setNotice('profileStatus', tr('profileSaved'));
+  }
+
+  function loadProfile(id) {
+    const profile = state.profiles.find((item) => item.id === id);
+    if (!profile) return;
+    app.applyServerProfile(profile);
+    setNotice('profileStatus', tr('profileLoaded'));
+  }
+
+  function deleteProfile(id) {
+    state.profiles = state.profiles.filter((profile) => profile.id !== id);
+    const saved = saveProfiles();
+    renderProfiles();
+    if (saved) setNotice('profileStatus', tr('profileDeleted'));
+  }
+
+  function downloadTextFile(filename, content, type = 'application/json;charset=utf-8') {
+    const blob = new Blob([content], { type });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  function exportProfiles() {
+    if (!state.profiles.length) {
+      setNotice('profileStatus', tr('profileExportEmpty'), true);
+      return;
+    }
+    const output = { format: PROFILE_FORMAT, version: 1, profiles: state.profiles };
+    downloadTextFile(`dns-pulse-profiles-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(output, null, 2));
+    setNotice('profileStatus', tr('exportProfiles'));
+  }
+
+  async function importProfiles(file) {
+    if (!file) return;
+    if (file.size > 200 * 1024) {
+      setNotice('profileStatus', tr('profileTooLarge'), true);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(await file.text());
+      const candidates = Array.isArray(parsed?.profiles) ? parsed.profiles : (parsed?.servers ? [parsed] : []);
+      if (parsed?.format && parsed.format !== PROFILE_FORMAT) throw new Error('format');
+      const imported = candidates.map((profile) => normalizeProfile(profile)).filter(Boolean);
+      if (!imported.length) throw new Error('empty');
+      const merged = [...imported, ...state.profiles];
+      const seen = new Set();
+      state.profiles = merged.filter((profile) => {
+        const key = profile.id || `${profile.name.toLowerCase()}|${profile.servers.map((item) => item.address.toLowerCase()).join(',')}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }).slice(0, PROFILE_LIMIT);
+      const saved = saveProfiles();
+      renderProfiles();
+      if (saved) setNotice('profileStatus', tr('profileImportSuccess', { count: imported.length }));
+    } catch {
+      setNotice('profileStatus', tr('profileInvalid'), true);
+    }
+  }
+
+  async function requestJson(url, body, timeoutMs = 30_000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {}),
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      let data = {};
+      try { data = await response.json(); } catch { /* The local API may have stopped unexpectedly. */ }
+      if (!response.ok) throw new Error(app.translateBackendError?.(data.error) || data.error || tr('actionFailed'));
+      return data;
+    } catch (error) {
+      if (controller.signal.aborted) throw new Error(tr('requestTimeout'));
+      throw new Error(error.message || tr('actionFailed'));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function setButtonBusy(button, busy, busyText) {
+    if (!button) return;
+    if (busy) {
+      button.dataset.originalLabel = button.textContent;
+      button.disabled = true;
+      button.textContent = busyText;
+    } else {
+      button.disabled = false;
+      if (button.dataset.originalLabel) button.textContent = button.dataset.originalLabel;
+      delete button.dataset.originalLabel;
+    }
+  }
+
+  function secureEndpointStatus(metric) {
+    if (!metric?.supported) return { text: tr('notSupported'), className: 'is-muted' };
+    if (!metric.tested) return { text: tr('notChecked'), className: 'is-muted' };
+    if (!metric.responded) return { text: metric.errorCode || tr('noDnsReply'), className: 'is-bad' };
+    if (metric.truncated) return { text: `${number(metric.ms)} ms · ${tr('secureTruncated')}`, className: 'is-warn' };
+    return {
+      text: `${number(metric.ms)} ms · ${metric.rcodeName || 'DNS'}`,
+      className: metric.rcode === 0 ? 'is-good' : 'is-warn',
+    };
+  }
+
+  function certificateStatus(certificate) {
+    if (!certificate) return tr('certUnknown');
+    const validity = certificate.valid ? tr('certValid') : tr('certInvalid');
+    if (certificate.expired) return `${tr('certExpired')} · ${certificate.validTo ? dateTime(certificate.validTo) : ''}`;
+    if (certificate.validTo && Number.isFinite(certificate.daysRemaining)) {
+      return `${validity} · ${tr('certExpires', { date: dateTime(certificate.validTo), days: certificate.daysRemaining })}`;
+    }
+    return `${validity}${certificate.error ? ` · ${certificate.error}` : ` · ${tr('certUnknown')}`}`;
+  }
+
+  function renderSecureResults() {
+    const container = $('#secureDnsResults');
+    if (!container) return;
+    if (!state.secureResult) {
+      container.innerHTML = '';
+      return;
+    }
+    const rows = (state.secureResult.providers || []).map((provider) => {
+      const doh = secureEndpointStatus(provider.doh);
+      const dot = secureEndpointStatus(provider.dot);
+      const dohCertificate = provider.doh?.certificate;
+      const dotCertificate = provider.dot?.certificate;
+      return `<tr>
+        <td>${h(provider.name)}</td>
+        <td><span class="advanced-badge ${doh.className}">${h(doh.text)}</span></td>
+        <td><span class="advanced-certificate ${dohCertificate?.valid ? 'is-good' : (dohCertificate ? 'is-warn' : '')}">${h(certificateStatus(dohCertificate))}</span></td>
+        <td><span class="advanced-badge ${dot.className}">${h(dot.text)}</span></td>
+        <td><span class="advanced-certificate ${dotCertificate?.valid ? 'is-good' : (dotCertificate ? 'is-warn' : '')}">${h(certificateStatus(dotCertificate))}</span></td>
+      </tr>`;
+    }).join('');
+    container.innerHTML = `<table class="advanced-table"><thead><tr><th>${h(tr('providerColumn'))}</th><th>${h(tr('dohColumn'))}</th><th>${h(tr('dohCertColumn'))}</th><th>${h(tr('dotColumn'))}</th><th>${h(tr('dotCertColumn'))}</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="advanced-empty-cell">${h(tr('secureInitial'))}</td></tr>`}</tbody></table>`;
+  }
+
+  async function runSecureDnsTest(button) {
+    const ids = $$('[data-secure-provider]:checked').map((input) => input.dataset.secureProvider);
+    if (!ids.length) {
+      setNotice('secureDnsStatus', tr('secureInitial'), true);
+      return;
+    }
+    const settings = app.getSettings();
+    const domain = $('#secureDnsDomain')?.value.trim() || settings.domain || 'example.com';
+    const recordType = $('#secureDnsRecordType')?.value || settings.recordType || 'A';
+    setButtonBusy(button, true, tr('secureLoading'));
+    setNotice('secureDnsStatus', tr('secureLoading'));
+    try {
+      state.secureResult = await requestJson('/api/secure-dns-test', {
+        providerIds: ids,
+        domain,
+        recordType,
+        timeoutMs: settings.timeoutMs,
+      }, 45_000);
+      renderSecureResults();
+      setNotice('secureDnsStatus', `${tr('secureTitle')} · ${dateTime(state.secureResult.checkedAt)}`);
+    } catch (error) {
+      setNotice('secureDnsStatus', error.message || tr('actionFailed'), true);
+    } finally {
+      setButtonBusy(button, false);
+    }
+  }
+
+  function renderDnssecResults() {
+    const container = $('#dnssecResults');
+    if (!container) return;
+    const data = state.dnssecResult;
+    if (!data) {
+      container.innerHTML = '';
+      return;
+    }
+    const cards = [
+      [tr('dnssecSelectedDomain'), `${tr('dnssecAdFlag')}: ${data.selectedDomain?.authenticatedData ? tr('yes') : tr('no')}${data.selectedDomain?.truncated ? ` · ${tr('secureTruncated')}` : ''}`, `${data.selectedDomain?.rcodeName || '—'} · ${data.selectedDomain?.answerCount ?? 0}`],
+      [tr('dnssecSignedControl'), `${tr('dnssecAdFlag')}: ${data.secureControl?.authenticatedData ? tr('yes') : tr('no')}`, data.secureControl?.error || (data.secureControl?.responded ? 'NOERROR' : tr('noDnsReply'))],
+      [tr('dnssecBogusControl'), data.bogusControl?.rejected ? tr('dnssecRejected') : tr('dnssecNotRejected'), data.bogusControl?.rcodeName || data.bogusControl?.error || '—'],
+    ];
+    container.innerHTML = `<div class="advanced-result-banner ${data.resolverValidatesDnssec ? 'is-good' : 'is-warn'}"><strong>${h(data.resolverValidatesDnssec ? tr('dnssecResolverValidates') : tr('dnssecResolverNotValidated'))}</strong><small>${h(data.resolver || 'Cloudflare DoH')} · ${h(dateTime(data.checkedAt))}</small></div>${cards.map(([title, value, detail]) => `<article class="advanced-result-card"><span>${h(title)}</span><strong>${h(value)}</strong><small>${h(detail)}</small></article>`).join('')}`;
+  }
+
+  async function runDnssecTest(button) {
+    const settings = app.getSettings();
+    const domain = $('#secureDnsDomain')?.value.trim() || settings.domain || 'example.com';
+    const recordType = $('#secureDnsRecordType')?.value || settings.recordType || 'A';
+    setButtonBusy(button, true, tr('dnssecLoading'));
+    setNotice('dnssecStatus', tr('dnssecLoading'));
+    try {
+      state.dnssecResult = await requestJson('/api/dnssec-test', { domain, recordType, timeoutMs: settings.timeoutMs }, 25_000);
+      renderDnssecResults();
+      setNotice('dnssecStatus', `${tr('dnssecTitle')} · ${dateTime(state.dnssecResult.checkedAt)}`);
+    } catch (error) {
+      setNotice('dnssecStatus', error.message || tr('actionFailed'), true);
+    } finally {
+      setButtonBusy(button, false);
+    }
+  }
+
+  function isV4Address(address) { return IPV4_PATTERN.test(String(address || '')); }
+  function isV6Address(address) { return String(address || '').includes(':'); }
+
+  function buildFamilyTargets() {
+    const providers = app.getProviders();
+    const selectedProviderIds = new Set(app.getSelectedProviderIds());
+    const providerV4 = new Set(providers.flatMap((provider) => provider.addresses.map((address) => address.toLowerCase())));
+    const targets = [];
+    const seen = new Set();
+    const add = (name, address, family) => {
+      const key = `${family}|${String(address).toLowerCase()}`;
+      if (!address || seen.has(key) || targets.length >= 64) return;
+      seen.add(key);
+      targets.push({ name, address, family });
+    };
+    for (const server of app.getSelectedServers()) {
+      if (isV6Address(server.address)) add(server.name, server.address, 6);
+      else {
+        add(server.name, server.address, 4);
+        if (!isV4Address(server.address) && !providerV4.has(server.address.toLowerCase())) add(server.name, server.address, 6);
+      }
+    }
+    for (const provider of providers) {
+      if (!selectedProviderIds.has(provider.id)) continue;
+      for (const address of provider.addressesV6 || []) add(nameForProvider(provider), address, 6);
+    }
+    return targets;
+  }
+
+  function formatFamilyMetric(metric, recordType) {
+    if (!metric) return `<span class="advanced-family-value is-muted">—</span>`;
+    if (!metric.responded) return `<span class="advanced-family-value is-bad">${h(metric.errorCode || tr('noDnsReply'))}</span>`;
+    const records = (metric.answers || []).filter((answer) => answer.type === recordType).map((answer) => answer.data);
+    const detail = `${metric.rcodeName || 'DNS'} · ${metric.transport === 'tcp' ? 'TCP/53' : 'UDP/53'} · ${number(metric.ms)} ms`;
+    if (metric.truncated) return `<span class="advanced-family-value is-warn">${h(tr('secureTruncated'))}<small>${h(detail)}</small></span>`;
+    if (!records.length) {
+      const label = metric.rcode === 0 ? tr('noRecords') : (metric.rcodeName || tr('noDnsReply'));
+      return `<span class="advanced-family-value ${metric.rcode === 0 ? 'is-muted' : 'is-warn'}">${h(label)}<small>${h(detail)}</small></span>`;
+    }
+    return `<span class="advanced-family-value is-good"><span>${records.map((record) => `<code>${h(record)}</code>`).join('')}</span><small>${h(detail)}</small></span>`;
+  }
+
+  function renderFamilyResults() {
+    const container = $('#familyResults');
+    if (!container) return;
+    if (!state.familyResult) {
+      container.innerHTML = '';
+      return;
+    }
+    const renderGroup = (family) => {
+      const rows = state.familyResult.results.filter((result) => result.family === family);
+      const title = family === 4 ? tr('familyV4Title') : tr('familyV6Title');
+      if (!rows.length) return `<section class="advanced-family-group"><h4>${h(title)}</h4><p class="advanced-empty-state">${h(tr('noFamilyServers'))}</p></section>`;
+      return `<section class="advanced-family-group"><h4>${h(title)}</h4><div class="advanced-table-scroll"><table class="advanced-table"><thead><tr><th>${h(tr('resolverColumn'))}</th><th>${h(tr('aRecordsColumn'))}</th><th>${h(tr('aaaaRecordsColumn'))}</th></tr></thead><tbody>${rows.map((result) => {
+        const address = result.ip || result.address;
+        const name = `${result.name || 'DNS'} · ${address || '—'}`;
+        if (result.error) return `<tr><td>${h(name)}</td><td colspan="2"><span class="advanced-family-value is-bad">${h(result.error)}</span></td></tr>`;
+        return `<tr><td><strong>${h(name)}</strong></td><td>${formatFamilyMetric(result.a, 'A')}</td><td>${formatFamilyMetric(result.aaaa, 'AAAA')}</td></tr>`;
+      }).join('')}</tbody></table></div></section>`;
+    };
+    container.innerHTML = `${renderGroup(4)}${renderGroup(6)}`;
+  }
+
+  async function runFamilyTest(button) {
+    const servers = buildFamilyTargets();
+    if (!servers.length) {
+      setNotice('familyStatus', tr('noFamilyServers'), true);
+      return;
+    }
+    const settings = app.getSettings();
+    setButtonBusy(button, true, tr('familyLoading'));
+    setNotice('familyStatus', `${tr('familyLoading')} · ${servers.length}`);
+    try {
+      state.familyResult = await requestJson('/api/address-family-test', { servers, settings }, 60_000);
+      renderFamilyResults();
+      setNotice('familyStatus', `${tr('familyTitle')} · ${dateTime(state.familyResult.checkedAt)}`);
+    } catch (error) {
+      setNotice('familyStatus', error.message || tr('actionFailed'), true);
+    } finally {
+      setButtonBusy(button, false);
+    }
+  }
+
+  function renderRouteResults() {
+    const container = $('#traceResults');
+    if (!container) return;
+    if (!state.routeResult) {
+      container.innerHTML = '';
+      return;
+    }
+    const data = state.routeResult;
+    const title = `${data.command || ''}${data.durationMs != null ? ` · ${number(data.durationMs / 1000)} s` : ''}`;
+    const output = data.address
+      ? (data.available ? data.output : `${tr('traceUnavailable')}\n${data.output || ''}`)
+      : `${tr('traceResolveFailed')}\n${data.output || ''}`;
+    container.innerHTML = `<div class="advanced-trace-heading"><strong>${h(data.target || '')}</strong><small>${h(tr('traceResolved', { address: data.address || '—' }))}</small></div><div class="advanced-trace-meta">${h(title)}${data.error ? ` · ${h(data.error)}` : ''}</div><pre>${h(output || tr('traceUnavailable'))}</pre>`;
+  }
+
+  async function runRouteTrace(button) {
+    const address = $('#advancedTraceAddress')?.value;
+    if (!address) {
+      setNotice('traceStatus', tr('noFamilyServers'), true);
+      return;
+    }
+    setButtonBusy(button, true, tr('traceLoading'));
+    setNotice('traceStatus', tr('traceLoading'));
+    try {
+      state.routeResult = await requestJson('/api/route-trace', { address }, 22_000);
+      renderRouteResults();
+      setNotice('traceStatus', `${tr('traceTitle')} · ${dateTime(new Date().toISOString())}`);
+    } catch (error) {
+      setNotice('traceStatus', error.message || tr('actionFailed'), true);
+    } finally {
+      setButtonBusy(button, false);
+    }
+  }
+
+  function addSpeedHistory(result) {
+    const entry = {
+      checkedAt: result.checkedAt || new Date().toISOString(),
+      latencyMs: Number.isFinite(result.latencyMs) ? result.latencyMs : null,
+      downloadMbps: Number.isFinite(result.downloadMbps) ? result.downloadMbps : null,
+      uploadMbps: Number.isFinite(result.uploadMbps) ? result.uploadMbps : null,
+      provider: String(result.provider || 'Cloudflare speed test'),
+    };
+    state.history.speedTests.unshift(entry);
+    state.history.speedTests = state.history.speedTests.slice(0, SPEED_HISTORY_LIMIT);
+    state.speedResult = { ...result, ...entry };
+    saveHistory();
+    renderHistory();
+    renderSpeedResults();
+  }
+
+  function renderSpeedResults() {
+    const container = $('#speedResults');
+    if (!container || !state.speedResult) return;
+    const result = state.speedResult;
+    const cards = [
+      [tr('speedLatency'), result.latencyMs == null ? '—' : `${number(result.latencyMs)} ms`, result.latency?.error],
+      [tr('speedDownload'), result.downloadMbps == null ? '—' : `${number(result.downloadMbps)} ${tr('speedMbit')}`, result.download?.error],
+      [tr('speedUpload'), result.uploadMbps == null ? '—' : `${number(result.uploadMbps)} ${tr('speedMbit')}`, result.upload?.error],
+    ];
+    container.innerHTML = cards.map(([label, value, error]) => `<article class="advanced-speed-card"><span>${h(label)}</span><strong>${h(value)}</strong>${error ? `<small>${h(tr('speedFailure', { error }))}</small>` : ''}</article>`).join('');
+  }
+
+  async function runSpeedTest(button) {
+    setButtonBusy(button, true, tr('speedLoading'));
+    setNotice('speedStatus', tr('speedLoading'));
+    try {
+      const result = await requestJson('/api/speed-test', {}, 90_000);
+      addSpeedHistory(result);
+      setNotice('speedStatus', tr('speedTestComplete', { time: dateTime(result.checkedAt) }));
+    } catch (error) {
+      setNotice('speedStatus', error.message || tr('actionFailed'), true);
+    } finally {
+      setButtonBusy(button, false);
+    }
+  }
+
+  function renderMonitor() {
+    const enabled = $('#monitorEnabled');
+    const interval = $('#monitorInterval');
+    const latency = $('#monitorLatencyThreshold');
+    const availability = $('#monitorAvailabilityThreshold');
+    if (!enabled || !interval || !latency || !availability) return;
+    enabled.checked = state.monitor.enabled;
+    interval.value = String(state.monitor.intervalSeconds);
+    latency.value = String(state.monitor.latencyThresholdMs);
+    availability.value = String(state.monitor.minimumAvailability);
+    const notificationStatus = $('#monitorPermissionStatus');
+    if (notificationStatus) notificationStatus.textContent = getNotificationStatus();
+    const status = $('#monitorStatus');
+    if (status) {
+      const intervalLabel = state.monitor.intervalSeconds < 60
+        ? `${state.monitor.intervalSeconds} s`
+        : `${state.monitor.intervalSeconds / 60} min`;
+      status.textContent = state.monitor.enabled ? tr('monitorStatusOn', { interval: intervalLabel }) : tr('monitorStatusOff');
+      status.classList.toggle('is-active', state.monitor.enabled);
+    }
+  }
+
+  function getNotificationStatus() {
+    if (!('Notification' in window)) return tr('monitorUnsupported');
+    if (Notification.permission === 'granted') return tr('monitorPermissionGranted');
+    if (Notification.permission === 'denied') return tr('monitorPermissionDenied');
+    return tr('monitorPermissionDefault');
+  }
+
+  function setMonitoring(enabled) {
+    if (enabled && !state.monitor.enabled) {
+      const current = app.getSettings();
+      state.monitor.previousAutoRun = current.autoRun;
+      state.monitor.previousInterval = current.intervalSeconds;
+    }
+    state.monitor.enabled = Boolean(enabled);
+    if (state.monitor.enabled) {
+      app.setAutoRun(true, state.monitor.intervalSeconds);
+    } else if (state.monitor.previousAutoRun !== null) {
+      app.setAutoRun(state.monitor.previousAutoRun, state.monitor.previousInterval);
+      state.monitor.previousAutoRun = null;
+      state.monitor.previousInterval = null;
+      state.monitor.alertActive = false;
+    }
+    renderMonitor();
+    saveMonitor();
+  }
+
+  function updateMonitorSettings() {
+    const interval = Number($('#monitorInterval')?.value);
+    const latency = Number($('#monitorLatencyThreshold')?.value);
+    const availability = Number($('#monitorAvailabilityThreshold')?.value);
+    if ([30, 60, 120, 300].includes(interval)) state.monitor.intervalSeconds = interval;
+    state.monitor.latencyThresholdMs = clamp(latency, 0, 60_000, state.monitor.latencyThresholdMs);
+    state.monitor.minimumAvailability = clamp(availability, 0, 100, state.monitor.minimumAvailability);
+    if (state.monitor.enabled) app.setAutoRun(true, state.monitor.intervalSeconds);
+    renderMonitor();
+    saveMonitor();
+  }
+
+  function checkMonitor(summary) {
+    if (!state.monitor.enabled || summary.dnsTested === 0) return;
+    const latencyBad = state.monitor.latencyThresholdMs > 0 && summary.dnsP50 != null && summary.dnsP50 > state.monitor.latencyThresholdMs;
+    const availabilityBad = summary.dnsAvailabilityPercent != null && summary.dnsAvailabilityPercent < state.monitor.minimumAvailability;
+    const alert = latencyBad || availabilityBad;
+    if (!alert) {
+      if (state.monitor.alertActive) {
+        state.monitor.alertActive = false;
+        saveMonitor();
+      }
+      return;
+    }
+    if (state.monitor.alertActive) return;
+    state.monitor.alertActive = true;
+    saveMonitor();
+    const details = [];
+    if (availabilityBad) details.push(tr('monitorAlertAvailability', {
+      responded: summary.dnsAvailable,
+      total: summary.dnsTested,
+      percent: number(summary.dnsAvailabilityPercent, 0),
+    }));
+    if (latencyBad) details.push(tr('monitorAlertLatency', { latency: number(summary.dnsP50) }));
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        const notification = new Notification(tr('monitorAlertTitle'), { body: details.join(' ') });
+        notification.onclick = () => window.focus();
+      } catch {
+        setNotice('monitorStatus', `${details.join(' ')} ${getNotificationStatus()}`, true);
+      }
+    } else {
+      setNotice('monitorStatus', `${details.join(' ')} ${getNotificationStatus()}`, true);
+    }
+  }
+
+  async function requestNotificationPermission() {
+    if (!('Notification' in window)) {
+      renderMonitor();
+      return;
+    }
+    try {
+      await Notification.requestPermission();
+    } catch {
+      // The browser can deny or omit permission prompts; show its current state.
+    }
+    renderMonitor();
+  }
+
+  async function openSupportReport() {
+    state.pendingReportPreview = true;
+    if (app.openDiagnostics) await app.openDiagnostics();
+  }
+
+  function handleClick(event) {
+    const tab = event.target.closest('[data-adv-tab]');
+    if (tab) {
+      setTab(tab.dataset.advTab);
+      return;
+    }
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const action = button.dataset.action;
+    if (action === 'clear-history') {
+      if (!window.confirm(tr('historyClearConfirm'))) return;
+      state.history = { runs: [], speedTests: [] };
+      const saved = saveHistory();
+      renderHistory();
+      if (saved) setNotice('historyStatus', tr('historyCleared'));
+    } else if (action === 'secure-test') runSecureDnsTest(button);
+    else if (action === 'dnssec-test') runDnssecTest(button);
+    else if (action === 'family-test') runFamilyTest(button);
+    else if (action === 'trace-route') runRouteTrace(button);
+    else if (action === 'speed-test') runSpeedTest(button);
+    else if (action === 'save-profile') saveCurrentProfile();
+    else if (action === 'export-profiles') exportProfiles();
+    else if (action === 'load-profile') loadProfile(button.dataset.profileId);
+    else if (action === 'delete-profile') deleteProfile(button.dataset.profileId);
+    else if (action === 'notification-permission') requestNotificationPermission();
+    else if (action === 'open-report') openSupportReport();
+  }
+
+  function handleChange(event) {
+    const target = event.target;
+    if (target.matches('[data-secure-provider]')) {
+      if (target.checked) state.secureProviderIds.add(target.dataset.secureProvider);
+      else state.secureProviderIds.delete(target.dataset.secureProvider);
+    } else if (target.id === 'monitorEnabled') {
+      setMonitoring(target.checked);
+    } else if (['monitorInterval', 'monitorLatencyThreshold', 'monitorAvailabilityThreshold'].includes(target.id)) {
+      updateMonitorSettings();
+    } else if (target.id === 'profileImportFile') {
+      const file = target.files?.[0];
+      importProfiles(file).finally(() => { target.value = ''; });
+    }
+  }
+
+  function handleKeyDown(event) {
+    const tab = event.target.closest('[data-adv-tab]');
+    if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const index = TAB_KEYS.indexOf(tab.dataset.advTab);
+    let next = index;
+    if (event.key === 'ArrowLeft') next = (index + TAB_KEYS.length - 1) % TAB_KEYS.length;
+    else if (event.key === 'ArrowRight') next = (index + 1) % TAB_KEYS.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = TAB_KEYS.length - 1;
+    const button = $(`[data-adv-tab="${TAB_KEYS[next]}"]`);
+    setTab(TAB_KEYS[next]);
+    button?.focus();
+  }
+
+  function renderSecureFormDefaults() {
+    const settings = app.getSettings();
+    const domain = $('#secureDnsDomain');
+    const type = $('#secureDnsRecordType');
+    if (domain) domain.value = settings.domain || 'example.com';
+    if (type && ['A', 'AAAA', 'MX', 'TXT', 'CNAME', 'NS'].includes(settings.recordType)) type.value = settings.recordType;
+  }
+
+  function renderStaticResults() {
+    renderSecureResults();
+    renderDnssecResults();
+    renderFamilyResults();
+    renderRouteResults();
+    renderSpeedResults();
+  }
+
+  root.addEventListener('click', handleClick);
+  root.addEventListener('change', handleChange);
+  root.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('dnspulse:test-complete', (event) => recordDnsRun(event.detail || {}));
+  window.addEventListener('dnspulse:servers-change', renderTraceTargets);
+  window.addEventListener('dnspulse:diagnostics-complete', () => {
+    if (!state.pendingReportPreview) return;
+    state.pendingReportPreview = false;
+    app.openSupportReportPreview?.();
+  });
+  window.addEventListener('dnspulse:language-change', () => {
+    const current = state.activeTab;
+    renderSuite();
+    renderSecureFormDefaults();
+    setTab(current);
+  });
+
+  loadPersistentState();
+  renderSuite();
+  renderSecureFormDefaults();
+  const footer = document.querySelector('.page-footer');
+  if (footer) footer.before(root);
+  else document.querySelector('main')?.append(root);
+  if (state.monitor.enabled) {
+    const current = app.getSettings();
+    if (state.monitor.previousAutoRun === null) state.monitor.previousAutoRun = current.autoRun;
+    if (state.monitor.previousInterval === null) state.monitor.previousInterval = current.intervalSeconds;
+    app.setAutoRun(true, state.monitor.intervalSeconds);
+    saveMonitor();
+  }
+
+  app.getSupplementalReportData = () => {
+    const speed = state.history.speedTests[0];
+    if (!speed) return null;
+    return {
+      internetSpeed: {
+        checkedAt: speed.checkedAt,
+        provider: speed.provider,
+        latencyMs: speed.latencyMs,
+        downloadMbps: speed.downloadMbps,
+        uploadMbps: speed.uploadMbps,
+      },
+    };
+  };
+})();

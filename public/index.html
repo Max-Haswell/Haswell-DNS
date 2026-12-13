@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/styles.css">
   <script>window.DNS_PULSE_VERSION = __DNS_PULSE_VERSION__;</script>
   <script src="/app.js" defer></script>
+  <script src="/advanced.js" defer></script>
 </head>
 <body>
   <div class="page-shell">
@@ -261,6 +262,7 @@
               </article>
             </div>
             <p id="diagnosticConclusion" class="diagnostic-conclusion" data-i18n="diagnosticInitial">Запустите диагностику, чтобы сравнить сетевые пути.</p>
+            <section id="diagnosticHints" class="diagnostic-hints" aria-live="polite" hidden></section>
             <div id="diagnosticTargets" class="diagnostic-targets"></div>
             <div class="diagnostics-footer">
               <label class="report-private-option"><input id="includePublicIpInReport" type="checkbox"><span data-i18n="includePublicIpInReport">Включить публичный IP и провайдера в отчёт</span></label>
@@ -285,9 +287,24 @@
               <div id="bestPingName" class="stat-foot" data-i18n="icmpMayBeDisabled">Может быть отключён</div>
             </article>
             <article class="stat-card stat-amber">
-              <div class="stat-label" data-i18n="statAverageDns">Медианный DNS RTT</div>
+              <div class="stat-label" data-i18n="statAverageDns">DNS RTT p50</div>
               <div class="stat-value"><span id="medianDnsStat">—</span><span class="stat-unit" data-i18n="milliseconds">мс</span></div>
-              <div class="stat-foot" data-i18n="statAverageFoot">Медиана ответивших серверов</div>
+              <div class="stat-foot" data-i18n="statAverageFoot">50-й перцентиль ответов DNS</div>
+            </article>
+            <article class="stat-card stat-amber">
+              <div class="stat-label" data-i18n="statP95Dns">DNS RTT p95</div>
+              <div class="stat-value"><span id="dnsP95Stat">—</span><span class="stat-unit" data-i18n="milliseconds">мс</span></div>
+              <div class="stat-foot" data-i18n="statP95Foot">95-й перцентиль ответов</div>
+            </article>
+            <article class="stat-card stat-green">
+              <div class="stat-label" data-i18n="statJitter">Разброс DNS RTT</div>
+              <div class="stat-value"><span id="dnsJitterStat">—</span><span class="stat-unit" data-i18n="milliseconds">мс</span></div>
+              <div class="stat-foot" data-i18n="statJitterFoot">Медианный min–max между повторами</div>
+            </article>
+            <article class="stat-card stat-purple">
+              <div class="stat-label" data-i18n="statPacketLoss">Потери ICMP</div>
+              <div class="stat-value"><span id="icmpLossStat">—</span><span class="stat-unit">%</span></div>
+              <div class="stat-foot" data-i18n="statPacketLossFoot">Медиана выбранных серверов</div>
             </article>
           </div>
 
@@ -343,12 +360,33 @@
     <dialog id="providerDialog" class="provider-dialog" aria-labelledby="providerDialogTitle">
       <div class="provider-dialog-heading">
         <div>
-          <div id="providerDialogKicker" class="panel-kicker" data-i18n="providerDetailsKicker">DNS-ПРОВАЙДЕР</div>
+          <div id="providerDialogKicker" class="panel-kicker" data-i18n="providerDetailsKicker">СВЕДЕНИЯ О DNS-ПРОВАЙДЕРЕ</div>
           <h2 id="providerDialogTitle">DNS-провайдер</h2>
         </div>
         <button id="closeProviderDialogButton" class="dialog-close-button" type="button" aria-label="Закрыть" data-i18n-aria="closeDialog">×</button>
       </div>
       <div id="providerDialogBody" class="provider-dialog-body"></div>
+    </dialog>
+    <dialog id="supportReportDialog" class="support-report-dialog" aria-labelledby="supportReportTitle">
+      <div class="provider-dialog-heading">
+        <div>
+          <div class="panel-kicker" data-i18n="providerDetailsKicker">DNS PULSE</div>
+          <h2 id="supportReportTitle" data-i18n="supportReportTitle">Предпросмотр отчёта для поддержки</h2>
+          <p class="support-report-description" data-i18n="supportReportDescription">Проверьте JSON перед отправкой. Чувствительные поля исключены по умолчанию.</p>
+        </div>
+        <button id="closeSupportReportButton" class="dialog-close-button" type="button" aria-label="Закрыть предпросмотр" data-i18n-aria="closeReportPreview">×</button>
+      </div>
+      <div class="support-report-options">
+        <label class="report-private-option"><input id="includeReportResolverAddresses" type="checkbox"><span data-i18n="includeResolverAddresses">Включить адреса выбранных DNS-серверов</span></label>
+        <label class="report-private-option"><input id="includeReportSystemDns" type="checkbox"><span data-i18n="includeSystemDns">Включить DNS из настроек ОС и upstream-резолвер</span></label>
+        <label class="report-private-option"><input id="includeReportQueryDomain" type="checkbox"><span data-i18n="includeQueryDomain">Включить запрошенный домен</span></label>
+      </div>
+      <label class="support-report-preview-label" for="supportReportPreview" data-i18n="reportPreviewLabel">Содержимое отчёта</label>
+      <pre id="supportReportPreview" class="support-report-preview" tabindex="0"></pre>
+      <div class="support-report-actions">
+        <button id="copySupportReportButton" class="report-button" type="button" data-i18n="copyReport">Копировать JSON</button>
+        <button id="downloadSupportReportButton" class="report-button report-button-primary" type="button" data-i18n="downloadReport">Скачать JSON</button>
+      </div>
     </dialog>
   </div>
 </body>

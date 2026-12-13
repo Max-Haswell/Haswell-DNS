@@ -8,12 +8,14 @@ const net = require('node:net');
 const dnsModule = require('node:dns');
 const dns = dnsModule.promises;
 const dgram = require('node:dgram');
+const tls = require('node:tls');
 const { execFile } = require('node:child_process');
+const { randomBytes } = require('node:crypto');
 const { domainToASCII } = require('node:url');
 const { createPingResult } = require('./lib/ping-output');
 const { median } = require('./lib/statistics');
+const { DNS_RECORD_TYPES, makeDnsQuery, parseDnsResponse, frameDnsTcpQuery } = require('./lib/dns-wire');
 const { isLocalDeviceAddress, isPublicIpv4, maskLocalSystemDnsServers } = require('./lib/network-profile');
-const { randomInt } = require('node:crypto');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const APP_VERSION = process.env.DNS_PULSE_VERSION || require('./package.json').version;
@@ -25,19 +27,20 @@ const MAX_BODY_BYTES = 24 * 1024;
 const MAX_SERVERS = 32;
 const RESOLVE_TIMEOUT_MS = 3000;
 const DEFAULT_TIMEOUT_MS = 2000;
-const DNS_RECORD_TYPES = { A: 1, AAAA: 28, CNAME: 5, MX: 15, NS: 2, TXT: 16 };
 const ALLOWED_ATTEMPTS = [1, 3, 5];
 const ALLOWED_TIMEOUTS = [1000, 2000, 3000, 5000];
 const ALLOWED_CONCURRENCY = [1, 4, 8, 16];
 const ALLOWED_MODES = ['both', 'dns', 'ping'];
-const RCODE_NAMES = {
-  0: 'NOERROR',
-  1: 'FORMERR',
-  2: 'SERVFAIL',
-  3: 'NXDOMAIN',
-  4: 'NOTIMP',
-  5: 'REFUSED',
-};
+const SECURE_DNS_PROVIDERS = Object.freeze({
+  cloudflare: { name: 'Cloudflare', dohUrl: 'https://cloudflare-dns.com/dns-query', dotHostname: 'one.one.one.one' },
+  google: { name: 'Google', dohUrl: 'https://dns.google/dns-query', dotHostname: 'dns.google' },
+  quad9: { name: 'Quad9', dohUrl: 'https://dns.quad9.net/dns-query', dotHostname: 'dns.quad9.net' },
+  opendns: { name: 'OpenDNS', dohUrl: 'https://doh.opendns.com/dns-query', dotHostname: null },
+  adguard: { name: 'AdGuard', dohUrl: 'https://dns.adguard-dns.com/dns-query', dotHostname: 'dns.adguard-dns.com' },
+  yandex: { name: 'Яндекс DNS', dohUrl: 'https://common.dns.yandex.net/dns-query', dotHostname: 'common.dot.dns.yandex.net' },
+  cleanbrowsing: { name: 'CleanBrowsing', dohUrl: 'https://doh.cleanbrowsing.org/doh/security-filter/', dotHostname: 'security-filter-dns.cleanbrowsing.org' },
+  comodo: { name: 'Comodo', dohUrl: null, dotHostname: null },
+});
 
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -56,6 +59,7 @@ const STATIC_FILES = [
   ['/index.html', 'index.html'],
   ['/styles.css', 'styles.css'],
   ['/app.js', 'app.js'],
+  ['/advanced.js', 'advanced.js'],
   ['/app-icon.svg', 'app-icon.svg'],
   ...PROVIDER_ICON_NAMES.map((name) => [`/icons/${name}.svg`, path.join('icons', `${name}.svg`)]),
 ];
@@ -212,6 +216,28 @@ async function resolveAddress(parsed) {
   return record.address;
 }
 
+async function resolveAddressForFamily(parsed, family) {
+  if (parsed.family) {
+    if (parsed.family !== family) {
+      const error = new Error(`Указанный IP не относится к IPv${family}.`);
+      error.code = 'ADDRESS_FAMILY_MISMATCH';
+      throw error;
+    }
+    return parsed.address;
+  }
+  const records = await withTimeout(
+    dns.lookup(parsed.hostname, { family, all: true, verbatim: true }),
+    RESOLVE_TIMEOUT_MS,
+    `Истекло время определения IPv${family}-адреса DNS-сервера.`
+  );
+  if (!records.length) {
+    const error = new Error(`Для DNS-сервера не найден IPv${family}-адрес.`);
+    error.code = 'NO_ADDRESS_FAMILY';
+    throw error;
+  }
+  return records[0].address;
+}
+
 function getPingArguments(address, timeoutMs, attempts) {
   const family = net.isIP(address);
   if (process.platform === 'win32') {
@@ -235,26 +261,6 @@ function pingHost(address, settings) {
       }
     );
   });
-}
-
-function makeDnsQuery(domain, recordType) {
-  const ascii = domainToASCII(domain);
-  const labels = ascii.split('.');
-  const labelBuffers = labels.map((label) => {
-    const bytes = Buffer.from(label, 'ascii');
-    if (bytes.length === 0 || bytes.length > 63) throw new Error('Некорректное имя DNS-запроса.');
-    return Buffer.concat([Buffer.from([bytes.length]), bytes]);
-  });
-  const questionName = Buffer.concat([...labelBuffers, Buffer.from([0])]);
-  const header = Buffer.alloc(12);
-  const id = randomInt(0, 0x10000);
-  header.writeUInt16BE(id, 0);
-  header.writeUInt16BE(0x0100, 2); // Standard query with recursion desired.
-  header.writeUInt16BE(1, 4); // One question.
-  const question = Buffer.alloc(4);
-  question.writeUInt16BE(DNS_RECORD_TYPES[recordType], 0);
-  question.writeUInt16BE(1, 2); // IN class.
-  return { id, packet: Buffer.concat([header, questionName, question]) };
 }
 
 function dnsFailure(error, errorCode) {
@@ -281,23 +287,6 @@ function networkErrorDetails(error, transport) {
     ETIMEDOUT: `${protocol}: истекло время подключения`,
   };
   return { errorCode, error: messages[errorCode] || `${protocol}: сетевая ошибка (${errorCode})` };
-}
-
-function parseDnsResponse(message, queryId, startedAt) {
-  if (message.length < 12 || message.readUInt16BE(0) !== queryId) return null;
-  const flags = message.readUInt16BE(2);
-  if ((flags & 0x8000) === 0) return null;
-  const rcode = flags & 0x000f;
-  const rcodeName = RCODE_NAMES[rcode] || `RCODE ${rcode}`;
-  return {
-    tested: true,
-    responded: true,
-    ms: Number(process.hrtime.bigint() - startedAt) / 1_000_000,
-    rcode,
-    rcodeName,
-    errorCode: rcode === 0 ? null : `RCODE_${rcode}`,
-    error: rcode === 0 ? null : rcodeName,
-  };
 }
 
 function queryDns(address, settings) {
@@ -391,10 +380,7 @@ function queryDnsTcp(address, settings) {
       socket = net.createConnection({ host: address, port: 53, family });
       socket.setNoDelay(true);
       socket.on('connect', () => {
-        const frame = Buffer.allocUnsafe(query.packet.length + 2);
-        frame.writeUInt16BE(query.packet.length, 0);
-        query.packet.copy(frame, 2);
-        socket.write(frame, (error) => {
+        socket.write(frameDnsTcpQuery(query.packet), (error) => {
           if (error) {
             const details = networkErrorDetails(error, 'tcp');
             finish(dnsFailure(details.error, details.errorCode));
@@ -420,6 +406,325 @@ function queryDnsTcp(address, settings) {
   });
 }
 
+function getTlsCertificateDetails(socket) {
+  const certificate = socket?.getPeerCertificate?.();
+  const validFromMs = certificate?.valid_from ? Date.parse(certificate.valid_from) : NaN;
+  const validToMs = certificate?.valid_to ? Date.parse(certificate.valid_to) : NaN;
+  const validFrom = Number.isFinite(validFromMs) ? new Date(validFromMs).toISOString() : null;
+  const validTo = Number.isFinite(validToMs) ? new Date(validToMs).toISOString() : null;
+  const expired = Number.isFinite(validToMs) && validToMs < Date.now();
+  const notYetValid = Number.isFinite(validFromMs) && validFromMs > Date.now();
+  const authorizationError = socket?.authorizationError ? String(socket.authorizationError) : null;
+  return {
+    valid: Boolean(socket?.authorized) && !expired && !notYetValid,
+    subject: certificate?.subject?.CN || null,
+    validFrom,
+    validTo,
+    daysRemaining: validTo ? Math.floor((validToMs - Date.now()) / 86_400_000) : null,
+    expired,
+    notYetValid,
+    error: authorizationError || (expired ? 'CERTIFICATE_EXPIRED' : (notYetValid ? 'CERTIFICATE_NOT_YET_VALID' : null)),
+  };
+}
+
+function inspectTlsCertificate(hostname, port, timeoutMs) {
+  return new Promise((resolve) => {
+    let socket;
+    let timer;
+    let finished = false;
+    const finish = (result) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      socket?.destroy();
+      resolve(result);
+    };
+    timer = setTimeout(() => finish({ valid: false, error: 'Certificate check timed out.' }), timeoutMs);
+    try {
+      // Keep an invalid or expired certificate available to the report so its
+      // validity dates can still be shown instead of reducing it to a timeout.
+      socket = tls.connect({ host: hostname, port, servername: hostname, rejectUnauthorized: false }, () => {
+        finish(getTlsCertificateDetails(socket));
+      });
+      socket.once('error', (error) => finish({ valid: false, error: error.code || error.message || 'TLS error' }));
+    } catch (error) {
+      finish({ valid: false, error: error.code || error.message || 'TLS error' });
+    }
+  });
+}
+
+async function queryDnsOverHttps(endpoint, settings, { dnssec = false } = {}) {
+  const query = makeDnsQuery(settings.domain, settings.recordType, { dnssec });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), settings.timeoutMs);
+  const startedAt = process.hrtime.bigint();
+  const endpointUrl = new URL(endpoint);
+  const certificatePromise = inspectTlsCertificate(endpointUrl.hostname, endpointUrl.port ? Number(endpointUrl.port) : 443, settings.timeoutMs);
+  try {
+    const response = await fetch(endpointUrl, {
+      method: 'POST',
+      headers: { Accept: 'application/dns-message', 'Content-Type': 'application/dns-message' },
+      body: query.packet,
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!response.ok) throw Object.assign(new Error(`DoH returned HTTP ${response.status}.`), { code: `HTTP_${response.status}` });
+    const message = Buffer.from(await response.arrayBuffer());
+    const result = parseDnsResponse(message, query.id, startedAt);
+    if (!result) throw Object.assign(new Error('DoH returned an invalid DNS message.'), { code: 'INVALID_DNS_RESPONSE' });
+    const certificate = await certificatePromise;
+    return { ...result, transport: 'doh', certificate };
+  } catch (error) {
+    controller.abort();
+    const certificate = await certificatePromise;
+    return {
+      ...dnsFailure(error?.name === 'AbortError' ? 'DoH request timed out.' : (error.message || 'DoH request failed.'), error?.name === 'AbortError' ? 'ETIMEDOUT' : (error.code || 'DOH_ERROR')),
+      transport: 'doh',
+      certificate,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function queryDnsOverTls(hostname, settings) {
+  return new Promise((resolve) => {
+    let query;
+    try {
+      query = makeDnsQuery(settings.domain, settings.recordType);
+    } catch (error) {
+      resolve({ ...dnsFailure(error.message, 'INVALID_QUERY'), transport: 'dot' });
+      return;
+    }
+    const startedAt = process.hrtime.bigint();
+    let socket;
+    let timer;
+    let received = Buffer.alloc(0);
+    let finished = false;
+    let certificate = null;
+    const finish = (result) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      socket?.destroy();
+      resolve({ ...result, transport: 'dot', certificate });
+    };
+    timer = setTimeout(() => finish(dnsFailure('DoT request timed out.', 'ETIMEDOUT')), settings.timeoutMs);
+    try {
+      socket = tls.connect({ host: hostname, port: 853, servername: hostname, rejectUnauthorized: false });
+      socket.once('secureConnect', () => {
+        certificate = getTlsCertificateDetails(socket);
+        if (!certificate.valid) {
+          finish(dnsFailure(certificate.error || 'The DoT certificate is not valid.', 'TLS_CERTIFICATE_INVALID'));
+          return;
+        }
+        socket.write(frameDnsTcpQuery(query.packet));
+      });
+      socket.on('data', (chunk) => {
+        received = Buffer.concat([received, chunk]);
+        if (received.length < 2) return;
+        const messageLength = received.readUInt16BE(0);
+        if (received.length < messageLength + 2) return;
+        const result = parseDnsResponse(received.subarray(2, messageLength + 2), query.id, startedAt);
+        if (result) finish(result);
+      });
+      socket.once('error', (error) => {
+        certificate = { valid: false, error: error.code || error.message || 'TLS error' };
+        finish(dnsFailure(error.message || 'DoT connection failed.', error.code || 'DOT_ERROR'));
+      });
+    } catch (error) {
+      certificate = { valid: false, error: error.code || error.message || 'TLS error' };
+      finish(dnsFailure(error.message || 'DoT connection failed.', error.code || 'DOT_ERROR'));
+    }
+  });
+}
+
+async function runSecureDnsChecks(providerIds, settings) {
+  const selected = [...new Set(providerIds)].filter((id) => Object.hasOwn(SECURE_DNS_PROVIDERS, id));
+  return mapLimit(selected, 4, async (id) => {
+    const provider = SECURE_DNS_PROVIDERS[id];
+    const [doh, dot] = await Promise.all([
+      provider.dohUrl
+        ? queryDnsOverHttps(provider.dohUrl, settings)
+        : Promise.resolve({ tested: false, supported: false, responded: false, transport: 'doh' }),
+      provider.dotHostname
+        ? queryDnsOverTls(provider.dotHostname, settings)
+        : Promise.resolve({ tested: false, supported: false, responded: false, transport: 'dot' }),
+    ]);
+    return { providerId: id, name: provider.name, doh: { supported: Boolean(provider.dohUrl), ...doh }, dot: { supported: Boolean(provider.dotHostname), ...dot } };
+  });
+}
+
+async function runDnssecTest(settings) {
+  const endpoint = 'https://cloudflare-dns.com/dns-query';
+  const [selectedDomain, secureControl, bogusControl] = await Promise.all([
+    queryDnsOverHttps(endpoint, { ...settings, dnssec: true }, { dnssec: true }),
+    queryDnsOverHttps(endpoint, { ...settings, domain: 'cloudflare.com', recordType: 'A' }, { dnssec: true }),
+    queryDnsOverHttps(endpoint, { ...settings, domain: 'dnssec-failed.org', recordType: 'A' }, { dnssec: true }),
+  ]);
+  const secureControlAuthenticated = Boolean(secureControl.responded && secureControl.rcode === 0 && secureControl.authenticatedData);
+  const bogusDomainRejected = Boolean(bogusControl.responded && bogusControl.rcode === 2);
+  return {
+    checkedAt: new Date().toISOString(),
+    domain: settings.domain,
+    resolver: 'Cloudflare DoH',
+    selectedDomain: { responded: selectedDomain.responded, truncated: selectedDomain.truncated, rcode: selectedDomain.rcode, rcodeName: selectedDomain.rcodeName, authenticatedData: selectedDomain.authenticatedData, answerCount: selectedDomain.answerCount, error: selectedDomain.error },
+    secureControl: { responded: secureControl.responded, rcode: secureControl.rcode, authenticatedData: secureControlAuthenticated, error: secureControl.error },
+    bogusControl: { responded: bogusControl.responded, rcode: bogusControl.rcode, rejected: bogusDomainRejected, error: bogusControl.error },
+    resolverValidatesDnssec: secureControlAuthenticated && bogusDomainRejected,
+  };
+}
+
+function runRouteTrace(address, timeoutMs = 14_000) {
+  return new Promise((resolve) => {
+    const isWindows = process.platform === 'win32';
+    const isIpv6 = net.isIP(address) === 6;
+    const candidates = isWindows
+      ? [['tracert.exe', ['-d', ...(isIpv6 ? ['-6'] : []), '-h', '10', '-w', '900', address]]]
+      : [['traceroute', ['-n', ...(isIpv6 ? ['-6'] : []), '-m', '10', '-w', '1', address]], ['tracepath', [...(isIpv6 ? ['-6'] : []), '-n', '-m', '10', address]]];
+    const startedAt = Date.now();
+    const runCandidate = (index) => {
+      const [command, args] = candidates[index];
+      execFile(command, args, { timeout: timeoutMs, windowsHide: true, maxBuffer: 64 * 1024, encoding: 'utf8' }, (error, stdout = '', stderr = '') => {
+        const output = `${stdout}${stderr ? `\n${stderr}` : ''}`.trim().slice(0, 6000);
+        if (error?.code === 'ENOENT' && index + 1 < candidates.length) {
+          runCandidate(index + 1);
+          return;
+        }
+        resolve({
+          available: Boolean(output) || !error,
+          command,
+          output: output || error?.message || 'Traceroute utility is unavailable.',
+          error: error && error.code !== 1 ? error.code || error.message : null,
+          durationMs: Date.now() - startedAt,
+        });
+      });
+    };
+    runCandidate(0);
+  });
+}
+
+async function makeRouteTrace(value) {
+  let parsed;
+  try {
+    parsed = normalizeAddress(value);
+  } catch (error) {
+    throw badRequest(error.message || 'Укажите корректный адрес DNS-сервера.');
+  }
+  let address;
+  try {
+    address = await resolveAddress(parsed);
+  } catch (error) {
+    return {
+      target: parsed.address,
+      address: null,
+      available: false,
+      command: null,
+      output: error.message || 'Не удалось определить IP-адрес цели трассировки.',
+      error: error.code || 'RESOLVE_FAILED',
+      durationMs: null,
+    };
+  }
+  return { target: parsed.address, address, ...await runRouteTrace(address) };
+}
+
+async function probeResolverFamily(entry, settings) {
+  const family = entry.family;
+  if (entry.validationError) {
+    return { name: entry.name, address: entry.address, family, ip: null, error: entry.validationError, a: null, aaaa: null };
+  }
+  try {
+    const resolverAddress = await resolveAddressForFamily(entry.parsed, family);
+    const [a, aaaa] = await Promise.all([
+      queryDnsWithTcpFallback(resolverAddress, { ...settings, recordType: 'A' }),
+      queryDnsWithTcpFallback(resolverAddress, { ...settings, recordType: 'AAAA' }),
+    ]);
+    return { name: entry.name, address: entry.address, family, ip: resolverAddress, error: null, a, aaaa };
+  } catch (error) {
+    return {
+      name: entry.name,
+      address: entry.address,
+      family,
+      ip: null,
+      error: error.message || 'Не удалось определить адрес DNS-сервера для выбранного семейства IP.',
+      errorCode: error.code || 'RESOLVE_FAILED',
+      a: null,
+      aaaa: null,
+    };
+  }
+}
+
+async function measureHttpTransfer(url, init, timeoutMs) {
+  const controller = new AbortController();
+  const startedAt = process.hrtime.bigint();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  timer.unref?.();
+  try {
+    const response = await fetch(url, { ...init, cache: 'no-store', signal: controller.signal });
+    if (!response.ok) {
+      return { ok: false, ms: null, bytes: 0, mbps: null, error: `HTTP_${response.status}` };
+    }
+    const responseBody = await response.arrayBuffer();
+    const responseBytes = responseBody.byteLength;
+    const isUpload = String(init.method || 'GET').toUpperCase() === 'POST';
+    const bytes = isUpload && Buffer.isBuffer(init.body) ? init.body.length : responseBytes;
+    const ms = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
+    const ok = isUpload || responseBytes > 0;
+    return {
+      ok,
+      ms,
+      bytes,
+      responseBytes,
+      mbps: ok && bytes > 0 && ms > 0 ? (bytes * 8) / ms / 1000 : null,
+      error: ok ? null : 'EMPTY_RESPONSE',
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      ms: null,
+      bytes: 0,
+      mbps: null,
+      error: error.name === 'AbortError' ? 'TIMEOUT' : (error.cause?.code || error.code || 'NETWORK_ERROR'),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runInternetSpeedTest() {
+  const host = 'https://speed.cloudflare.com';
+  const timeoutMs = 25_000;
+  const downloadBytes = 5_000_000;
+  const uploadBytes = 1_000_000;
+  const cacheBust = `t=${Date.now()}`;
+  const latency = await measureHttpTransfer(`${host}/__down?bytes=1&${cacheBust}`, {
+    method: 'GET',
+    headers: { 'Cache-Control': 'no-cache', 'Accept-Encoding': 'identity' },
+  }, 8000);
+  const download = await measureHttpTransfer(`${host}/__down?bytes=${downloadBytes}&${cacheBust}`, {
+    method: 'GET',
+    headers: { 'Cache-Control': 'no-cache', 'Accept-Encoding': 'identity' },
+  }, timeoutMs);
+  const upload = await measureHttpTransfer(`${host}/__up?${cacheBust}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-cache' },
+    body: randomBytes(uploadBytes),
+  }, timeoutMs);
+  return {
+    checkedAt: new Date().toISOString(),
+    provider: 'Cloudflare speed test',
+    latencyMs: latency.ok ? latency.ms : null,
+    downloadMbps: download.ok ? download.mbps : null,
+    uploadMbps: upload.ok ? upload.mbps : null,
+    downloadBytes: download.bytes,
+    uploadBytes: upload.bytes,
+    latency,
+    download,
+    upload,
+    note: 'Скорость измеряется от компьютера, на котором запущен DNS Pulse, до ближайшего узла Cloudflare. Результат зависит от маршрута и нагрузки.',
+  };
+}
+
 function makeEntry(value, index) {
   const address = typeof value?.address === 'string' ? value.address.trim() : '';
   const name = typeof value?.name === 'string' && value.name.trim()
@@ -435,27 +740,59 @@ function makeEntry(value, index) {
   return { name, address, parsed, validationError };
 }
 
-async function queryDnsRepeated(address, settings) {
+async function queryDnsRepeated(address, settings, query = queryDns, transport = 'udp') {
   const measurements = [];
   for (let attempt = 0; attempt < settings.attempts; attempt += 1) {
-    measurements.push(await queryDns(address, settings));
+    measurements.push(await query(address, settings));
   }
   const responses = measurements.filter((measurement) => measurement.responded);
   const times = responses.map((measurement) => measurement.ms).filter(Number.isFinite);
-  const successful = responses.find((measurement) => measurement.rcode === 0);
-  const lastResponse = responses[responses.length - 1];
+  const successful = responses.find((measurement) => measurement.rcode === 0 && !measurement.truncated);
+  const lastCompleteResponse = [...responses].reverse().find((measurement) => !measurement.truncated);
+  const lastResponse = lastCompleteResponse || responses[responses.length - 1];
+  const selectedResponse = successful || lastResponse;
+  const answerMap = new Map();
+  for (const measurement of responses) {
+    for (const answer of measurement.answers || []) {
+      answerMap.set(`${answer.name}|${answer.type}|${answer.data}`, answer);
+    }
+  }
   return {
     tested: true,
     responded: responses.length > 0,
     ms: median(times),
     minMs: times.length ? Math.min(...times) : null,
     maxMs: times.length ? Math.max(...times) : null,
+    jitterMs: times.length > 1 ? Math.max(...times) - Math.min(...times) : null,
+    samplesMs: times,
+    answerCount: selectedResponse?.answerCount ?? 0,
+    answers: [...answerMap.values()],
+    authenticatedData: Boolean(selectedResponse?.authenticatedData),
+    truncated: Boolean(selectedResponse?.truncated),
     replies: responses.length,
     attempts: settings.attempts,
+    transport,
     rcode: successful?.rcode ?? lastResponse?.rcode ?? null,
     rcodeName: successful?.rcodeName ?? lastResponse?.rcodeName ?? null,
-    errorCode: successful ? null : (lastResponse?.errorCode || measurements.at(-1)?.errorCode || 'TIMEOUT'),
-    error: successful ? null : (lastResponse?.error || measurements.at(-1)?.error || 'Нет DNS-ответа'),
+    errorCode: selectedResponse?.rcode === 0 ? null : (selectedResponse?.errorCode || measurements.at(-1)?.errorCode || 'TIMEOUT'),
+    error: selectedResponse?.rcode === 0 ? null : (selectedResponse?.error || measurements.at(-1)?.error || 'Нет DNS-ответа'),
+  };
+}
+
+async function queryDnsWithTcpFallback(address, settings) {
+  const udp = await queryDnsRepeated(address, settings, queryDns, 'udp');
+  if (udp.responded && !udp.truncated) return udp;
+  const tcp = await queryDnsRepeated(address, settings, queryDnsTcp, 'tcp');
+  const fallbackReason = udp.truncated ? 'TRUNCATED_RESPONSE' : 'NO_UDP_RESPONSE';
+  if (tcp.responded) {
+    return {
+      ...tcp,
+      udpFallback: { responded: udp.responded, truncated: udp.truncated, reason: fallbackReason, errorCode: udp.errorCode, error: udp.error },
+    };
+  }
+  return {
+    ...udp,
+    tcpFallback: { responded: false, reason: fallbackReason, errorCode: tcp.errorCode, error: tcp.error },
   };
 }
 
@@ -466,7 +803,7 @@ async function probeServer(entry, settings) {
     ip: null,
     family: null,
     ping: { tested: false, reachable: false, ms: null, minMs: null, maxMs: null, replies: 0, attempts: settings.attempts, display: null, error: null },
-    dns: { tested: false, responded: false, ms: null, minMs: null, maxMs: null, replies: 0, attempts: settings.attempts, rcode: null, rcodeName: null, error: null },
+    dns: { tested: false, responded: false, ms: null, minMs: null, maxMs: null, samplesMs: [], jitterMs: null, replies: 0, attempts: settings.attempts, transport: null, rcode: null, rcodeName: null, error: null },
     error: null,
   };
   if (entry.validationError) {
@@ -486,14 +823,14 @@ async function probeServer(entry, settings) {
     : pingHost(ip, settings);
   const dnsTask = settings.mode === 'ping'
     ? Promise.resolve(base.dns)
-    : queryDnsRepeated(ip, settings);
+    : queryDnsWithTcpFallback(ip, settings);
   const [ping, dnsResult] = await Promise.all([pingTask, dnsTask]);
   return { ...base, ip, family, ping, dns: dnsResult };
 }
 
 async function probeServerSafely(entry, settings) {
   const resolveBudgetMs = entry.parsed?.family ? 0 : RESOLVE_TIMEOUT_MS;
-  const dnsBudgetMs = settings.mode === 'ping' ? 0 : settings.timeoutMs * settings.attempts;
+  const dnsBudgetMs = settings.mode === 'ping' ? 0 : settings.timeoutMs * settings.attempts * 2;
   const pingBudgetMs = settings.mode === 'dns' ? 0 : (settings.timeoutMs * settings.attempts) + 1000;
   const deadlineMs = resolveBudgetMs + Math.max(dnsBudgetMs, pingBudgetMs) + 750;
   try {
@@ -733,6 +1070,67 @@ async function handleApi(req, res, pathname) {
     const body = await readJson(req);
     const settings = normalizeDiagnosticSettings(body);
     json(res, 200, await runNetworkDiagnostics(settings));
+    return;
+  }
+
+  if (pathname === '/api/address-family-test' && req.method === 'POST') {
+    const body = await readJson(req);
+    if (!Array.isArray(body.servers) || body.servers.length === 0 || body.servers.length > 64) {
+      throw badRequest('Передайте от 1 до 64 DNS-адресов для IPv4/IPv6-проверки.');
+    }
+    const inputSettings = body.settings && typeof body.settings === 'object' ? body.settings : body;
+    const settings = normalizeTestSettings({ ...inputSettings, recordType: 'A', attempts: 1, mode: 'dns' });
+    const entries = body.servers.map((server, index) => {
+      const family = Number(server?.family);
+      if (family !== 4 && family !== 6) throw badRequest('Для каждого DNS-сервера укажите семейство IPv4 или IPv6.');
+      return { ...makeEntry(server, index), family };
+    });
+    const startedAt = Date.now();
+    const results = await mapLimit(entries, settings.concurrency, (entry) => probeResolverFamily(entry, settings));
+    json(res, 200, {
+      checkedAt: new Date().toISOString(),
+      settings: { domain: settings.domain, timeoutMs: settings.timeoutMs },
+      durationMs: Date.now() - startedAt,
+      results,
+    });
+    return;
+  }
+
+  if (pathname === '/api/speed-test' && req.method === 'POST') {
+    await readJson(req);
+    json(res, 200, await runInternetSpeedTest());
+    return;
+  }
+
+  if (pathname === '/api/secure-dns-test' && req.method === 'POST') {
+    const body = await readJson(req);
+    if (!Array.isArray(body.providerIds) || body.providerIds.length > Object.keys(SECURE_DNS_PROVIDERS).length) {
+      throw badRequest('Выберите DNS-провайдеры для проверки DoH/DoT.');
+    }
+    const providerIds = [...new Set(body.providerIds)].filter((id) => typeof id === 'string' && Object.hasOwn(SECURE_DNS_PROVIDERS, id));
+    if (!providerIds.length) throw badRequest('Не выбраны поддерживаемые DNS-провайдеры.');
+    const settings = normalizeTestSettings({ ...body, attempts: 1, concurrency: 4, mode: 'dns' });
+    json(res, 200, {
+      checkedAt: new Date().toISOString(),
+      domain: settings.domain,
+      recordType: settings.recordType,
+      providers: await runSecureDnsChecks(providerIds, settings),
+    });
+    return;
+  }
+
+  if (pathname === '/api/dnssec-test' && req.method === 'POST') {
+    const body = await readJson(req);
+    const settings = normalizeTestSettings({ ...body, attempts: 1, concurrency: 1, mode: 'dns' });
+    json(res, 200, await runDnssecTest(settings));
+    return;
+  }
+
+  if (pathname === '/api/route-trace' && req.method === 'POST') {
+    const body = await readJson(req);
+    if (typeof body.address !== 'string' || body.address.length > 253) throw badRequest('Укажите адрес DNS-сервера.');
+    const trace = await makeRouteTrace(body.address.trim());
+    json(res, 200, trace);
     return;
   }
 

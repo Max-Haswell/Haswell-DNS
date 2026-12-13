@@ -1,0 +1,73 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const test = require('node:test');
+
+const ROOT = path.join(__dirname, '..');
+
+async function startServer() {
+  const child = spawn(process.execPath, [path.join(ROOT, 'server.js')], {
+    cwd: ROOT,
+    env: { ...process.env, PORT: '0', HOST: '127.0.0.1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let output = '';
+  let startupTimer;
+  const baseUrl = await new Promise((resolve, reject) => {
+    startupTimer = setTimeout(() => reject(new Error(`Server startup timed out. ${output}`)), 5000);
+    child.stdout.on('data', (chunk) => {
+      output += chunk.toString();
+      const match = output.match(/DNS Pulse запущен: http:\/\/127\.0\.0\.1:(\d+)/);
+      if (match) {
+        clearTimeout(startupTimer);
+        resolve(`http://127.0.0.1:${match[1]}`);
+      }
+    });
+    child.stderr.on('data', (chunk) => { output += chunk.toString(); });
+    child.once('error', (error) => {
+      clearTimeout(startupTimer);
+      reject(error);
+    });
+    child.once('exit', (code) => {
+      clearTimeout(startupTimer);
+      reject(new Error(`Server exited before startup (${code}). ${output}`));
+    });
+  });
+  return { child, baseUrl };
+}
+
+async function postJson(baseUrl, pathname, body) {
+  return fetch(`${baseUrl}${pathname}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+test('serves the advanced tools and validates the new API request shapes', async (context) => {
+  const { child, baseUrl } = await startServer();
+  context.after(() => child.kill('SIGTERM'));
+
+  const [home, advanced] = await Promise.all([
+    fetch(`${baseUrl}/`),
+    fetch(`${baseUrl}/advanced.js`),
+  ]);
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /advanced\.js/);
+  assert.equal(advanced.status, 200);
+  assert.match(advanced.headers.get('content-type'), /javascript/);
+  assert.match(await advanced.text(), /DNS over TLS|DoH \/ DoT|DoH/);
+
+  const family = await postJson(baseUrl, '/api/address-family-test', {
+    servers: [{ address: '1.1.1.1', family: 5 }],
+  });
+  assert.equal(family.status, 400);
+
+  const secureDns = await postJson(baseUrl, '/api/secure-dns-test', { providerIds: [] });
+  assert.equal(secureDns.status, 400);
+
+  const trace = await postJson(baseUrl, '/api/route-trace', { address: '-n; harmless-looking-invalid-input' });
+  assert.equal(trace.status, 400);
+});

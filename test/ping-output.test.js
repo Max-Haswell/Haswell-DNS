@@ -42,6 +42,22 @@ test('uses median RTT and preserves the range for repeated ping replies', () => 
   assert.equal(result.minMs, 2);
   assert.equal(result.maxMs, 100);
   assert.equal(result.replies, 3);
+  assert.equal(result.jitterMs, 98);
+  assert.equal(result.lossPercent, 0);
+});
+
+test('reports packet loss from successful ICMP replies and all-lost attempts', () => {
+  const partialOutput = Buffer.from([
+    'Reply from 1.1.1.1: bytes=32 time=12ms TTL=58',
+    'Reply from 1.1.1.1: bytes=32 time=18ms TTL=58',
+  ].join('\r\n'));
+  const partial = createPingResult(null, partialOutput, 4, 'win32');
+  const error = Object.assign(new Error('ping exited with status 1'), { code: 1 });
+  const lost = createPingResult(error, Buffer.from('Request timed out.'), 4, 'win32');
+
+  assert.equal(partial.lossPercent, 50);
+  assert.equal(partial.jitterMs, 6);
+  assert.equal(lost.lossPercent, 100);
 });
 
 test('uses a successful ping exit code when the output code page is unknown', () => {

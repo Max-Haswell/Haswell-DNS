@@ -7,6 +7,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const APP_SOURCE = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const INDEX_SOURCE = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
 function loadClientFunction(name, nextName, extraGlobals = {}) {
   const startMarkers = [`async function ${name}(`, `function ${name}(`];
@@ -41,6 +42,13 @@ test('all UI element references have a matching DOM binding', () => {
   const referenced = new Set([...APP_SOURCE.matchAll(/\belements\.([A-Za-z_$][\w$]*)/g)].map((match) => match[1]));
   const missing = [...referenced].filter((name) => !declared.has(name)).sort();
 
+  assert.deepEqual(missing, []);
+});
+
+test('every app.js DOM id reference exists in index.html', () => {
+  const referenced = new Set([...APP_SOURCE.matchAll(/document\.getElementById\('([^']+)'\)/g)].map((match) => match[1]));
+  const declared = new Set([...INDEX_SOURCE.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
+  const missing = [...referenced].filter((id) => !declared.has(id)).sort();
   assert.deepEqual(missing, []);
 });
 
