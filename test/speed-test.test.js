@@ -1,6 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const http = require('node:http');
+const { Readable } = require('node:stream');
 const test = require('node:test');
 const {
   CALIBRATION_BYTES,
@@ -17,10 +19,15 @@ const {
   chooseTransferSize,
   estimateTransferMbps,
   getAvailableSpeedTestServers,
+  getSpeedTestFetch,
   measureHttpBatch,
   measureHttpTransfer,
   normalizeSelectedSpeedServerId,
+  normalizeSpeedTestDataLimitMb,
+  normalizeSpeedTestIpFamily,
   normalizeSpeedTestLocation,
+  normalizeSpeedTestStreamCount,
+  planSpeedTestDataBudget,
   probeSpeedTestServer,
   runInternetSpeedTest,
   selectNearestSpeedTestServers,
@@ -73,6 +80,74 @@ test('measureHttpBatch totals successful parallel streams and marks partial fail
   assert.ok(Number.isFinite(result.mbps) && result.mbps > 0);
 });
 
+test('measureHttpBatch streams upload bodies and reports live download and upload rates', async () => {
+  const uploadPayloadBytes = 4 * 16_384;
+  let uploadContentLength = null;
+  const server = http.createServer((req, res) => {
+    if (req.method === 'GET') {
+      let chunks = 0;
+      const timer = setInterval(() => {
+        chunks += 1;
+        res.write(Buffer.alloc(16_384, 0x64));
+        if (chunks === 6) {
+          clearInterval(timer);
+          res.end();
+        }
+      }, 60);
+      res.on('close', () => clearInterval(timer));
+      return;
+    }
+    uploadContentLength = req.headers['content-length'] || null;
+    (async () => {
+      for await (const chunk of req) {
+        assert.equal(chunk.length > 0, true);
+      }
+      res.end('ok');
+    })().catch(() => res.destroy());
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  const url = `http://127.0.0.1:${address.port}/transfer`;
+  try {
+    const downloadProgress = [];
+    const download = await measureHttpBatch([{ url, init: { method: 'GET' } }], 5000, {
+      direction: 'download',
+      onProgress: (sample) => downloadProgress.push(sample),
+    });
+    assert.equal(download.ok, true);
+    assert.equal(download.bytes, 6 * 16_384);
+    assert.ok(downloadProgress.some((sample) => sample.bytes > 0 && sample.currentMbps > 0));
+
+    const uploadProgress = [];
+    const upload = await measureHttpBatch([{
+      url,
+      init: { method: 'POST' },
+      bodyBytes: uploadPayloadBytes,
+      bodyFactory: (onBytes) => Readable.from((async function* uploadChunks() {
+        for (let index = 0; index < 4; index += 1) {
+          const chunk = Buffer.alloc(16_384, index);
+          onBytes(chunk.length);
+          yield chunk;
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+      })()),
+    }], 5000, {
+      direction: 'upload',
+      onProgress: (sample) => uploadProgress.push(sample),
+    });
+    assert.equal(upload.ok, true);
+    assert.equal(uploadContentLength, String(uploadPayloadBytes));
+    assert.equal(upload.bytes, uploadPayloadBytes);
+    assert.equal(upload.completedStreams, 1);
+    assert.ok(uploadProgress.some((sample) => sample.bytes > 0 && sample.currentMbps > 0));
+  } finally {
+    await new Promise((resolve) => {
+      server.close(resolve);
+      server.closeAllConnections?.();
+    });
+  }
+});
+
 test('throughput calibration removes the HTTP baseline before estimating link speed', () => {
   assert.ok(Math.abs(estimateTransferMbps({ ok: true, bytes: 1_000_000, ms: 66.666667 }, 40) - 300) < 0.01);
   assert.equal(estimateTransferMbps({ ok: false, bytes: 0, ms: null }, 40), null);
@@ -87,6 +162,35 @@ test('transfer payloads adapt to the measured rate and stay under per-direction 
   assert.equal(fastDownload.bytesPerStream * DOWNLOAD_STREAMS, fastDownload.totalBytes);
   assert.equal(cappedUpload.totalBytes, MAX_UPLOAD_BYTES);
   assert.equal(unknownLink.totalBytes, 1_000_000);
+});
+
+test('speed-test options validate IP family, stream count, and total data budget', () => {
+  assert.equal(normalizeSpeedTestIpFamily(undefined), 'auto');
+  assert.equal(normalizeSpeedTestIpFamily('IPv4'), 4);
+  assert.equal(normalizeSpeedTestIpFamily(6), 6);
+  assert.throws(() => normalizeSpeedTestIpFamily(5), /INVALID_SPEED_TEST_IP_FAMILY/);
+  assert.equal(normalizeSpeedTestStreamCount(1), 1);
+  assert.equal(normalizeSpeedTestStreamCount('8'), 8);
+  assert.throws(() => normalizeSpeedTestStreamCount(3), /INVALID_SPEED_TEST_STREAM_COUNT/);
+  assert.equal(normalizeSpeedTestDataLimitMb(undefined), 360);
+  assert.equal(normalizeSpeedTestDataLimitMb('25'), 25);
+  assert.throws(() => normalizeSpeedTestDataLimitMb(26), /INVALID_SPEED_TEST_DATA_LIMIT/);
+
+  for (const streams of [1, 4, 8]) {
+    const plan = planSpeedTestDataBudget(25, streams);
+    assert.equal(plan.dataLimitBytes, 25_000_000);
+    assert.equal(plan.transferBudgetBytes, plan.dataLimitBytes - CALIBRATION_BYTES - LIBRESPEED_CHUNK_BYTES);
+    assert.ok(plan.downloadBudget + plan.uploadBudget + CALIBRATION_BYTES + LIBRESPEED_CHUNK_BYTES <= plan.dataLimitBytes);
+    assert.equal(plan.downloadBudget % streams, 0);
+    assert.equal(plan.uploadBudget % streams, 0);
+  }
+  const defaultPlan = planSpeedTestDataBudget(360, 4);
+  assert.ok(defaultPlan.downloadBudget <= MAX_DOWNLOAD_BYTES);
+  assert.ok(defaultPlan.uploadBudget <= MAX_UPLOAD_BYTES);
+  assert.ok(defaultPlan.downloadBudget + defaultPlan.uploadBudget <= 358_000_000);
+  assert.equal(typeof getSpeedTestFetch(4), 'function');
+  assert.equal(typeof getSpeedTestFetch(6), 'function');
+  assert.throws(() => getSpeedTestFetch(5), /INVALID_SPEED_TEST_IP_FAMILY/);
 });
 
 test('runInternetSpeedTest calibrates both directions and uses longer parallel transfer samples', async () => {
@@ -119,6 +223,11 @@ test('runInternetSpeedTest calibrates both directions and uses longer parallel t
         clock += 2_000_000n;
         return fakeResponse({ byteLength: 1 });
       }
+      if (phase.includes('-load-latency-')) {
+        await Promise.resolve();
+        clock += 25_000_000n;
+        return fakeResponse({ byteLength: 1 });
+      }
       if (phase.includes('-latency-')) {
         await Promise.resolve();
         clock += BigInt(latencyDurationsMs[latencyIndex++]) * 1_000_000n;
@@ -141,7 +250,7 @@ test('runInternetSpeedTest calibrates both directions and uses longer parallel t
         maxConcurrentDownloads = Math.max(maxConcurrentDownloads, activeDownloads);
         await Promise.resolve();
         activeDownloads -= 1;
-        clock = downloadBatchStart + 3_500_000_000n;
+        clock = downloadBatchStart + 4_500_000_000n;
         return fakeResponse({ byteLength: bytes });
       }
       if (parsed.pathname === '/__up') {
@@ -150,7 +259,7 @@ test('runInternetSpeedTest calibrates both directions and uses longer parallel t
         maxConcurrentUploads = Math.max(maxConcurrentUploads, activeUploads);
         await Promise.resolve();
         activeUploads -= 1;
-        clock = uploadBatchStart + 3_500_000_000n;
+        clock = uploadBatchStart + 4_500_000_000n;
         return fakeResponse();
       }
       throw new Error(`Unexpected speed-test URL: ${url}`);
@@ -162,23 +271,32 @@ test('runInternetSpeedTest calibrates both directions and uses longer parallel t
   assert.deepEqual(result.latency.samplesMs, [20, 80, 40]);
   assert.ok(Math.abs(result.calibration.downloadMbps - 300) < 0.01);
   assert.ok(Math.abs(result.calibration.uploadMbps - 300) < 0.01);
-  assert.equal(result.downloadBytes, 131_250_000);
-  assert.equal(result.uploadBytes, 131_250_000);
+  assert.equal(result.downloadBytes, 168_750_000);
+  assert.equal(result.uploadBytes, 157_951_424);
+  assert.equal(result.totalDataBytes, 328_701_424);
+  assert.ok(result.totalDataBytes <= result.dataLimitBytes);
+  assert.equal(result.dataLimitBytes, 360_000_000);
+  assert.equal(result.maxDataMb, 360);
+  assert.ok(Number.isFinite(result.serverCpuPercent));
   assert.equal(result.download.completedStreams, DOWNLOAD_STREAMS);
   assert.equal(result.upload.completedStreams, UPLOAD_STREAMS);
-  assert.equal(result.download.mbps, 300);
-  assert.equal(result.upload.mbps, 300);
+  assert.ok(Math.abs(result.download.mbps - 300) < 2);
+  assert.ok(Math.abs(result.upload.mbps - ((result.uploadBytes * 8) / 4500 / 1000)) < 2);
   assert.equal(result.download.targetBytes, result.downloadBytes);
   assert.equal(result.upload.targetBytes, result.uploadBytes);
   assert.equal(maxConcurrentDownloads, DOWNLOAD_STREAMS);
   assert.equal(maxConcurrentUploads, UPLOAD_STREAMS);
-  assert.equal(calls.length, 1 + LATENCY_SAMPLE_COUNT + 2 + DOWNLOAD_STREAMS + UPLOAD_STREAMS);
+  assert.equal(calls.length, 1 + LATENCY_SAMPLE_COUNT + 2 + DOWNLOAD_STREAMS + UPLOAD_STREAMS + 2 + LATENCY_SAMPLE_COUNT);
+  assert.ok(Number.isFinite(result.latency.underDownloadLoad.ms));
+  assert.ok(Number.isFinite(result.latency.underUploadLoad.ms));
+  assert.equal(result.latency.afterLoad.ms, 25);
+  assert.equal(result.latency.afterLoad.samplesMs.length, LATENCY_SAMPLE_COUNT);
   assert.equal(calls.filter((call) => call.phase.includes('-warmup-')).length, 1);
   assert.equal(calls.filter((call) => call.phase.includes('-download-calibration')).length, 1);
   assert.equal(calls.filter((call) => call.phase.includes('-upload-calibration')).length, 1);
-  assert.equal(calls.filter((call) => call.phase.includes('-download-') && !call.phase.includes('calibration')).length, DOWNLOAD_STREAMS);
-  assert.equal(calls.filter((call) => call.phase.includes('-upload-') && !call.phase.includes('calibration')).length, UPLOAD_STREAMS);
-  assert.deepEqual(randomByteSizes, [5, CALIBRATION_BYTES, ...Array(UPLOAD_STREAMS).fill(32_812_500)]);
+  assert.equal(calls.filter((call) => call.phase.includes('-download-') && !call.phase.includes('calibration') && !call.phase.includes('latency')).length, DOWNLOAD_STREAMS);
+  assert.equal(calls.filter((call) => call.phase.includes('-upload-') && !call.phase.includes('calibration') && !call.phase.includes('latency')).length, UPLOAD_STREAMS);
+  assert.deepEqual(randomByteSizes, [5, CALIBRATION_BYTES, ...Array(UPLOAD_STREAMS).fill(result.uploadBytes / UPLOAD_STREAMS)]);
   assert.match(result.note, /not ICMP ping/i);
   assert.match(result.note, /calibrated separately/i);
 });
@@ -235,6 +353,23 @@ test('probeSpeedTestServer measures median uncached HTTP latency and rejects inc
   });
   assert.equal(invalid.ok, false);
   assert.match(invalid.error, /getIpURL/);
+});
+
+test('available speed-test catalog excludes every node that failed its live HTTP probe', async () => {
+  const servers = [
+    { id: 11, name: 'Healthy node', city: 'Tokyo', country: 'Japan' },
+    { id: 12, name: 'Offline node', city: 'Seattle', country: 'United States' },
+  ];
+  const available = await getAvailableSpeedTestServers({
+    servers,
+    probeServerImpl: async (server) => server.id === 11
+      ? { ok: true, pingMs: 28, samplesMs: [28, 27, 29], server }
+      : { ok: false, pingMs: null, samplesMs: [], error: 'TIMEOUT', server },
+  });
+
+  assert.deepEqual(available.map((server) => server.id), ['11']);
+  assert.equal(available[0].available, true);
+  assert.equal(available[0].name, 'Healthy node');
 });
 
 test('selectNearestSpeedTestServers orders reachable nodes by measured latency with bounded concurrency', async () => {
@@ -401,6 +536,66 @@ test('runInternetSpeedTest selects the lowest-latency reachable community node',
   assert.equal(requestedHosts.has('far.test'), false);
   assert.equal(requestedHosts.has('speed.cloudflare.com'), false);
   assert.match(result.note, /bundled LibreSpeed list/i);
+});
+
+test('runInternetSpeedTest streams selection, live throughput and final progress updates', async () => {
+  let clock = 0n;
+  let downloadBatchStart = null;
+  let uploadBatchStart = null;
+  const progress = [];
+  const result = await runInternetSpeedTest({
+    host: 'https://speed.test',
+    nowNs: () => clock,
+    randomBytes: (size) => Buffer.alloc(size),
+    onProgress: (event) => progress.push(event),
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      const bytes = Number(parsed.searchParams.get('bytes')) || 1;
+      if (init.method === 'POST' && Buffer.isBuffer(init.body)) {
+        clock += 500_000_000n;
+        return fakeResponse();
+      }
+      if (init.method === 'POST') {
+        if (uploadBatchStart === null) uploadBatchStart = clock;
+        let received = 0;
+        for await (const chunk of init.body) received += chunk.length;
+        assert.ok(received > 0);
+        clock = uploadBatchStart + 4_500_000_000n;
+        return fakeResponse();
+      }
+      if (bytes === 1) {
+        clock += 10_000_000n;
+        return fakeResponse({ byteLength: 1 });
+      }
+      if (bytes === CALIBRATION_BYTES) {
+        clock += 500_000_000n;
+        return fakeResponse({ byteLength: bytes });
+      }
+      if (downloadBatchStart === null) downloadBatchStart = clock;
+      let read = false;
+      return {
+        ok: true,
+        status: 200,
+        body: {
+          getReader: () => ({
+            read: async () => {
+              if (read) return { done: true };
+              read = true;
+              clock = downloadBatchStart + 4_500_000_000n;
+              return { done: false, value: { byteLength: bytes } };
+            },
+            releaseLock() {},
+          }),
+        },
+      };
+    },
+  });
+
+  assert.equal(result.provider, 'Cloudflare fallback');
+  assert.ok(progress.some((event) => event.phase === 'selection'));
+  assert.ok(progress.some((event) => event.phase === 'download' && event.currentMbps > 0));
+  assert.ok(progress.some((event) => event.phase === 'upload' && event.currentMbps > 0));
+  assert.ok(progress.some((event) => event.phase === 'complete' && event.downloadMbps === result.downloadMbps));
 });
 
 test('runInternetSpeedTest falls back to Cloudflare only after community calibration fails', async () => {

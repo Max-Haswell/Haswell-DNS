@@ -74,7 +74,7 @@ const TRANSLATIONS = {
     speedServerSelect: 'Тестовый узел',
     speedServerOptionDistance: '{server} · около {distance} км · HTTP {latency} мс',
     speedServerOptionLatency: '{server} · HTTP {latency} мс',
-    speedManualUnverified: 'Выбранный узел · проверяем доступность…',
+    speedManualUnverified: 'Выбранный узел · доступность ещё не подтверждена',
     speedAutoOption: 'Автоматически · лучший HTTP-отклик',
     speedLocationPending: 'Определяем приблизительное местоположение по IP…',
     speedLocationLabel: 'Приблизительное местоположение по IP: {location}',
@@ -107,14 +107,61 @@ const TRANSLATIONS = {
     networkInterfaceEthernet: 'Ethernet',
     networkInterfaceWifi: 'Wi‑Fi',
     networkInterfaceCellular: 'Сотовый модем',
+    networkInterfaceVpn: 'VPN-адаптер',
+    networkInterfaceTunnel: 'Туннельный адаптер',
+    networkInterfaceVirtual: 'Виртуальный адаптер',
+    networkInterfaceVirtualSwitch: 'Виртуальный коммутатор',
     networkInterfaceOther: 'Другой адаптер',
-    networkInterfaceNote: 'Показан сетевой интерфейс ПК. Драйвер модема иногда сообщает LTE/4G/5G; GPON/XPON WAN, частоты и данные вышки обычно требуют API конкретного роутера или модема.',
+    networkInterfaceNote: 'Показывается активный интерфейс ПК и маршруты, сообщаемые ОС (Windows, Linux, macOS); Wi‑Fi/Ethernet до роутера не раскрывает тип его WAN. Драйвер может сообщать скорость линка, стандарт/сигнал Wi‑Fi или LTE/4G/5G. VPN, виртуальные адаптеры и несколько маршрутов могут влиять на результат.',
+    networkRouteIpv4: 'Маршрут IPv4',
+    networkRouteIpv6: 'Маршрут IPv6',
+    networkRouteVia: 'шлюз {gateway}',
+    networkRouteMetric: 'метрика {metric}',
+    networkRouteDirect: 'прямой маршрут',
+    networkWifiSignal: 'сигнал',
+    networkWifiChannel: 'канал',
+    networkRouteChanged: 'Обнаружено изменение маршрута. Результаты сети могут отличаться.',
+    confirmNetworkRoute: 'Подтвердить и обновить',
+    networkRouteConfirmPrompt: 'Маршрут изменился. Обновить сетевой профиль и использовать текущий маршрут для следующих тестов?',
+    approximateProviderLabel: '{provider}{asn} · ориентировочно, уверенность: {confidence}',
+    providerConfidenceLow: 'низкая',
+    providerConfidenceMedium: 'средняя',
+    providerConfidenceHigh: 'выше средней',
+    routerApiTitle: 'Необязательно: данные WAN роутера',
+    routerApiNote: 'Определение по ПК не показывает WAN роутера. Для совместимого TR-064 API укажите локальный адрес и учётные данные роутера. Запрос только читает тип WAN и сообщённые роутером скорости; пароль не сохраняется. По HTTP он передаётся в локальной сети без шифрования — используйте только доверенную сеть.',
+    routerHostLabel: 'Адрес',
+    routerProtocolLabel: 'Протокол',
+    routerPortLabel: 'Порт',
+    routerUsernameLabel: 'Имя пользователя',
+    routerPasswordLabel: 'Пароль',
+    routerQueryButton: 'Получить данные WAN',
+    routerApiInitial: 'Поддержка зависит от модели и включённого TR-064 API.',
+    routerApiLoading: 'Запрашиваем только сведения WAN у роутера…',
+    routerApiSuccess: 'Сведения сообщены устройством; это не определение по интерфейсу ПК.',
+    routerWanType: 'Технология WAN',
+    routerWanProvider: 'Оператор/тип доступа',
+    routerWanMaxRates: 'Максимальная скорость по API',
+    routerErrorINVALID_ROUTER_HOST: 'Укажите локальный адрес без схемы и пути.',
+    routerErrorROUTER_HOST_MUST_BE_LOCAL: 'Адрес должен разрешаться только в локальный или приватный IP.',
+    routerErrorROUTER_HOST_LOOKUP_FAILED: 'Не удалось разрешить локальное имя роутера.',
+    routerErrorINVALID_ROUTER_PROTOCOL: 'Допустимы только HTTP и HTTPS.',
+    routerErrorINVALID_ROUTER_PORT: 'Для TR-064 разрешены порты 80, 443, 49000 и 49443.',
+    routerErrorROUTER_AUTH_REQUIRED: 'Введите имя пользователя и пароль роутера.',
+    routerErrorROUTER_API_UNSUPPORTED: 'Совместимый TR-064 API не сообщил параметры WAN.',
+    routerErrorROUTER_API_FAULT: 'Роутер отклонил запрос. Проверьте API и учётные данные.',
+    routerErrorROUTER_HTTP_ERROR: 'TR-064 API вернул HTTP-ошибку.',
+    routerErrorROUTER_REDIRECT_BLOCKED: 'Перенаправление роутера заблокировано.',
+    routerErrorROUTER_REQUEST_TIMEOUT: 'Роутер не ответил вовремя.',
+    routerErrorROUTER_RESPONSE_TOO_LARGE: 'Ответ роутера слишком большой.',
+    routerErrorINVALID_ROUTER_RESPONSE: 'Ответ роутера не распознан.',
+    routerErrorROUTER_REQUEST_FAILED: 'Не удалось выполнить локальный TR-064 запрос.',
+
     externalProfileNoIpNote: 'Публичный IP и провайдер не получены по HTTPS. Нажмите ↻, чтобы повторить.',
     externalProfileTimeoutNote: 'Сервисы определения IP не ответили вовремя; проверьте интернет, DNS и доступ к HTTPS.',
     externalProfileNetworkNote: 'Не удалось подключиться к сервисам определения IP; возможны фильтрация, DNS или временная недоступность.',
     externalProfileInvalidNote: 'Сервисы ответили, но не вернули корректный публичный IP.',
     externalProviderUnavailableNote: 'IP найден, но источники не вернули название провайдера. Это может быть ограничением базы или сетевого пути, а не отсутствием интернета.',
-    systemDnsLabel: 'DNS в настройках Windows',
+    systemDnsLabel: 'DNS в настройках ОС',
     systemDnsEmpty: 'Не найдены в настройках ОС',
     upstreamDnsLabel: 'Внешний DNS-резолвер',
     upstreamDnsUnavailable: 'Не удалось определить через системный DNS',
@@ -543,7 +590,7 @@ const TRANSLATIONS = {
     speedServerSelect: 'Test node',
     speedServerOptionDistance: '{server} · about {distance} km · HTTP {latency} ms',
     speedServerOptionLatency: '{server} · HTTP {latency} ms',
-    speedManualUnverified: 'Selected node · checking availability…',
+    speedManualUnverified: 'Selected node · availability not confirmed',
     speedAutoOption: 'Automatic · lowest measured HTTP latency',
     speedLocationPending: 'Estimating approximate location from IP…',
     speedLocationLabel: 'Approximate IP location: {location}',
@@ -576,14 +623,61 @@ const TRANSLATIONS = {
     networkInterfaceEthernet: 'Ethernet',
     networkInterfaceWifi: 'Wi‑Fi',
     networkInterfaceCellular: 'Cellular modem',
+    networkInterfaceVpn: 'VPN adapter',
+    networkInterfaceTunnel: 'Tunnel adapter',
+    networkInterfaceVirtual: 'Virtual adapter',
+    networkInterfaceVirtualSwitch: 'Virtual switch',
     networkInterfaceOther: 'Other adapter',
-    networkInterfaceNote: 'This shows the PC adapter. A modem driver may expose LTE/4G/5G; GPON/XPON WAN details, radio frequencies, and cell data usually require a router or modem API.',
+    networkInterfaceNote: 'Shows the active PC interface and routes reported by Windows, Linux, or macOS; Wi‑Fi/Ethernet to a router does not reveal its WAN type. Drivers may report link speed, Wi‑Fi standard/signal, or LTE/4G/5G. VPNs, virtual adapters, and competing routes can affect results.',
+    networkRouteIpv4: 'IPv4 route',
+    networkRouteIpv6: 'IPv6 route',
+    networkRouteVia: 'gateway {gateway}',
+    networkRouteMetric: 'metric {metric}',
+    networkRouteDirect: 'direct route',
+    networkWifiSignal: 'signal',
+    networkWifiChannel: 'channel',
+    networkRouteChanged: 'A route change was detected. Network results may differ.',
+    confirmNetworkRoute: 'Confirm and refresh',
+    networkRouteConfirmPrompt: 'The network route changed. Refresh the profile and use the current route for future tests?',
+    approximateProviderLabel: '{provider}{asn} · estimate, confidence: {confidence}',
+    providerConfidenceLow: 'low',
+    providerConfidenceMedium: 'medium',
+    providerConfidenceHigh: 'medium-high',
+    routerApiTitle: 'Optional: router WAN details',
+    routerApiNote: 'The PC interface cannot show the router WAN type. For a compatible TR-064 API, enter the local address and router credentials. The request only reads WAN type and router-reported rates; the password is not saved. HTTP sends it unencrypted on the LAN; use a trusted network only.',
+    routerHostLabel: 'Address',
+    routerProtocolLabel: 'Protocol',
+    routerPortLabel: 'Port',
+    routerUsernameLabel: 'Username',
+    routerPasswordLabel: 'Password',
+    routerQueryButton: 'Read WAN details',
+    routerApiInitial: 'Support depends on the model and whether TR-064 is enabled.',
+    routerApiLoading: 'Reading WAN details from the router…',
+    routerApiSuccess: 'Reported by the device; this is not inferred from the PC interface.',
+    routerWanType: 'WAN technology',
+    routerWanProvider: 'Provider/access type',
+    routerWanMaxRates: 'Maximum rates reported by API',
+    routerErrorINVALID_ROUTER_HOST: 'Enter a local address without a scheme or path.',
+    routerErrorROUTER_HOST_MUST_BE_LOCAL: 'The host must resolve only to a private/local IP address.',
+    routerErrorROUTER_HOST_LOOKUP_FAILED: 'Could not resolve the local router name.',
+    routerErrorINVALID_ROUTER_PROTOCOL: 'Only HTTP and HTTPS are supported.',
+    routerErrorINVALID_ROUTER_PORT: 'Allowed TR-064 ports are 80, 443, 49000, and 49443.',
+    routerErrorROUTER_AUTH_REQUIRED: 'Enter the router username and password.',
+    routerErrorROUTER_API_UNSUPPORTED: 'The compatible TR-064 API did not report WAN details.',
+    routerErrorROUTER_API_FAULT: 'The router rejected the request. Check API access and credentials.',
+    routerErrorROUTER_HTTP_ERROR: 'The TR-064 API returned an HTTP error.',
+    routerErrorROUTER_REDIRECT_BLOCKED: 'Router redirects are blocked for security.',
+    routerErrorROUTER_REQUEST_TIMEOUT: 'The router did not respond in time.',
+    routerErrorROUTER_RESPONSE_TOO_LARGE: 'The router response is too large.',
+    routerErrorINVALID_ROUTER_RESPONSE: 'The router response could not be parsed.',
+    routerErrorROUTER_REQUEST_FAILED: 'The local TR-064 request failed.',
+
     externalProfileNoIpNote: 'Public IP and provider were not returned over HTTPS. Press ↻ to retry.',
     externalProfileTimeoutNote: 'IP lookup services did not respond in time; check connectivity, DNS, and HTTPS access.',
     externalProfileNetworkNote: 'Could not connect to IP lookup services; filtering, DNS, or a temporary outage may be involved.',
     externalProfileInvalidNote: 'The services responded but did not return a valid public IP.',
     externalProviderUnavailableNote: 'IP was found, but the lookup sources did not identify the provider. This may reflect a database or network-path limitation, not a lack of internet access.',
-    systemDnsLabel: 'DNS configured in Windows',
+    systemDnsLabel: 'DNS configured in the OS',
     systemDnsEmpty: 'No DNS servers found in OS settings',
     upstreamDnsLabel: 'External recursive resolver',
     upstreamDnsUnavailable: 'Could not detect through system DNS',
@@ -1027,6 +1121,14 @@ const state = {
   externalIpChecked: false,
   externalProfileError: null,
   internetProvider: null,
+  internetProviderAsn: null,
+  internetProviderConfidence: null,
+  routerProfile: null,
+  routerApiLoading: false,
+  routerApiErrorCode: null,
+  networkRouteSignature: null,
+  networkRouteChangePending: false,
+  routePollTimer: null,
   profileLoading: false,
   profileRequestId: 0,
   profileDeadlineTimer: null,
@@ -1064,6 +1166,17 @@ const elements = {
   externalProfileNote: document.getElementById('externalProfileNote'),
   networkInterfaceValue: document.getElementById('networkInterfaceValue'),
   networkInterfaceDetails: document.getElementById('networkInterfaceDetails'),
+  networkRouteValue: document.getElementById('networkRouteValue'),
+  networkRouteChangeNote: document.getElementById('networkRouteChangeNote'),
+  confirmNetworkRouteButton: document.getElementById('confirmNetworkRouteButton'),
+  routerApiHost: document.getElementById('routerApiHost'),
+  routerApiProtocol: document.getElementById('routerApiProtocol'),
+  routerApiPort: document.getElementById('routerApiPort'),
+  routerApiUsername: document.getElementById('routerApiUsername'),
+  routerApiPassword: document.getElementById('routerApiPassword'),
+  queryRouterProfileButton: document.getElementById('queryRouterProfileButton'),
+  routerApiStatus: document.getElementById('routerApiStatus'),
+  routerWanValue: document.getElementById('routerWanValue'),
   systemDnsValue: document.getElementById('systemDnsValue'),
   upstreamDnsValue: document.getElementById('upstreamDnsValue'),
   refreshNetworkProfileButton: document.getElementById('refreshNetworkProfileButton'),
@@ -3198,14 +3311,123 @@ function classifyExternalLookupFailures(attempts) {
   return 'LOOKUP_FAILED';
 }
 
+function formatNetworkNumber(value, digits = 1) {
+  return Number(value).toLocaleString(state.language === 'en' ? 'en-US' : 'ru-RU', { maximumFractionDigits: digits });
+}
+
+function getNetworkRouteSignature(profile) {
+  const routes = profile?.routes || profile?.networkInterface?.routes;
+  if (!routes || typeof routes !== 'object') return '';
+  const normalize = (items) => (Array.isArray(items) ? items : []).map((route) => [
+    route?.family,
+    route?.interfaceName,
+    route?.interfaceIndex,
+    route?.gateway,
+    route?.metric,
+    route?.interfaceMetric,
+  ]);
+  return JSON.stringify({ ipv4: normalize(routes.ipv4), ipv6: normalize(routes.ipv6) });
+}
+
+function trackNetworkRouteChange(profile) {
+  if (!profile || profile.error) return;
+  const signature = getNetworkRouteSignature(profile);
+  if (signature === null) return;
+  if (state.networkRouteSignature === null) state.networkRouteSignature = signature;
+  else if (signature !== state.networkRouteSignature) state.networkRouteChangePending = true;
+}
+
+function formatNetworkInterfaceMetadata(networkInterface) {
+  if (!networkInterface) return '';
+  const signal = Number.isFinite(networkInterface.signalPercent)
+    ? `${networkInterface.signalPercent}% ${t('networkWifiSignal')}`
+    : (Number.isFinite(networkInterface.signalDbm) ? `${networkInterface.signalDbm} dBm` : '');
+  const frequency = Number.isFinite(networkInterface.frequencyMhz) ? `${networkInterface.frequencyMhz} MHz` : '';
+  const channel = Number.isFinite(networkInterface.channel) ? `${t('networkWifiChannel')} ${networkInterface.channel}` : '';
+  return [
+    networkInterface.name,
+    networkInterface.description,
+    networkInterface.radioTechnology,
+    networkInterface.wifiStandard,
+    signal,
+    frequency,
+    channel,
+    networkInterface.linkSpeed,
+    networkInterface.status,
+  ].filter(Boolean).join(' · ');
+}
+
+function renderNetworkRoutes(profile) {
+  const container = elements.networkRouteValue;
+  if (!container) return;
+  const routes = profile?.routes || profile?.networkInterface?.routes;
+  const interfaceByName = new Map((profile?.alternateInterfaces || profile?.networkInterface?.alternateInterfaces || [])
+    .concat(profile?.networkInterface ? [profile.networkInterface] : [])
+    .filter((item) => item?.name)
+    .map((item) => [item.name, item]));
+  if (!routes || (!routes.ipv4?.length && !routes.ipv6?.length)) {
+    container.innerHTML = '';
+    container.hidden = true;
+    return;
+  }
+  const lines = [
+    [4, routes.ipv4 || [], t('networkRouteIpv4')],
+    [6, routes.ipv6 || [], t('networkRouteIpv6')],
+  ].flatMap(([family, items, label]) => items.slice(0, 4).map((route, index) => {
+    const adapter = interfaceByName.get(route.interfaceName);
+    const name = route.interfaceName || adapter?.name || t('networkProfileUnavailable');
+    const gateway = route.gateway ? t('networkRouteVia', { gateway: route.gateway }) : t('networkRouteDirect');
+    const metricValue = Number.isFinite(route.totalMetric) ? route.totalMetric : route.metric;
+    const metric = Number.isFinite(metricValue) ? t('networkRouteMetric', { metric: formatNetworkNumber(metricValue, 0) }) : '';
+    return `<span class="network-route-item"><strong>${escapeHtml(label)}${index ? ` ${index + 1}` : ''}</strong><span>${escapeHtml(name)} · ${escapeHtml(gateway)}${metric ? ` · ${escapeHtml(metric)}` : ''}</span></span>`;
+  }));
+  container.innerHTML = lines.join('');
+  container.hidden = !lines.length;
+}
+
+function renderRouterProfile() {
+  const profile = state.routerProfile;
+  if (elements.routerWanValue) {
+    if (!profile) {
+      elements.routerWanValue.innerHTML = '';
+      elements.routerWanValue.hidden = true;
+    } else {
+      const rates = [profile.maxBitRateDown, profile.maxBitRateUp].map((value) => Number.isFinite(value) ? `${formatNetworkNumber(value / 1_000_000, 0)} Mbps` : '—');
+      const rows = [
+        [t('routerWanType'), profile.wanAccessType || '—'],
+        [t('routerWanProvider'), profile.accessProvider || '—'],
+        [t('routerWanMaxRates'), `${t('speedDownload')}: ${rates[0]} · ${t('speedUpload')}: ${rates[1]}`],
+      ];
+      elements.routerWanValue.innerHTML = rows.map(([label, value]) => `<span><strong>${escapeHtml(label)}</strong><small>${escapeHtml(value)}</small></span>`).join('');
+      elements.routerWanValue.hidden = false;
+    }
+  }
+  if (elements.routerApiStatus) {
+    elements.routerApiStatus.textContent = state.routerApiErrorCode
+      ? t(`routerError${state.routerApiErrorCode}`)
+      : (state.routerProfile ? t('routerApiSuccess') : t(state.routerApiLoading ? 'routerApiLoading' : 'routerApiInitial'));
+    elements.routerApiStatus.classList.toggle('is-error', Boolean(state.routerApiErrorCode));
+  }
+  if (elements.queryRouterProfileButton) elements.queryRouterProfileButton.disabled = Boolean(state.routerApiLoading);
+}
+
 function renderNetworkProfile() {
   const injectedVersion = typeof window.DNS_PULSE_VERSION === 'string' ? window.DNS_PULSE_VERSION : '';
   state.appVersion = typeof state.appInfo?.version === 'string' ? state.appInfo.version : injectedVersion;
   renderAppVersion();
   renderExternalIp();
-  elements.ispValue.textContent = state.internetProvider || (state.externalIpChecked ? t('networkProfileUnavailable') : t('providerDetecting'));
+  const confidenceKey = state.internetProviderConfidence === 'high' ? 'providerConfidenceHigh'
+    : (state.internetProviderConfidence === 'medium' ? 'providerConfidenceMedium' : 'providerConfidenceLow');
+  const providerLabel = state.internetProvider
+    ? t('approximateProviderLabel', {
+      provider: state.internetProvider,
+      asn: state.internetProviderAsn ? ` · ${state.internetProviderAsn}` : '',
+      confidence: t(confidenceKey),
+    })
+    : null;
+  elements.ispValue.textContent = providerLabel || (state.externalIpChecked ? t('networkProfileUnavailable') : t('providerDetecting'));
   const externalProfileDetails = getExternalProfileErrorDetails(state.externalProfileError);
-  elements.ispValue.title = state.internetProvider || externalProfileDetails;
+  elements.ispValue.title = providerLabel ? t('approximateProviderLabel', { provider: state.internetProvider, asn: state.internetProviderAsn ? ` · ${state.internetProviderAsn}` : '', confidence: t(confidenceKey) }) : externalProfileDetails;
   elements.externalIpValue.title = state.externalIp ? '' : externalProfileDetails;
   elements.externalProfileNote.hidden = true;
   elements.externalProfileNote.textContent = '';
@@ -3221,16 +3443,21 @@ function renderNetworkProfile() {
     ethernet: 'networkInterfaceEthernet',
     wifi: 'networkInterfaceWifi',
     cellular: 'networkInterfaceCellular',
+    vpn: 'networkInterfaceVpn',
+    tunnel: 'networkInterfaceTunnel',
+    virtual: 'networkInterfaceVirtual',
+    'virtual-switch': 'networkInterfaceVirtualSwitch',
     other: 'networkInterfaceOther',
   };
   elements.networkInterfaceValue.textContent = !state.networkProfile
     ? t('providerDetecting')
     : (networkInterface ? t(interfaceLabels[networkInterface.kind] || 'networkInterfaceOther') : t('networkInterfaceUnavailable'));
-  const networkInterfaceDetails = networkInterface
-    ? [networkInterface.name, networkInterface.description, networkInterface.radioTechnology, networkInterface.linkSpeed].filter(Boolean).join(' · ')
-    : '';
+  const networkInterfaceDetails = formatNetworkInterfaceMetadata(networkInterface);
   elements.networkInterfaceDetails.textContent = networkInterfaceDetails;
   elements.networkInterfaceDetails.hidden = !networkInterfaceDetails;
+  renderNetworkRoutes(state.networkProfile);
+  if (elements.networkRouteChangeNote) elements.networkRouteChangeNote.hidden = !state.networkRouteChangePending;
+  renderRouterProfile();
 
   if (!state.networkProfile) {
     elements.systemDnsValue.innerHTML = `<span class="network-profile-loading">${escapeHtml(t('providerDetecting'))}</span>`;
@@ -3325,6 +3552,8 @@ function completeNetworkProfileLookups(requestId) {
     state.externalIp = null;
     state.approximateLocation = null;
     state.internetProvider = null;
+    state.internetProviderAsn = null;
+    state.internetProviderConfidence = null;
     state.externalProfileError = { code: 'LOOKUP_TIMEOUT', attempts: [] };
   }
   state.profileLoading = false;
@@ -3338,11 +3567,68 @@ async function loadNetworkProfile(requestId = state.profileRequestId) {
   try {
     const { response, data } = await requestJson('/api/network-profile', { cache: 'no-store' }, 4000);
     if (!response.ok) throw new Error(data.error || 'Network profile unavailable.');
-    if (requestId === state.profileRequestId) state.networkProfile = data;
+    if (requestId === state.profileRequestId) {
+      state.networkProfile = data;
+      trackNetworkRouteChange(data);
+    }
   } catch {
     if (requestId === state.profileRequestId) state.networkProfile = { error: true };
   }
   if (requestId === state.profileRequestId) renderNetworkProfile();
+}
+
+async function pollNetworkRoute() {
+  if (document.visibilityState === 'hidden' || state.profileLoading) return;
+  const requestId = state.profileRequestId;
+  try {
+    const { response, data } = await requestJson('/api/network-profile', { cache: 'no-store' }, 4000);
+    if (!response.ok || requestId !== state.profileRequestId || data?.error) return;
+    state.networkProfile = data;
+    trackNetworkRouteChange(data);
+    renderNetworkProfile();
+  } catch {
+    // Periodic route checks are advisory; the manual refresh remains available.
+  }
+}
+
+async function confirmNetworkRouteChange() {
+  if (!state.networkRouteChangePending || !window.confirm(t('networkRouteConfirmPrompt'))) return;
+  const signature = getNetworkRouteSignature(state.networkProfile);
+  if (signature !== null) state.networkRouteSignature = signature;
+  state.networkRouteChangePending = false;
+  renderNetworkProfile();
+  await refreshNetworkProfile();
+}
+
+async function queryRouterWanProfile() {
+  if (state.routerApiLoading) return;
+  const host = elements.routerApiHost.value.trim();
+  const protocol = elements.routerApiProtocol.value === 'https' ? 'https' : 'http';
+  const port = Number(elements.routerApiPort.value);
+  const username = elements.routerApiUsername.value.trim();
+  const password = elements.routerApiPassword.value;
+  state.routerApiLoading = true;
+  state.routerApiErrorCode = null;
+  state.routerProfile = null;
+  renderRouterProfile();
+  try {
+    const { response, data } = await requestJson('/api/router-profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ host, protocol, port, username, password }),
+    }, 12_000);
+    if (!response.ok) {
+      state.routerApiErrorCode = data.code || 'ROUTER_REQUEST_FAILED';
+      return;
+    }
+    state.routerProfile = data;
+  } catch {
+    state.routerApiErrorCode = 'ROUTER_REQUEST_FAILED';
+  } finally {
+    elements.routerApiPassword.value = '';
+    state.routerApiLoading = false;
+    renderRouterProfile();
+  }
 }
 
 async function fetchExternalJson(url, timeoutMs = 2200) {
@@ -3368,6 +3654,34 @@ function getInternetProviderLabel(profile) {
     if (cleaned && !/^(?:unknown|n\/a|not available|none|-)$/i.test(cleaned)) return cleaned;
   }
   return null;
+}
+
+function getInternetProviderAsn(profile) {
+  const candidates = [
+    profile?.asn?.asn,
+    profile?.asn?.number,
+    profile?.connection?.asn,
+    profile?.asn,
+    profile?.as,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string' && typeof candidate !== 'number') continue;
+    const match = String(candidate).match(/(?:^|\b)AS\s*(\d{1,10})\b|^(\d{1,10})$/i);
+    const number = Number(match?.[1] || match?.[2]);
+    if (Number.isSafeInteger(number) && number > 0) return `AS${number}`;
+  }
+  return null;
+}
+
+function getProviderLookupConfidence(results) {
+  const candidates = results.filter((result) => result?.address && result?.providerName);
+  if (candidates.length < 2) return 'low';
+  const asns = candidates.map((result) => result.asn).filter(Boolean);
+  if (asns.length >= 2 && new Set(asns).size === 1) return 'high';
+  const normalize = (name) => String(name || '').toLowerCase().replace(/[^a-z0-9а-яё]+/gi, ' ').replace(/\b(?:inc|llc|ltd|limited|corp|corporation|company|co)\b/gi, '').replace(/\s+/g, ' ').trim();
+  const names = candidates.map((result) => normalize(result.providerName)).filter(Boolean);
+  if (names.length >= 2 && new Set(names).size === 1) return 'medium';
+  return 'low';
 }
 
 function parseIpGeolocation(profile) {
@@ -3422,6 +3736,7 @@ async function lookupExternalNetworkSource(source) {
       kind: source.kind,
       address,
       providerName: source.kind === 'provider' ? getInternetProviderLabel(profile) : null,
+      asn: source.kind === 'provider' ? getInternetProviderAsn(profile) : null,
       approximateLocation: source.kind === 'provider' ? parseIpGeolocation(profile) : null,
     };
   } catch (error) {
@@ -3437,6 +3752,8 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
   state.approximateLocation = null;
   state.externalProfileError = null;
   state.internetProvider = null;
+  state.internetProviderAsn = null;
+  state.internetProviderConfidence = null;
   renderNetworkProfile();
   let totalTimer;
   try {
@@ -3497,6 +3814,8 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
       state.externalIp = candidate.address;
       state.approximateLocation = approximateLocation || candidate.approximateLocation || null;
       state.internetProvider = candidate.providerName || null;
+      state.internetProviderAsn = candidate.asn || null;
+      state.internetProviderConfidence = candidate.providerName ? getProviderLookupConfidence(providerResults) : null;
       state.externalProfileError = candidate.providerName
         ? null
         : { code: 'ISP_UNAVAILABLE', attempts: providerFailures };
@@ -3508,6 +3827,8 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
       state.externalIp = null;
       state.approximateLocation = null;
       state.internetProvider = null;
+      state.internetProviderAsn = null;
+      state.internetProviderConfidence = null;
       state.externalProfileError = { code: errorCode, attempts };
     }
   } finally {
@@ -3532,6 +3853,8 @@ async function refreshNetworkProfile() {
   state.approximateLocation = null;
   state.externalProfileError = null;
   state.internetProvider = null;
+  state.internetProviderAsn = null;
+  state.internetProviderConfidence = null;
   renderNetworkProfile();
   const requestId = ++state.profileRequestId;
   armNetworkProfileDeadline(requestId, 7500);
@@ -3745,6 +4068,12 @@ function bindEvents() {
     if (event.target === elements.supportReportDialog && typeof elements.supportReportDialog.close === 'function') elements.supportReportDialog.close();
   });
   elements.refreshNetworkProfileButton.addEventListener('click', refreshNetworkProfile);
+  elements.confirmNetworkRouteButton?.addEventListener('click', confirmNetworkRouteChange);
+  elements.queryRouterProfileButton?.addEventListener('click', queryRouterWanProfile);
+  elements.routerApiProtocol?.addEventListener('change', () => {
+    const nextDefaultPort = elements.routerApiProtocol.value === 'https' ? '49443' : '49000';
+    if (!elements.routerApiPort.value || ['49000', '49443'].includes(elements.routerApiPort.value)) elements.routerApiPort.value = nextDefaultPort;
+  });
   elements.closeProviderDialogButton.addEventListener('click', () => {
     if (typeof elements.providerDialog.close === 'function') elements.providerDialog.close();
     else elements.providerDialog.removeAttribute('open');
@@ -3874,6 +4203,8 @@ function start() {
     Promise.allSettled([loadNetworkProfile(profileRequestId), loadExternalNetworkInfo(profileRequestId)])
       .finally(() => completeNetworkProfileLookups(profileRequestId))
       .catch(() => {});
+    if (state.routePollTimer) clearInterval(state.routePollTimer);
+    state.routePollTimer = setInterval(pollNetworkRoute, 60_000);
     runTest();
   } catch (error) {
     state.startupError = error?.stack || String(error);

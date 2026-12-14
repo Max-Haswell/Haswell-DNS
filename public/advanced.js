@@ -9,6 +9,7 @@
     profiles: 'dns-pulse-server-profiles-v1',
     monitor: 'dns-pulse-monitor-v1',
     speedServer: 'dns-pulse-speed-server-v1',
+    speedOptions: 'dns-pulse-speed-options-v1',
   };
   const HISTORY_LIMIT = 60;
   const SPEED_HISTORY_LIMIT = 30;
@@ -28,7 +29,7 @@
       dnsLatencyChart: 'DNS RTT по запускам', dnsAvailabilityChart: 'Ответы DNS и NOERROR', speedChart: 'Интернет-тесты скорости',
       dnsP50Series: 'p50', dnsP95Series: 'p95', dnsReplySeries: 'Ответили', dnsOkSeries: 'NOERROR', downloadSeries: 'Загрузка', uploadSeries: 'Отдача',
       historyEmpty: 'История появится после завершения теста DNS.', speedHistoryEmpty: 'Запустите тест скорости, чтобы построить график.',
-      dnsHistoryHeading: 'DNS-тесты', speedHistoryHeading: 'Тесты скорости', timeColumn: 'Время', respondersColumn: 'DNS ответили', successColumn: 'NOERROR', p50Column: 'p50', p95Column: 'p95', durationColumn: 'Длительность', downloadColumn: 'Загрузка', uploadColumn: 'Отдача',
+      dnsHistoryHeading: 'DNS-тесты', speedHistoryHeading: 'Тесты скорости', speedHistoryMeta: 'Путь · потоки · проходы · лимит/проход', speedTraffic: 'Трафик', timeColumn: 'Время', respondersColumn: 'DNS ответили', successColumn: 'NOERROR', p50Column: 'p50', p95Column: 'p95', durationColumn: 'Длительность', downloadColumn: 'Загрузка', uploadColumn: 'Отдача',
       historyClearConfirm: 'Удалить сохранённую историю DNS и скорости?', historyCleared: 'История очищена.',
       secureTitle: 'Проверка DoH и DoT', secureDescription: 'Запросы идут с компьютера, на котором запущен DNS Pulse. DoH/DoT шифруют DNS-запросы и могут помочь при DNS-фильтрации, если доступен сам резолвер. Это не VPN и не гарантия обхода DPI, блокировки IP или самого DNS-сервера; проверка показывает доступность с вашей сети.',
       secureDomain: 'Домен для запроса', secureRecordType: 'Тип записи', secureProviders: 'DNS-провайдеры', secureRun: 'Проверить DoH / DoT', secureInitial: 'Выберите провайдеров и запустите проверку.', secureLoading: 'Проверяем HTTPS, TLS-сертификаты и DNS-ответы…', secureTruncated: 'усечённый DNS-ответ',
@@ -37,7 +38,20 @@
       dnssecTitle: 'Проверка DNSSEC домена', dnssecDescription: 'Проверяем домен через Cloudflare DoH с флагом DNSSEC и сверяем результат на подписанном и заведомо ошибочном контрольных доменах. Это проверяет валидацию резолвера, а не заменяет аудит DNS-зоны.', dnssecRun: 'Проверить DNSSEC', dnssecLoading: 'Проверяем домен и контрольные записи…', dnssecInitial: 'DNSSEC пока не проверялся.', dnssecResolverValidates: 'Контрольные проверки показывают, что резолвер валидирует DNSSEC.', dnssecResolverNotValidated: 'Контрольные проверки не подтвердили валидацию DNSSEC.', dnssecSelectedDomain: 'Выбранный домен', dnssecSignedControl: 'Подписанный контроль', dnssecBogusControl: 'Ошибочный контроль', dnssecAdFlag: 'Флаг AD', dnssecRejected: 'Отклонён резолвером', dnssecNotRejected: 'Не отклонён или нет ответа', dnssecRcode: 'Ответ: {rcode}', yes: 'да', no: 'нет',
       familyTitle: 'Отдельные тесты IPv4 и IPv6', familyDescription: 'Проверяем доступность DNS-резолвера отдельно через IPv4 и IPv6. По каждому пути отправляются запросы A и AAAA: тип ответа не зависит от семейства IP, по которому доступен резолвер.', familyRun: 'Сравнить IPv4 / IPv6 и A / AAAA', familyLoading: 'Проверяем адреса резолверов и записи…', familyInitial: 'Запустите сравнение, чтобы увидеть A- и AAAA-ответы по каждому IP-пути.', familyV4Title: 'Путь к DNS-резолверам по IPv4', familyV6Title: 'Путь к DNS-резолверам по IPv6', resolverColumn: 'DNS-резолвер', aRecordsColumn: 'A · IPv4-записи', aaaaRecordsColumn: 'AAAA · IPv6-записи', noFamilyServers: 'Нет выбранных адресов для этого семейства IP.', noRecords: 'NOERROR · записей нет', noDnsReply: 'DNS-ответ не получен',
       traceTitle: 'Трассировка маршрута', traceDescription: 'Показывает сетевые узлы по пути до выбранного DNS-резолвера. Звёздочки означают, что узел не ответил на трассировочный запрос; они не доказывают потерю обычного DNS-трафика.', traceTarget: 'DNS-резолвер', traceRun: 'Построить маршрут', traceLoading: 'Трассируем маршрут…', traceInitial: 'Выберите адрес и запустите трассировку.', traceUnavailable: 'Утилита трассировки недоступна.', traceResolveFailed: 'Не удалось разрешить имя цели в IP-адрес.', traceResolved: 'Целевой IP: {address}',
-      speedTitle: 'Тест скорости интернета', speedDescription: 'Тест запускается на компьютере с DNS Pulse. В режиме «Автоматически» он проверяет публичные узлы LibreSpeed и выбирает доступный с наименьшей медианной HTTP-задержкой; узел можно выбрать вручную. ICMP ping измеряется отдельно. Скорость зависит от маршрута и нагрузки сервера; Cloudflare используется как резерв только в автоматическом режиме.', speedRun: 'Запустить тест скорости', speedLoading: 'Проверяем выбранный узел или доступность публичных узлов, затем измеряем ping, HTTP-отклик и скорость. Медленный маршрут или таймауты могут увеличить тест примерно до 2,5 минут…', speedInitial: 'Тест не запускался.', speedPing: 'ICMP ping', speedPingNoReply: 'ICMP-ответ не получен; сервер может блокировать ping.', speedLatency: 'HTTP-отклик', speedDownload: 'Скорость загрузки', speedUpload: 'Скорость отдачи', speedMbit: 'Мбит/с', speedFailure: 'Ошибка измерения: {error}', speedTestComplete: 'Измерение завершено · {time}', speedServer: 'Тестовый узел', speedServerDetails: 'Оператор: {sponsor} · HTTP-отклик {latency} мс', speedServerCommunity: 'Автоматически выбран доступный узел с минимальной медианной HTTP-задержкой.', speedServerManual: 'Узел выбран вручную; доступность проверена перед тестом.', speedServerDistance: 'Оценка по прямой между IP-геолокацией и опубликованным городом узла: {distance} км.', speedServerFallback: 'Резервный узел Cloudflare с автоматической маршрутизацией.', speedTestNote: 'Автоматический режим проверяет до 12 публичных узлов и выбирает доступный по минимальному HTTP-отклику; ручной режим использует выбранный узел. ICMP ping измеряется отдельно и может блокироваться. Трафик теста, включая случайные данные отдачи, получает оператор выбранного узла; Cloudflare — резерв автоматического режима. Объём до 362 МБ за запуск.', speedData: 'Передано {bytes} · потоки {completed}/{streams}',
+      speedTitle: 'Тест скорости интернета', speedDescription: 'Тест запускается на компьютере с DNS Pulse. В режиме «Автоматически» он проверяет публичные узлы LibreSpeed и выбирает доступный с наименьшей медианной HTTP-задержкой; узел можно выбрать вручную. ICMP ping измеряется отдельно. Скорость зависит от маршрута и нагрузки сервера; Cloudflare используется как резерв только в автоматическом режиме.', speedRun: 'Запустить тест скорости', speedLoading: 'Проверяем узлы, затем показываем прогресс, текущую скорость и график загрузки/отдачи. Обычно один проход занимает 15–25 секунд; недоступные узлы и медленный канал могут увеличить время…', speedInitial: 'Тест не запускался.', speedPing: 'ICMP ping', speedPingNoReply: 'ICMP-ответ не получен; сервер может блокировать ping.', speedLatency: 'HTTP-отклик', speedLatencyUnderDownload: 'под загрузкой', speedLatencyUnderUpload: 'под отдачей', speedLatencyAfter: 'после теста', speedRepeatRange: 'Разброс повторов', speedDownload: 'Скорость загрузки', speedUpload: 'Скорость отдачи', speedMbit: 'Мбит/с', speedFailure: 'Ошибка измерения: {error}', speedPartialTransfer: 'Часть потоков не завершилась; скорость рассчитана по успешным.', speedTestComplete: 'Измерение завершено · {time}', speedServer: 'Тестовый узел', speedServerDetails: 'Оператор: {sponsor} · HTTP-отклик {latency} мс', speedServerCommunity: 'Автоматически выбран доступный узел с минимальной медианной HTTP-задержкой.', speedServerManual: 'Узел выбран вручную; доступность проверена перед тестом.', speedServerDistance: 'Оценка по прямой между IP-геолокацией и опубликованным городом узла: {distance} км.', speedServerFallback: 'Резервный узел Cloudflare с автоматической маршрутизацией.', speedTestNote: 'Автоматический режим проверяет публичные узлы и выбирает доступный по HTTP-отклику; ручной режим использует выбранный узел. Можно задать семейство IP, число потоков, повторы и общий лимит данных на проход. HTTP-задержка и ICMP ping измеряются отдельно; задержка также проверяется под загрузкой/отдачей и после них. Трафик, включая случайные данные отдачи, получает оператор узла; Cloudflare — резерв авто-режима.', speedData: 'Передано {bytes} · потоки {completed}/{streams}',
+      speedIpFamilyLabel: 'IP-путь', speedIpFamilyAuto: 'Авто', speedIpFamilyV4: 'Только IPv4', speedIpFamilyV6: 'Только IPv6',
+      speedStreamCountLabel: 'Потоки', speedStreamOne: '1 · один поток', speedStreamFour: '4 потока', speedStreamEight: '8 потоков',
+      speedDataLimitLabel: 'Лимит данных на проход', speedDataLimit25: '25 МБ · экономно', speedDataLimit100: '100 МБ · обычно', speedDataLimit360: '360 МБ · максимум',
+      speedRepeatCountLabel: 'Повторы', speedRepeatOne: '1 проход', speedRepeatThree: '3 прохода · медиана и диапазон',
+      speedCompareStreams: 'Сравнить 1 и 4 потока', speedCompareFamilies: 'Сравнить IPv4 и IPv6', speedCompareServers: 'Сравнить региональные узлы',
+      speedComparisonTitle: 'Сравнение вариантов', speedComparisonEmpty: 'Сначала выберите доступные варианты и запустите сравнение.', speedComparisonError: 'Не удалось выполнить этот вариант: {error}', speedComparisonComplete: 'Сравнение завершено · {time}', speedRepeatComplete: 'Медиана {count} проходов · {time}', speedRepeatPartial: 'Медиана {count} из {total} проходов · {time}; часть попыток не удалась.', speedCompareNeedsServers: 'Нужно минимум два доступных тестовых узла. Обновите список и повторите.',
+      speedComparisonVariant: 'Вариант', speedComparisonServer: 'Узел / маршрут', speedComparisonFamily: 'Семейство', speedComparisonStreams: 'Потоки', speedComparisonLatency: 'HTTP RTT', speedRange: 'Диапазон', speedComparisonRouteNote: 'Маршрут выбирает ОС и он может меняться вместе с сетью. Для сравнения потоков и IP-семейств используется тот же узел, если он доступен; сравнение региональных узлов меняет адрес назначения, но не принудительно выбирает маршрут.',
+      speedClientContext: 'Устройство: {cores} потоков CPU; память {memory}; браузерная сеть {connection}; экономия данных: {saveData}; страница {visibility}; задержка JS-потока: {lag} мс; CPU процесса DNS Pulse: {cpu}%.',
+      speedClientWarning: 'Фоновый трафик других приложений и общую загрузку системы браузер измерить не может. Сравнивайте тесты при близкой нагрузке; высокая задержка потока браузера может указывать на занятое устройство.', speedEventLoopLag: 'Высокая задержка JS-потока ({ms} мс) могла повлиять на график и тест.', pageVisible: 'видима', pageHidden: 'скрыта', pageHiddenDuring: 'была скрыта во время теста',
+      speedDataRepeatNote: 'Лимит действует на один проход; повторы могут передать до {total} МБ.',
+      speedSaveDataWarning: 'В браузере включена экономия трафика — рекомендуем выбрать лимит 25 МБ.',
+      speedBusyDeviceWarning: 'Устройство сообщает мало CPU/памяти; результат может ограничиваться нагрузкой самого устройства.',
+      speedLiveTitle: 'Ход измерения скорости', speedLiveCurrent: 'Сейчас', speedLiveStart: 'Начало', speedLiveFinal: 'Итог', speedLiveChart: 'График текущей скорости', speedLiveWaiting: 'Ожидаем первые данные…', speedLiveDownload: 'Загрузка', speedLiveUpload: 'Отдача', speedLiveSelecting: 'Проверяем тестовые узлы…', speedLiveLatency: 'Измеряем HTTP-отклик…', speedLiveCalibration: 'Калибруем каналы…', speedLiveDownloading: 'Измеряем загрузку…', speedLiveUploading: 'Измеряем отдачу…', speedLiveFallback: 'Переходим к резервному узлу…', speedLiveComplete: 'Тест завершён.', speedLiveElapsed: 'Время измерения: {seconds} с',
       profilesTitle: 'Сохранённые профили DNS', profilesDescription: 'Сохраняются выбранные DNS-адреса и параметры теста. Экспортируйте JSON для переноса на другое устройство.', profileName: 'Название профиля', profileNamePlaceholder: 'Например: Домашняя сеть', saveProfile: 'Сохранить профиль', exportProfiles: 'Экспорт JSON', importProfiles: 'Импорт JSON', noProfiles: 'Профилей пока нет.', loadProfile: 'Применить', deleteProfile: 'Удалить', profileSaved: 'Профиль сохранён.', profileLoaded: 'Профиль применён.', profileDeleted: 'Профиль удалён.', profileImportSuccess: 'Импортировано профилей: {count}.', profileExportEmpty: 'Нет профилей для экспорта.', profileInvalid: 'Файл не похож на профиль DNS Pulse или содержит некорректные данные.', profileTooLarge: 'Размер JSON-файла превышает 200 КБ.', profileStorageError: 'Не удалось сохранить данные в локальном хранилище.', profileServersRequired: 'Выберите хотя бы один DNS-сервер перед сохранением профиля.',
       monitorTitle: 'Фоновый мониторинг и уведомления', monitorDescription: 'Пока DNS Pulse открыт, приложение повторяет проверки по расписанию и уведомляет при переходе через порог задержки или доступности.', monitorEnabled: 'Включить мониторинг', monitorInterval: 'Интервал проверок', monitorLatencyLimit: 'Порог DNS RTT p50, мс', monitorAvailabilityLimit: 'Минимум ответивших DNS-серверов, %', monitorNotifyPermission: 'Разрешить уведомления', monitorStatusOff: 'Мониторинг выключен.', monitorStatusOn: 'Мониторинг активен · {interval}.', monitorPermissionGranted: 'Уведомления разрешены.', monitorPermissionDenied: 'Уведомления запрещены браузером; измените разрешение в настройках.', monitorPermissionDefault: 'Разрешение запрашивается только после нажатия кнопки.', monitorUnsupported: 'Этот браузер не поддерживает системные уведомления.', monitorAlertTitle: 'DNS Pulse: проблема DNS', monitorAlertAvailability: 'Успешный DNS-ответ получили от {responded} из {total} серверов ({percent}%).', monitorAlertLatency: 'DNS RTT p50 выше порога: {latency} мс.', monitorRecovered: 'Показатели DNS вернулись в заданные пределы.',
       reportTitle: 'Предпросмотр отчёта поддержки', reportDescription: 'Сначала запустите диагностику. В окне предпросмотра можно включить публичный IP, DNS-адреса и домен по отдельности; по умолчанию чувствительные поля скрыты.', openReport: 'Запустить диагностику и открыть предпросмотр', reportPrivacy: 'Отчёт не отправляется автоматически. Проверьте его и удалите нежелательные сведения перед передачей.',
@@ -52,7 +66,7 @@
       dnsLatencyChart: 'DNS RTT by run', dnsAvailabilityChart: 'DNS replies and NOERROR', speedChart: 'Internet speed tests',
       dnsP50Series: 'p50', dnsP95Series: 'p95', dnsReplySeries: 'replied', dnsOkSeries: 'NOERROR', downloadSeries: 'Download', uploadSeries: 'Upload',
       historyEmpty: 'History appears after a DNS test completes.', speedHistoryEmpty: 'Run a speed test to build this chart.',
-      dnsHistoryHeading: 'DNS tests', speedHistoryHeading: 'Speed tests', timeColumn: 'Time', respondersColumn: 'DNS replies', successColumn: 'NOERROR', p50Column: 'p50', p95Column: 'p95', durationColumn: 'Duration', downloadColumn: 'Download', uploadColumn: 'Upload',
+      dnsHistoryHeading: 'DNS tests', speedHistoryHeading: 'Speed tests', speedHistoryMeta: 'Path · streams · passes · limit/pass', speedTraffic: 'Traffic', timeColumn: 'Time', respondersColumn: 'DNS replies', successColumn: 'NOERROR', p50Column: 'p50', p95Column: 'p95', durationColumn: 'Duration', downloadColumn: 'Download', uploadColumn: 'Upload',
       historyClearConfirm: 'Delete saved DNS and speed history?', historyCleared: 'History cleared.',
       secureTitle: 'DoH and DoT checks', secureDescription: 'Requests run from the computer hosting DNS Pulse. DoH/DoT encrypt DNS queries and can help with DNS filtering when the resolver itself is reachable. They are not a VPN and cannot guarantee bypassing DPI, IP blocks, or endpoint blocks; the check reports reachability from your network.',
       secureDomain: 'Query domain', secureRecordType: 'Record type', secureProviders: 'DNS providers', secureRun: 'Test DoH / DoT', secureInitial: 'Select providers and start the check.', secureLoading: 'Checking HTTPS, TLS certificates, and DNS replies…', secureTruncated: 'truncated DNS response',
@@ -61,7 +75,20 @@
       dnssecTitle: 'DNSSEC check for a domain', dnssecDescription: 'Queries the domain through Cloudflare DoH with DNSSEC enabled and compares signed and known-bogus control names. This checks resolver validation; it is not a full DNS-zone audit.', dnssecRun: 'Check DNSSEC', dnssecLoading: 'Checking the domain and control records…', dnssecInitial: 'DNSSEC has not been checked yet.', dnssecResolverValidates: 'Control checks indicate that the resolver validates DNSSEC.', dnssecResolverNotValidated: 'Control checks did not confirm DNSSEC validation.', dnssecSelectedDomain: 'Selected domain', dnssecSignedControl: 'Signed control', dnssecBogusControl: 'Bogus control', dnssecAdFlag: 'AD flag', dnssecRejected: 'Rejected by resolver', dnssecNotRejected: 'Not rejected or no reply', dnssecRcode: 'Response: {rcode}', yes: 'yes', no: 'no',
       familyTitle: 'Separate IPv4 and IPv6 tests', familyDescription: 'Checks access to DNS resolvers separately over IPv4 and IPv6. Each path sends A and AAAA queries: the answer type is independent of the IP family used to reach the resolver.', familyRun: 'Compare IPv4 / IPv6 and A / AAAA', familyLoading: 'Checking resolver addresses and records…', familyInitial: 'Run the comparison to see A and AAAA answers for each IP path.', familyV4Title: 'DNS resolver path over IPv4', familyV6Title: 'DNS resolver path over IPv6', resolverColumn: 'DNS resolver', aRecordsColumn: 'A · IPv4 records', aaaaRecordsColumn: 'AAAA · IPv6 records', noFamilyServers: 'No selected addresses for this IP family.', noRecords: 'NOERROR · no records', noDnsReply: 'No DNS reply',
       traceTitle: 'Route trace to a resolver', traceDescription: 'Shows network hops on the path to the selected DNS resolver. Asterisks mean a hop did not answer a trace probe; they do not prove DNS traffic is lost.', traceTarget: 'DNS resolver', traceRun: 'Trace route', traceLoading: 'Tracing route…', traceInitial: 'Choose an address and start the trace.', traceUnavailable: 'Traceroute utility is unavailable.', traceResolveFailed: 'Could not resolve the target hostname to an IP address.', traceResolved: 'Resolved target IP: {address}',
-      speedTitle: 'Internet speed test', speedDescription: 'The test runs on the computer hosting DNS Pulse. Automatic mode probes public LibreSpeed nodes and selects the reachable one with the lowest median HTTP response time; you can also choose a node manually. ICMP ping is measured separately. Throughput depends on the route and server load; Cloudflare is a fallback in automatic mode only.', speedRun: 'Run speed test', speedLoading: 'Checking the selected node or probing public nodes, then measuring ping, HTTP response time, and throughput. Slow routes or timeouts may take about 2.5 minutes…', speedInitial: 'No speed test has run yet.', speedPing: 'ICMP ping', speedPingNoReply: 'No ICMP reply; the server may block ping.', speedLatency: 'HTTP response time', speedDownload: 'Download speed', speedUpload: 'Upload speed', speedMbit: 'Mbps', speedFailure: 'Measurement failed: {error}', speedTestComplete: 'Measurement complete · {time}', speedServer: 'Test server', speedServerDetails: 'Operator: {sponsor} · HTTP response: {latency} ms', speedServerCommunity: 'Automatically selected reachable node with the lowest median HTTP response time.', speedServerManual: 'Manually selected; availability was checked before the test.', speedServerDistance: 'Straight-line estimate between IP geolocation and the node’s published city: {distance} km.', speedServerFallback: 'Cloudflare fallback with automatic network routing.', speedTestNote: 'Automatic mode probes up to 12 public nodes and selects the reachable one with the lowest HTTP response time; manual mode uses the selected node. ICMP ping is measured separately and may be blocked. The selected operator receives test traffic, including random upload data; Cloudflare is only an automatic-mode fallback. Adaptive test payload: up to 362 MB.', speedData: 'Transferred {bytes} · streams {completed}/{streams}',
+      speedTitle: 'Internet speed test', speedDescription: 'The test runs on the computer hosting DNS Pulse. Automatic mode probes public LibreSpeed nodes and selects the reachable one with the lowest median HTTP response time; you can also choose a node manually. ICMP ping is measured separately. Throughput depends on the route and server load; Cloudflare is a fallback in automatic mode only.', speedRun: 'Run speed test', speedLoading: 'Checking test nodes, then showing progress and a live download/upload graph. One pass usually takes 15–25 seconds; unreachable nodes or a slow link can take longer…', speedInitial: 'No speed test has run yet.', speedPing: 'ICMP ping', speedPingNoReply: 'No ICMP reply; the server may block ping.', speedLatency: 'HTTP response time', speedLatencyUnderDownload: 'under download load', speedLatencyUnderUpload: 'under upload load', speedLatencyAfter: 'after test', speedRepeatRange: 'Repeat range', speedDownload: 'Download speed', speedUpload: 'Upload speed', speedMbit: 'Mbps', speedFailure: 'Measurement failed: {error}', speedPartialTransfer: 'Some streams did not finish; speed uses the successful transfers.', speedTestComplete: 'Measurement complete · {time}', speedServer: 'Test server', speedServerDetails: 'Operator: {sponsor} · HTTP response: {latency} ms', speedServerCommunity: 'Automatically selected reachable node with the lowest median HTTP response time.', speedServerManual: 'Manually selected; availability was checked before the test.', speedServerDistance: 'Straight-line estimate between IP geolocation and the node’s published city: {distance} km.', speedServerFallback: 'Cloudflare fallback with automatic network routing.', speedTestNote: 'Automatic mode probes public nodes and selects a reachable one by HTTP response time; manual mode uses the selected node. Choose IP family, stream count, repetitions, and a per-pass total data limit. HTTP latency and ICMP ping are separate; latency is also sampled during download/upload and afterward. The node operator receives test traffic, including random upload data; Cloudflare is only an automatic-mode fallback.', speedData: 'Transferred {bytes} · streams {completed}/{streams}',
+      speedIpFamilyLabel: 'IP path', speedIpFamilyAuto: 'Auto', speedIpFamilyV4: 'IPv4 only', speedIpFamilyV6: 'IPv6 only',
+      speedStreamCountLabel: 'Streams', speedStreamOne: '1 · single stream', speedStreamFour: '4 streams', speedStreamEight: '8 streams',
+      speedDataLimitLabel: 'Per-pass data limit', speedDataLimit25: '25 MB · low data', speedDataLimit100: '100 MB · standard', speedDataLimit360: '360 MB · maximum',
+      speedRepeatCountLabel: 'Repeats', speedRepeatOne: '1 pass', speedRepeatThree: '3 passes · median and range',
+      speedCompareStreams: 'Compare 1 vs 4 streams', speedCompareFamilies: 'Compare IPv4 vs IPv6', speedCompareServers: 'Compare regional nodes',
+      speedComparisonTitle: 'Variant comparison', speedComparisonEmpty: 'Choose available variants and start a comparison.', speedComparisonError: 'This variant failed: {error}', speedComparisonComplete: 'Comparison complete · {time}', speedRepeatComplete: 'Median of {count} passes · {time}', speedRepeatPartial: 'Median of {count} of {total} passes · {time}; some attempts failed.', speedCompareNeedsServers: 'At least two reachable test nodes are required. Refresh the list and try again.',
+      speedComparisonVariant: 'Variant', speedComparisonServer: 'Node / route', speedComparisonFamily: 'Family', speedComparisonStreams: 'Streams', speedComparisonLatency: 'HTTP RTT', speedRange: 'Range', speedComparisonRouteNote: 'The OS chooses the route and it may change with the network. Stream and IP-family comparisons keep the same node when reachable; regional-node comparison changes the destination, not the OS route selection.',
+      speedClientContext: 'Device: {cores} CPU threads; memory {memory}; browser network {connection}; data saver: {saveData}; page {visibility}; JS event-loop delay: {lag} ms; DNS Pulse process CPU: {cpu}%.',
+      speedClientWarning: 'The browser cannot measure other apps’ background traffic or total system load. Compare runs at similar load; high browser event-loop delay can mean the device is busy.', speedEventLoopLag: 'High JavaScript event-loop delay ({ms} ms) may have affected the chart and result.', pageVisible: 'visible', pageHidden: 'hidden', pageHiddenDuring: 'was hidden during the test',
+      speedDataRepeatNote: 'The limit applies to each pass; repeats may transfer up to {total} MB.',
+      speedSaveDataWarning: 'Browser data saver is enabled — a 25 MB limit is recommended.',
+      speedBusyDeviceWarning: 'The device reports limited CPU/memory; device load may constrain the result.',
+      speedLiveTitle: 'Live speed measurement', speedLiveCurrent: 'Now', speedLiveStart: 'Start', speedLiveFinal: 'Final', speedLiveChart: 'Live speed chart', speedLiveWaiting: 'Waiting for the first samples…', speedLiveDownload: 'Download', speedLiveUpload: 'Upload', speedLiveSelecting: 'Checking test nodes…', speedLiveLatency: 'Measuring HTTP response time…', speedLiveCalibration: 'Calibrating transfer rates…', speedLiveDownloading: 'Measuring download…', speedLiveUploading: 'Measuring upload…', speedLiveFallback: 'Trying the fallback endpoint…', speedLiveComplete: 'Test complete.', speedLiveElapsed: 'Measurement time: {seconds} s',
       profilesTitle: 'Saved DNS profiles', profilesDescription: 'Saves selected DNS addresses and test settings. Export JSON to move a profile to another device.', profileName: 'Profile name', profileNamePlaceholder: 'For example: Home network', saveProfile: 'Save profile', exportProfiles: 'Export JSON', importProfiles: 'Import JSON', noProfiles: 'No saved profiles yet.', loadProfile: 'Apply', deleteProfile: 'Delete', profileSaved: 'Profile saved.', profileLoaded: 'Profile applied.', profileDeleted: 'Profile deleted.', profileImportSuccess: 'Imported profiles: {count}.', profileExportEmpty: 'There are no profiles to export.', profileInvalid: 'This file is not a DNS Pulse profile or contains invalid data.', profileTooLarge: 'The JSON file exceeds 200 KB.', profileStorageError: 'Could not save data to local storage.', profileServersRequired: 'Select at least one DNS server before saving a profile.',
       monitorTitle: 'Background monitoring and alerts', monitorDescription: 'While DNS Pulse is open, scheduled checks continue and notify you when latency or availability crosses a threshold.', monitorEnabled: 'Enable monitoring', monitorInterval: 'Check interval', monitorLatencyLimit: 'DNS RTT p50 threshold, ms', monitorAvailabilityLimit: 'Minimum responding DNS servers, %', monitorNotifyPermission: 'Allow notifications', monitorStatusOff: 'Monitoring is off.', monitorStatusOn: 'Monitoring is active · {interval}.', monitorPermissionGranted: 'Notifications are allowed.', monitorPermissionDenied: 'Notifications are blocked by the browser; change permission in settings.', monitorPermissionDefault: 'Permission is requested only after clicking the button.', monitorUnsupported: 'This browser does not support system notifications.', monitorAlertTitle: 'DNS Pulse: DNS issue', monitorAlertAvailability: '{responded} of {total} DNS servers returned a valid response ({percent}%).', monitorAlertLatency: 'DNS RTT p50 is above the threshold: {latency} ms.', monitorRecovered: 'DNS metrics returned within the configured thresholds.',
       reportTitle: 'Support report preview', reportDescription: 'Run diagnostics first. In the preview you can include the public IP, DNS addresses, and queried domain separately; sensitive fields are off by default.', openReport: 'Run diagnostics and open preview', reportPrivacy: 'The report is not sent automatically. Review it and remove anything you do not want to share.',
@@ -79,8 +106,11 @@
   })[character]);
   const tr = (key, values = {}) => {
     const language = app.getLanguage() === 'en' ? 'en' : 'ru';
-    const template = TEXT[language]?.[key] ?? TEXT.ru[key] ?? app.t?.(key) ?? key;
-    return String(template).replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? ''));
+    const localTemplate = TEXT[language]?.[key] ?? TEXT.ru[key];
+    if (localTemplate !== undefined) {
+      return String(localTemplate).replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? ''));
+    }
+    return app.t?.(key, values) ?? key;
   };
   const locale = () => (app.getLanguage() === 'en' ? 'en-US' : 'ru-RU');
   const number = (value, digits = 1) => Number.isFinite(Number(value))
@@ -93,6 +123,9 @@
     if (bytes >= 1000) return `${number(bytes / 1000, 0)} kB`;
     return `${number(bytes, 0)} B`;
   };
+  const formatSpeedRange = (range) => range && Number.isFinite(range.min) && Number.isFinite(range.max)
+    ? `${tr('speedRepeatRange')}: ${number(range.min)}–${number(range.max)} ${tr('speedMbit')}`
+    : '';
   const dateTime = (value) => {
     const date = new Date(value);
     return Number.isFinite(date.getTime())
@@ -138,10 +171,19 @@
     familyResult: null,
     routeResult: null,
     speedResult: null,
+    speedLive: null,
     speedTestRunning: false,
     selectedSpeedServerId: 'auto',
+    speedIpFamily: 'auto',
+    speedStreamCount: 4,
+    speedDataLimitMb: 100,
+    speedRepeatCount: 1,
+    speedServersFamily: 'auto',
+    speedComparison: null,
     speedServers: [],
     speedServersLoading: false,
+    speedServersLoadingFamily: null,
+    speedServersPromise: null,
     speedServersCheckedAt: null,
     speedServersError: false,
     speedServerRequestId: 0,
@@ -181,6 +223,14 @@
     state.selectedSpeedServerId = typeof savedSpeedServerId === 'string' && savedSpeedServerId.length <= 64
       ? (savedSpeedServerId || 'auto')
       : 'auto';
+    const savedSpeedOptions = readStorage(STORAGE.speedOptions, {});
+    const preferDataSaver = typeof navigator !== 'undefined' && Boolean(navigator.connection?.saveData);
+    state.speedIpFamily = ['auto', '4', '6'].includes(String(savedSpeedOptions?.ipFamily)) ? String(savedSpeedOptions.ipFamily) : 'auto';
+    state.speedStreamCount = [1, 4, 8].includes(Number(savedSpeedOptions?.streamCount)) ? Number(savedSpeedOptions.streamCount) : 4;
+    state.speedDataLimitMb = [25, 100, 360].includes(Number(savedSpeedOptions?.maxDataMb))
+      ? Number(savedSpeedOptions.maxDataMb)
+      : (preferDataSaver ? 25 : 100);
+    state.speedRepeatCount = [1, 3].includes(Number(savedSpeedOptions?.repeatCount)) ? Number(savedSpeedOptions.repeatCount) : 1;
     const monitor = readStorage(STORAGE.monitor, null);
     if (monitor && typeof monitor === 'object') {
       state.monitor = {
@@ -281,6 +331,54 @@
     if (servers.some((server) => server.address === current)) select.value = current;
   }
 
+  function saveSpeedOptions() {
+    return writeStorage(STORAGE.speedOptions, {
+      ipFamily: state.speedIpFamily,
+      streamCount: state.speedStreamCount,
+      maxDataMb: state.speedDataLimitMb,
+      repeatCount: state.speedRepeatCount,
+    });
+  }
+
+  function renderSpeedOptions() {
+    const values = {
+      ipFamily: state.speedIpFamily,
+      streamCount: state.speedStreamCount,
+      maxDataMb: state.speedDataLimitMb,
+      repeatCount: state.speedRepeatCount,
+    };
+    $$('[data-speed-option]').forEach((select) => {
+      const key = select.dataset.speedOption;
+      select.value = String(values[key]);
+      select.disabled = state.speedTestRunning;
+    });
+    const device = typeof navigator !== 'undefined' ? navigator : {};
+    const connection = device.connection || device.mozConnection || device.webkitConnection || null;
+    const cores = Number.isFinite(device.hardwareConcurrency) ? device.hardwareConcurrency : null;
+    const memory = Number.isFinite(device.deviceMemory) ? device.deviceMemory : null;
+    const connectionLabel = connection?.effectiveType || (Number.isFinite(connection?.downlink) ? `${number(connection.downlink)} Mbps` : '—');
+    const context = tr('speedClientContext', {
+      cores: cores ?? '—',
+      memory: memory ? `${number(memory, 1)} GB` : '—',
+      connection: connectionLabel,
+      saveData: connection?.saveData ? tr('yes') : tr('no'),
+      visibility: state.speedResult?.clientDiagnostics?.hiddenDuring
+        ? tr('pageHiddenDuring')
+        : (document.hidden ? tr('pageHidden') : tr('pageVisible')),
+      lag: Number.isFinite(state.speedResult?.clientDiagnostics?.maxEventLoopLagMs) ? number(state.speedResult.clientDiagnostics.maxEventLoopLagMs) : '—',
+      cpu: Number.isFinite(state.speedResult?.serverCpuPercent) ? number(state.speedResult.serverCpuPercent) : '—',
+    });
+    const warningParts = [tr('speedClientWarning')];
+    if (Number.isFinite(state.speedResult?.clientDiagnostics?.maxEventLoopLagMs) && state.speedResult.clientDiagnostics.maxEventLoopLagMs >= 150) {
+      warningParts.push(tr('speedEventLoopLag', { ms: number(state.speedResult.clientDiagnostics.maxEventLoopLagMs, 0) }));
+    }
+    if (connection?.saveData) warningParts.push(tr('speedSaveDataWarning'));
+    if ((cores !== null && cores <= 2) || (memory !== null && memory <= 2)) warningParts.push(tr('speedBusyDeviceWarning'));
+    if (state.speedRepeatCount > 1) warningParts.push(tr('speedDataRepeatNote', { total: state.speedDataLimitMb * state.speedRepeatCount }));
+    const note = $('#speedClientContextNote');
+    if (note) note.textContent = `${context} ${warningParts.join(' ')}`;
+  }
+
   function renderSuite() {
     const tabs = TAB_KEYS.map((tab) => `<button class="advanced-tab${state.activeTab === tab ? ' is-active' : ''}" id="advanced-tab-${tab}" type="button" role="tab" aria-controls="advanced-panel-${tab}" aria-selected="${state.activeTab === tab}" tabindex="${state.activeTab === tab ? '0' : '-1'}" data-adv-tab="${tab}">${h(tr(`tab${tab[0].toUpperCase()}${tab.slice(1)}`))}</button>`).join('');
     root.innerHTML = `
@@ -299,7 +397,7 @@
           </div>
           <div class="advanced-history-tables">
             <section><h4>${h(tr('dnsHistoryHeading'))}</h4><div class="advanced-table-scroll"><table><thead><tr><th>${h(tr('timeColumn'))}</th><th>${h(tr('respondersColumn'))}</th><th>${h(tr('successColumn'))}</th><th>${h(tr('p50Column'))}</th><th>${h(tr('p95Column'))}</th><th>${h(tr('durationColumn'))}</th></tr></thead><tbody id="dnsHistoryRows"></tbody></table></div></section>
-            <section><h4>${h(tr('speedHistoryHeading'))}</h4><div class="advanced-table-scroll"><table><thead><tr><th>${h(tr('timeColumn'))}</th><th>${h(tr('speedLatency'))}</th><th>${h(tr('downloadColumn'))}</th><th>${h(tr('uploadColumn'))}</th></tr></thead><tbody id="speedHistoryRows"></tbody></table></div></section>
+            <section><h4>${h(tr('speedHistoryHeading'))}</h4><div class="advanced-table-scroll"><table><thead><tr><th>${h(tr('timeColumn'))}</th><th>${h(tr('speedLatency'))}</th><th>${h(tr('downloadColumn'))}</th><th>${h(tr('uploadColumn'))}</th><th>${h(tr('speedHistoryMeta'))}</th><th>${h(tr('speedTraffic'))}</th></tr></thead><tbody id="speedHistoryRows"></tbody></table></div></section>
           </div>
           <p id="historyStatus" class="advanced-inline-status" aria-live="polite"></p>
         </section>
@@ -336,6 +434,13 @@
         <section class="advanced-panel-content" id="advanced-panel-speed" role="tabpanel" aria-labelledby="advanced-tab-speed" data-adv-panel="speed"${state.activeTab === 'speed' ? '' : ' hidden'}>
           <div class="advanced-panel-heading"><div><h3>${h(tr('speedTitle'))}</h3><p>${h(tr('speedDescription'))}</p></div><button class="advanced-button advanced-button-primary" type="button" data-action="speed-test">${h(tr('speedRun'))}</button></div>
           <p class="advanced-info-note">${h(tr('speedTestNote'))}</p>
+          <div class="advanced-speed-options">
+            <label class="advanced-field"><span>${h(tr('speedIpFamilyLabel'))}</span><select id="speedIpFamilyOption" data-speed-option="ipFamily"><option value="auto">${h(tr('speedIpFamilyAuto'))}</option><option value="4">${h(tr('speedIpFamilyV4'))}</option><option value="6">${h(tr('speedIpFamilyV6'))}</option></select></label>
+            <label class="advanced-field"><span>${h(tr('speedStreamCountLabel'))}</span><select id="speedStreamCountOption" data-speed-option="streamCount"><option value="1">${h(tr('speedStreamOne'))}</option><option value="4">${h(tr('speedStreamFour'))}</option><option value="8">${h(tr('speedStreamEight'))}</option></select></label>
+            <label class="advanced-field"><span>${h(tr('speedDataLimitLabel'))}</span><select id="speedDataLimitOption" data-speed-option="maxDataMb"><option value="25">${h(tr('speedDataLimit25'))}</option><option value="100">${h(tr('speedDataLimit100'))}</option><option value="360">${h(tr('speedDataLimit360'))}</option></select></label>
+            <label class="advanced-field"><span>${h(tr('speedRepeatCountLabel'))}</span><select id="speedRepeatCountOption" data-speed-option="repeatCount"><option value="1">${h(tr('speedRepeatOne'))}</option><option value="3">${h(tr('speedRepeatThree'))}</option></select></label>
+          </div>
+          <p id="speedClientContextNote" class="advanced-info-note advanced-speed-context-note"></p>
           <div class="advanced-speed-server-controls">
             <label class="advanced-field" for="advancedSpeedServerSelect"><span>${h(tr('speedServerSelect'))}</span><select id="advancedSpeedServerSelect" data-speed-server-select aria-label="${h(tr('speedServerSelect'))}"><option value="auto">${h(tr('speedAutoOption'))}</option></select></label>
             <button class="advanced-button" type="button" data-action="refresh-speed-servers">${h(tr('speedRefreshServers'))}</button>
@@ -345,8 +450,15 @@
           <p class="advanced-speed-nearest" data-speed-nearest></p>
           <p class="advanced-speed-geolocation-note">${h(tr('speedLocationCaveat'))}</p>
           <p class="advanced-info-note advanced-speed-manual-note">${h(tr('speedManualHint'))}</p>
+          <div class="advanced-speed-comparisons">
+            <button class="advanced-button" type="button" data-action="compare-speed-streams">${h(tr('speedCompareStreams'))}</button>
+            <button class="advanced-button" type="button" data-action="compare-speed-families">${h(tr('speedCompareFamilies'))}</button>
+            <button class="advanced-button" type="button" data-action="compare-speed-servers">${h(tr('speedCompareServers'))}</button>
+          </div>
           <p id="speedStatus" class="advanced-inline-status" aria-live="polite" data-speed-status>${h(tr('speedInitial'))}</p>
+          <div class="speed-live-panel" data-speed-live></div>
           <div id="speedResults" class="advanced-speed-results"></div>
+          <section id="speedComparisonResults" class="advanced-speed-comparison-results" aria-label="${h(tr('speedComparisonTitle'))}" hidden></section>
         </section>
 
         <section class="advanced-panel-content" id="advanced-panel-profiles" role="tabpanel" aria-labelledby="advanced-tab-profiles" data-adv-panel="profiles"${state.activeTab === 'profiles' ? '' : ' hidden'}>
@@ -384,7 +496,9 @@
     renderDnssecResults();
     renderFamilyResults();
     renderRouteResults();
+    renderSpeedOptions();
     renderSpeedResults();
+    renderSpeedComparison();
     setTab(state.activeTab);
   }
 
@@ -489,8 +603,10 @@
           <td>${run.latencyMs == null ? '—' : `${h(number(run.latencyMs))} ms`}</td>
           <td>${run.downloadMbps == null ? '—' : `${h(number(run.downloadMbps))} ${h(tr('speedMbit'))}`}</td>
           <td>${run.uploadMbps == null ? '—' : `${h(number(run.uploadMbps))} ${h(tr('speedMbit'))}`}</td>
+          <td>${run.comparisonLabel ? `${h(run.comparisonLabel)} · ` : ''}${h(run.ipFamily === 4 ? 'IPv4' : (run.ipFamily === 6 ? 'IPv6' : 'Auto'))} · ${h(run.streamCount ?? 4)} · ${h(run.repeatCount ?? 1)}× · ${h(run.maxDataMb ?? 100)} MB</td>
+          <td>${h(formatBytes(run.totalDataBytes ?? ((run.downloadBytes || 0) + (run.uploadBytes || 0))))}</td>
         </tr>`).join('')
-      : `<tr><td colspan="4" class="advanced-empty-cell">${h(tr('speedHistoryEmpty'))}</td></tr>`;
+      : `<tr><td colspan="6" class="advanced-empty-cell">${h(tr('speedHistoryEmpty'))}</td></tr>`;
   }
 
   function renderLegend(container, series) {
@@ -695,6 +811,61 @@
       try { data = await response.json(); } catch { /* The local API may have stopped unexpectedly. */ }
       if (!response.ok) throw new Error(app.translateBackendError?.(data.error) || data.error || tr('actionFailed'));
       return data;
+    } catch (error) {
+      if (controller.signal.aborted) throw new Error(tr('requestTimeout'));
+      throw new Error(error.message || tr('actionFailed'));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function requestSpeedTestStream(body, onProgress, timeoutMs = 180_000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch('/api/speed-test/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
+        body: JSON.stringify(body || {}),
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        let data = {};
+        try { data = await response.json(); } catch { /* The API may have returned a non-JSON error. */ }
+        throw new Error(app.translateBackendError?.(data.error) || data.error || tr('actionFailed'));
+      }
+      if (!response.body?.getReader) throw new Error(tr('actionFailed'));
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let result = null;
+      const parseEvent = (block) => {
+        const data = block.split(/\r?\n/)
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice(5).trimStart())
+          .join('\n');
+        if (!data) return;
+        const event = JSON.parse(data);
+        if (event.type === 'progress') {
+          try { onProgress?.(event); } catch { /* UI progress must not interrupt the test. */ }
+        } else if (event.type === 'result') {
+          result = event.result;
+        } else if (event.type === 'error') {
+          throw new Error(app.translateBackendError?.(event.error) || event.error || tr('actionFailed'));
+        }
+      };
+      while (true) {
+        const { done, value } = await reader.read();
+        buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+        const blocks = buffer.split(/\r?\n\r?\n/);
+        buffer = blocks.pop() || '';
+        for (const block of blocks) parseEvent(block);
+        if (done) break;
+      }
+      if (buffer.trim()) parseEvent(buffer);
+      if (!result) throw new Error(tr('actionFailed'));
+      return result;
     } catch (error) {
       if (controller.signal.aborted) throw new Error(tr('requestTimeout'));
       throw new Error(error.message || tr('actionFailed'));
@@ -1003,9 +1174,10 @@
     const selectedIsAvailable = state.speedServers.some((server) => server.id === state.selectedSpeedServerId);
     if (state.speedServersLoading) catalogStatus = tr('speedServersChecking');
     else if (state.speedServersError) catalogStatus = tr('speedServersError');
+    else if (state.speedServersCheckedAt && !state.speedServers.length) catalogStatus = tr('speedServersEmpty');
     else if (state.speedServersCheckedAt && state.selectedSpeedServerId !== 'auto' && !selectedIsAvailable) {
       catalogStatus = tr('speedManualUnavailable');
-    } else if (state.speedServersCheckedAt && !state.speedServers.length) catalogStatus = tr('speedServersEmpty');
+    }
     else if (!state.speedServersCheckedAt) catalogStatus = tr('speedServersChecking');
     document.querySelectorAll('[data-speed-server-status]').forEach((element) => {
       element.textContent = catalogStatus;
@@ -1014,7 +1186,7 @@
 
     const automaticOption = `<option value="auto">${h(tr('speedAutoOption'))}</option>`;
     const missingSelection = state.selectedSpeedServerId !== 'auto' && !selectedIsAvailable
-      ? `<option value="${h(state.selectedSpeedServerId)}" selected disabled>${h(tr(state.speedServersCheckedAt || state.speedServersError ? 'speedManualUnavailable' : 'speedManualUnverified'))}</option>`
+      ? `<option value="${h(state.selectedSpeedServerId)}" selected disabled>${h(tr(state.speedServersCheckedAt ? 'speedManualUnavailable' : 'speedManualUnverified'))}</option>`
       : '';
     const serverOptions = state.speedServers.map((server) => `<option value="${h(server.id)}">${h(getSpeedServerOptionLabel(server))}</option>`).join('');
     document.querySelectorAll('[data-speed-server-select]').forEach((select) => {
@@ -1022,6 +1194,7 @@
       select.value = state.selectedSpeedServerId;
       if (!select.value) select.value = 'auto';
       select.disabled = state.speedTestRunning || state.speedServersLoading;
+      select.setAttribute('aria-busy', String(state.speedServersLoading));
     });
     document.querySelectorAll('[data-action="refresh-speed-servers"]').forEach((button) => {
       button.disabled = state.speedTestRunning || state.speedServersLoading;
@@ -1029,35 +1202,52 @@
     });
   }
 
-  async function loadSpeedTestServers() {
-    if (state.speedServersLoading) return;
+  async function loadSpeedTestServers(ipFamily = state.speedIpFamily) {
+    const family = ['auto', '4', '6'].includes(String(ipFamily)) ? String(ipFamily) : 'auto';
+    if (state.speedServersLoading && state.speedServersLoadingFamily === family) return state.speedServersPromise;
     const requestId = ++state.speedServerRequestId;
     const location = getApproximateSpeedLocation();
     const coordinates = Number.isFinite(location?.latitude) && Number.isFinite(location?.longitude)
       ? { latitude: location.latitude, longitude: location.longitude }
       : null;
     state.speedServersLoading = true;
+    state.speedServersLoadingFamily = family;
     state.speedServersError = false;
+    state.speedServers = [];
+    state.speedServersFamily = family;
+    state.speedServersCheckedAt = null;
     renderSpeedServerControls();
-    try {
-      const response = await requestJson('/api/speed-test/servers', { location: coordinates }, 30_000);
-      if (requestId !== state.speedServerRequestId) return;
-      state.speedServers = Array.isArray(response.servers)
-        ? response.servers.filter((server) => server && server.available === true && typeof server.id === 'string')
-        : [];
-      state.speedServersCheckedAt = typeof response.checkedAt === 'string' ? response.checkedAt : new Date().toISOString();
-      state.speedServersError = false;
-    } catch {
-      if (requestId !== state.speedServerRequestId) return;
-      state.speedServers = [];
-      state.speedServersCheckedAt = null;
-      state.speedServersError = true;
-    } finally {
-      if (requestId === state.speedServerRequestId) {
-        state.speedServersLoading = false;
-        renderSpeedServerControls();
+    const request = (async () => {
+      try {
+        const response = await requestJson('/api/speed-test/servers', { location: coordinates, ipFamily: family }, 30_000);
+        if (requestId !== state.speedServerRequestId) return;
+        state.speedServers = Array.isArray(response.servers)
+          ? response.servers.filter((server) => server
+            && server.available === true
+            && typeof server.id === 'string'
+            && server.id.trim()
+            && ((typeof server.name === 'string' && server.name.trim())
+              || (typeof server.city === 'string' && server.city.trim())
+              || (typeof server.cityRu === 'string' && server.cityRu.trim())))
+          : [];
+        state.speedServersCheckedAt = typeof response.checkedAt === 'string' ? response.checkedAt : new Date().toISOString();
+        state.speedServersError = false;
+      } catch {
+        if (requestId !== state.speedServerRequestId) return;
+        state.speedServers = [];
+        state.speedServersCheckedAt = null;
+        state.speedServersError = true;
+      } finally {
+        if (requestId === state.speedServerRequestId) {
+          state.speedServersLoading = false;
+          state.speedServersLoadingFamily = null;
+          state.speedServersPromise = null;
+          renderSpeedServerControls();
+        }
       }
-    }
+    })();
+    state.speedServersPromise = request;
+    return request;
   }
 
   function setSelectedSpeedServer(serverId) {
@@ -1069,21 +1259,46 @@
     renderSpeedServerControls();
   }
 
-  function addSpeedHistory(result) {
+  function addSpeedHistory(result, options = {}) {
     const entry = {
       checkedAt: result.checkedAt || new Date().toISOString(),
       latencyMs: Number.isFinite(result.latencyMs) ? result.latencyMs : null,
       pingMs: Number.isFinite(result.icmpPing?.ms) ? result.icmpPing.ms : null,
       downloadMbps: Number.isFinite(result.downloadMbps) ? result.downloadMbps : null,
       uploadMbps: Number.isFinite(result.uploadMbps) ? result.uploadMbps : null,
+      downloadBytes: Number.isFinite(result.downloadBytes) ? result.downloadBytes : null,
+      uploadBytes: Number.isFinite(result.uploadBytes) ? result.uploadBytes : null,
+      totalDataBytes: Number.isFinite(result.totalDataBytes) ? result.totalDataBytes : null,
+      dataLimitBytes: Number.isFinite(result.dataLimitBytes) ? result.dataLimitBytes : null,
+      maxDataMb: Number.isFinite(result.maxDataMb) ? result.maxDataMb : state.speedDataLimitMb,
+      ipFamily: [4, 6].includes(Number(result.ipFamily)) ? Number(result.ipFamily) : 'auto',
+      streamCount: Number.isFinite(result.streamCount) ? result.streamCount : state.speedStreamCount,
+      repeatCount: Number.isFinite(result.repeatCount) ? result.repeatCount : 1,
+      repeatRange: result.repeatRange || null,
+      serverCpuPercent: Number.isFinite(result.serverCpuPercent) ? result.serverCpuPercent : null,
+      clientDiagnostics: result.clientDiagnostics || null,
+      comparisonLabel: typeof options.label === 'string' ? options.label : null,
       provider: String(result.provider || 'Cloudflare speed test'),
+      serverName: String(result.serverName || result.provider || ''),
     };
     state.history.speedTests.unshift(entry);
     state.history.speedTests = state.history.speedTests.slice(0, SPEED_HISTORY_LIMIT);
-    state.speedResult = { ...result, ...entry };
+    if (options.display !== false) {
+      state.speedResult = { ...result, ...entry };
+      if (state.speedLive) {
+        state.speedLive.running = false;
+        state.speedLive.phase = 'complete';
+        state.speedLive.endedAt = Date.now();
+        state.speedLive.finalMbps.download = entry.downloadMbps;
+        state.speedLive.finalMbps.upload = entry.uploadMbps;
+        state.speedLive.currentDirection = entry.uploadMbps != null ? 'upload' : 'download';
+        renderSpeedLive();
+      }
+      renderSpeedResults();
+      renderSpeedOptions();
+    }
     saveHistory();
     renderHistory();
-    renderSpeedResults();
   }
 
   function renderSpeedResults() {
@@ -1092,9 +1307,13 @@
     const heroContainer = document.getElementById('heroSpeedResults');
     const heroServer = document.getElementById('heroSpeedServer');
     const result = state.speedResult;
-    const transferDetail = (bytes, transfer) => transfer
-      ? tr('speedData', { bytes: formatBytes(bytes), completed: transfer.completedStreams || 0, streams: transfer.streams || 0 })
+    const rangeDetail = (range) => range && Number.isFinite(range.min) && Number.isFinite(range.max)
+      ? `${tr('speedRepeatRange')}: ${number(range.min)}–${number(range.max)} ${tr('speedMbit')}`
       : '';
+    const transferDetail = (bytes, transfer, range) => [
+      transfer ? tr('speedData', { bytes: formatBytes(bytes), completed: transfer.completedStreams || 0, streams: transfer.streams || 0 }) : '',
+      rangeDetail(range),
+    ].filter(Boolean).join(' · ');
     const ping = result.icmpPing;
     const pingValue = ping?.reachable && Number.isFinite(ping.ms) ? `${number(ping.ms)} ms` : '—';
     const pingDetail = ping?.reachable
@@ -1114,14 +1333,17 @@
     const serverCard = serverName
       ? `<article class="advanced-speed-server${isFallback ? ' is-fallback' : ''}"><div class="advanced-speed-server-copy"><span>${h(tr('speedServer'))}</span><strong>${h(serverName)}</strong><small>${h(tr('speedServerDetails', { sponsor: result.serverSponsor || result.provider || '—', latency: serverLatencyText }))}</small>${distanceDetail}</div><span class="advanced-speed-server-badge">${h(tr(isFallback ? 'speedServerFallback' : (isManual ? 'speedServerManual' : 'speedServerCommunity')))}</span></article>`
       : '';
+    const latencyDetail = result.latency
+      ? `${tr('speedLatencyUnderDownload')}: ${number(result.latency.underDownloadLoad?.ms)} ms · ${tr('speedLatencyUnderUpload')}: ${number(result.latency.underUploadLoad?.ms)} ms · ${tr('speedLatencyAfter')}: ${number(result.latency.afterLoad?.ms)} ms`
+      : '';
     const advancedCards = [
       [tr('speedPing'), pingValue, '', pingDetail],
-      [tr('speedLatency'), result.latencyMs == null ? '—' : `${number(result.latencyMs)} ms`, result.latency?.error, ''],
-      [tr('speedDownload'), downloadValue, result.download?.error, transferDetail(result.downloadBytes, result.download)],
-      [tr('speedUpload'), uploadValue, result.upload?.error, transferDetail(result.uploadBytes, result.upload)],
+      [tr('speedLatency'), result.latencyMs == null ? '—' : `${number(result.latencyMs)} ms`, result.latency?.error, latencyDetail],
+      [tr('speedDownload'), downloadValue, result.download?.error, transferDetail(result.downloadBytes, result.download, result.repeatRange?.download)],
+      [tr('speedUpload'), uploadValue, result.upload?.error, transferDetail(result.uploadBytes, result.upload, result.repeatRange?.upload)],
     ];
     if (container) {
-      container.innerHTML = `${serverCard}<p class="advanced-speed-diagnostic-note">${h(diagnosticNote)}</p>${advancedCards.map(([label, value, error, detail]) => `<article class="advanced-speed-card"><span>${h(label)}</span><strong>${h(value)}</strong>${detail ? `<small class="advanced-speed-detail">${h(detail)}</small>` : ''}${error ? `<small class="advanced-speed-error">${h(tr('speedFailure', { error }))}</small>` : ''}</article>`).join('')}`;
+      container.innerHTML = `${serverCard}<p class="advanced-speed-diagnostic-note">${h(diagnosticNote)}</p>${advancedCards.map(([label, value, error, detail]) => `<article class="advanced-speed-card"><span>${h(label)}</span><strong>${h(value)}</strong>${detail ? `<small class="advanced-speed-detail">${h(detail)}</small>` : ''}${error ? `<small class="advanced-speed-error">${h(error === 'PARTIAL_TRANSFER' ? tr('speedPartialTransfer') : tr('speedFailure', { error }))}</small>` : ''}</article>`).join('')}`;
     }
     document.querySelectorAll('[data-speed-diagnostic-note]').forEach((element) => {
       element.textContent = serverName ? diagnosticNote : '';
@@ -1129,8 +1351,8 @@
     if (heroContainer) {
       heroContainer.innerHTML = [
         [tr('speedPing'), pingValue, pingDetail],
-        [tr('speedDownload'), downloadValue, transferDetail(result.downloadBytes, result.download)],
-        [tr('speedUpload'), uploadValue, transferDetail(result.uploadBytes, result.upload)],
+        [tr('speedDownload'), downloadValue, transferDetail(result.downloadBytes, result.download, result.repeatRange?.download)],
+        [tr('speedUpload'), uploadValue, transferDetail(result.uploadBytes, result.upload, result.repeatRange?.upload)],
       ].map(([label, value, detail]) => `<article class="hero-speed-metric"><span>${h(label)}</span><strong>${h(value)}</strong><small>${h(detail || tr('speedMbit'))}</small></article>`).join('');
     }
     if (heroServer) {
@@ -1138,6 +1360,32 @@
         ? tr('speedSelectedServer', { name: serverName, latency: serverLatencyText })
         : tr('speedSelectionHint');
     }
+  }
+
+  function renderSpeedComparison() {
+    const container = $('#speedComparisonResults');
+    const comparison = state.speedComparison;
+    if (!container) return;
+    if (!comparison?.entries?.length) {
+      container.innerHTML = '';
+      container.hidden = true;
+      return;
+    }
+    const rows = comparison.entries.map((entry) => {
+      if (!entry.result) {
+        return `<tr><td>${h(entry.label)}</td><td colspan="6" class="is-error">${h(tr('speedComparisonError', { error: entry.error || tr('actionFailed') }))}</td></tr>`;
+      }
+      const result = entry.result;
+      const server = getSpeedServerName(result) || result.serverName || result.provider || '—';
+      const family = result.ipFamily === 4 ? 'IPv4' : (result.ipFamily === 6 ? 'IPv6' : tr('speedIpFamilyAuto'));
+      const downloadRange = formatSpeedRange(result.repeatRange?.download);
+      const uploadRange = formatSpeedRange(result.repeatRange?.upload);
+      const download = result.downloadMbps == null ? '—' : `${number(result.downloadMbps)} ${tr('speedMbit')}${downloadRange ? ` · ${downloadRange}` : ''}`;
+      const upload = result.uploadMbps == null ? '—' : `${number(result.uploadMbps)} ${tr('speedMbit')}${uploadRange ? ` · ${uploadRange}` : ''}`;
+      return `<tr><td>${h(entry.label)}</td><td>${h(server)}</td><td>${h(family)}</td><td>${h(result.streamCount ?? '—')}</td><td>${Number.isFinite(result.latencyMs) ? `${h(number(result.latencyMs))} ms` : '—'}</td><td>${h(download)}</td><td>${h(upload)}</td></tr>`;
+    }).join('');
+    container.innerHTML = `<h4>${h(tr('speedComparisonTitle'))}</h4><div class="advanced-table-scroll"><table class="advanced-table"><thead><tr><th>${h(tr('speedComparisonVariant'))}</th><th>${h(tr('speedComparisonServer'))}</th><th>${h(tr('speedComparisonFamily'))}</th><th>${h(tr('speedComparisonStreams'))}</th><th>${h(tr('speedComparisonLatency'))}</th><th>${h(tr('downloadColumn'))}</th><th>${h(tr('uploadColumn'))}</th></tr></thead><tbody>${rows}</tbody></table></div><p>${h(tr('speedComparisonRouteNote'))}</p>`;
+    container.hidden = false;
   }
 
   function setSpeedStatus(message, isError = false) {
@@ -1159,37 +1407,405 @@
     $$('[data-action="speed-test"]').forEach((button) => {
       setButtonBusy(button, busy, tr('speedLoading'));
     });
+    $$('[data-action^="compare-speed-"]').forEach((button) => { button.disabled = busy; });
+    renderSpeedOptions();
     renderSpeedServerControls();
   }
 
-  async function runSpeedTest(button) {
-    if (state.speedTestRunning) return;
-    if (state.selectedSpeedServerId !== 'auto' && state.speedServersCheckedAt
-      && !state.speedServers.some((server) => server.id === state.selectedSpeedServerId)) {
-      setSpeedStatus(tr('speedManualUnavailable'), true);
-      return;
+  function getSpeedLivePhaseLabel(phase) {
+    const keys = {
+      selection: 'speedLiveSelecting',
+      latency: 'speedLiveLatency',
+      calibration: 'speedLiveCalibration',
+      download: 'speedLiveDownloading',
+      upload: 'speedLiveUploading',
+      fallback: 'speedLiveFallback',
+      complete: 'speedLiveComplete',
+    };
+    return tr(keys[phase] || 'speedLoading');
+  }
+
+  function speedLiveRate(value) {
+    return value == null || !Number.isFinite(Number(value)) ? '—' : `${number(value)} ${tr('speedMbit')}`;
+  }
+
+  function renderSpeedLiveGraph(live) {
+    const width = 600;
+    const xStart = 76;
+    const xEnd = 590;
+    const plotWidth = xEnd - xStart;
+    const plotHeight = 37;
+    const directions = [
+      { key: 'download', label: tr('speedLiveDownload'), color: '#4b78e8', top: 13 },
+      { key: 'upload', label: tr('speedLiveUpload'), color: '#27a47e', top: 91 },
+    ];
+    const rows = directions.map(({ key, label, color, top }) => {
+      const samples = (live.samples[key] || []).filter((sample) => Number.isFinite(sample.mbps) && Number.isFinite(sample.elapsedMs));
+      if (!live.running && Number.isFinite(live.finalMbps[key])) {
+        const last = samples[samples.length - 1];
+        const finalSample = { elapsedMs: Math.max(4500, last?.elapsedMs || 0), mbps: live.finalMbps[key] };
+        if (last && finalSample.elapsedMs === last.elapsedMs) samples[samples.length - 1] = finalSample;
+        else samples.push(finalSample);
+      }
+      const maximumMbps = Math.max(1, ...samples.map((sample) => sample.mbps)) * 1.12;
+      const maxElapsedMs = Math.max(4500, ...samples.map((sample) => sample.elapsedMs));
+      const points = samples.map((sample) => {
+        const x = xStart + Math.max(0, Math.min(1, sample.elapsedMs / maxElapsedMs)) * plotWidth;
+        const y = top + plotHeight - Math.max(0, Math.min(1, sample.mbps / maximumMbps)) * plotHeight;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      const lastPoint = points.split(' ').at(-1)?.split(',') || [];
+      const grid = [0, 0.5, 1].map((fraction) => {
+        const y = top + fraction * plotHeight;
+        return `<line x1="${xStart}" y1="${y.toFixed(1)}" x2="${xEnd}" y2="${y.toFixed(1)}" class="speed-live-grid-line"/>`;
+      }).join('');
+      return `${grid}<text x="2" y="${top + 12}" class="speed-live-series-label">${h(label)}</text><text x="2" y="${top + 27}" class="speed-live-scale-label">${h(number(maximumMbps, 0))}</text><text x="${xStart}" y="${top + plotHeight + 13}" class="speed-live-time-label">0 s</text><text x="${xEnd}" y="${top + plotHeight + 13}" text-anchor="end" class="speed-live-time-label">${h(number(maxElapsedMs / 1000, 1))} s</text>${points ? `<polyline points="${points}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}${lastPoint.length === 2 ? `<circle cx="${lastPoint[0]}" cy="${lastPoint[1]}" r="3.5" fill="${color}"/>` : ''}`;
+    }).join('');
+    const hasSamples = directions.some(({ key }) => live.samples[key]?.length || Number.isFinite(live.finalMbps[key]));
+    return `<svg class="speed-live-svg" viewBox="0 0 ${width} 174" role="img" aria-label="${h(tr('speedLiveChart'))}"><title>${h(tr('speedLiveChart'))}</title>${rows}${hasSamples ? '' : `<text x="${xStart}" y="86" class="speed-live-empty">${h(tr('speedLiveWaiting'))}</text>`}</svg>`;
+  }
+
+  function renderSpeedLive() {
+    document.querySelectorAll('[data-speed-live]').forEach((element) => {
+      const live = state.speedLive;
+      if (!live) {
+        element.innerHTML = '';
+        return;
+      }
+      const elapsedSeconds = Math.max(0, (live.endedAt || Date.now()) - live.startedAt) / 1000;
+      const currentLabel = live.running ? tr('speedLiveCurrent') : tr('speedLiveFinal');
+      const lastDirectionLabel = live.currentDirection === 'download'
+        ? tr('speedLiveDownload')
+        : (live.currentDirection === 'upload' ? tr('speedLiveUpload') : tr('speedLiveTitle'));
+      const currentValue = live.running ? live.currentMbps : live.finalMbps[live.currentDirection] ?? live.finalMbps.upload ?? live.finalMbps.download;
+      const runPrefix = live.runTotal > 1 ? `${live.runIndex}/${live.runTotal} · ${live.runLabel || ''} ` : '';
+      const phaseText = live.error || `${runPrefix}${live.phase === 'selection'
+        ? `${getSpeedLivePhaseLabel(live.phase)}${Number.isFinite(live.totalServers) && live.totalServers > 0 ? ` ${live.checkedServers}/${live.totalServers}` : ''}`
+        : getSpeedLivePhaseLabel(live.phase)}`;
+      const stat = (label, value, extra = '') => `<article class="speed-live-stat"><span>${h(label)}</span><strong>${h(speedLiveRate(value))}</strong>${extra ? `<small>${h(extra)}</small>` : ''}</article>`;
+      element.innerHTML = `<div class="speed-live-heading"><strong>${h(tr('speedLiveTitle'))}</strong><span class="${live.running ? 'is-active' : ''}">${h(phaseText)}</span></div><div class="speed-live-summary"><article class="speed-live-stat speed-live-current"><span>${h(currentLabel)}</span><strong>${h(speedLiveRate(currentValue))}</strong><small>${h(live.running ? (live.currentDirection ? lastDirectionLabel : phaseText) : lastDirectionLabel)} · ${h(tr('speedLiveElapsed', { seconds: number(elapsedSeconds, 1) }))}</small></article>${stat(`${tr('speedLiveDownload')} · ${tr('speedLiveStart')}`, live.initialMbps.download)}${stat(`${tr('speedLiveDownload')} · ${tr('speedLiveFinal')}`, live.finalMbps.download)}${stat(`${tr('speedLiveUpload')} · ${tr('speedLiveStart')}`, live.initialMbps.upload)}${stat(`${tr('speedLiveUpload')} · ${tr('speedLiveFinal')}`, live.finalMbps.upload)}</div><div class="speed-live-chart-heading">${h(tr('speedLiveChart'))}</div>${renderSpeedLiveGraph(live)}`;
+    });
+  }
+
+  function handleSpeedProgress(event) {
+    const live = state.speedLive;
+    if (!live || !event || typeof event !== 'object') return;
+    live.phase = typeof event.phase === 'string' ? event.phase : live.phase;
+    if (Number.isFinite(event.checkedServers)) live.checkedServers = event.checkedServers;
+    if (Number.isFinite(event.totalServers)) live.totalServers = event.totalServers;
+    if (event.phase === 'download' || event.phase === 'upload') {
+      const direction = event.direction === 'upload' ? 'upload' : 'download';
+      if (live.currentDirection !== direction) live.currentMbps = null;
+      live.currentDirection = direction;
+      if (Number.isFinite(event.currentMbps) && event.elapsedMs > 0) {
+        live.currentMbps = Math.max(0, event.currentMbps);
+        if (live.initialMbps[direction] == null && live.currentMbps > 0) live.initialMbps[direction] = live.currentMbps;
+        live.samples[direction].push({ elapsedMs: Math.max(0, event.elapsedMs), mbps: live.currentMbps });
+        live.samples[direction] = live.samples[direction].slice(-160);
+      }
+    } else if (event.phase === 'complete') {
+      if (Number.isFinite(event.downloadMbps)) live.finalMbps.download = event.downloadMbps;
+      if (Number.isFinite(event.uploadMbps)) live.finalMbps.upload = event.uploadMbps;
+      if (live.runIndex >= live.runTotal) {
+        live.running = false;
+        live.endedAt = Date.now();
+      } else {
+        live.phase = 'selection';
+        live.currentMbps = null;
+        live.currentDirection = null;
+        live.checkedServers = 0;
+        live.totalServers = null;
+      }
     }
+    renderSpeedLive();
+  }
+
+  function startBrowserSpeedDiagnostics() {
+    const device = typeof navigator !== 'undefined' ? navigator : {};
+    const connection = device.connection || device.mozConnection || device.webkitConnection || null;
+    const startedAt = performance.now();
+    const intervalMs = 250;
+    let nextExpected = startedAt + intervalMs;
+    let maxEventLoopLagMs = 0;
+    const startedHidden = Boolean(document.hidden);
+    let hiddenDuring = startedHidden;
+    const onVisibility = () => {
+      if (document.hidden) hiddenDuring = true;
+      nextExpected = performance.now() + intervalMs;
+    };
+    const timer = setInterval(() => {
+      const now = performance.now();
+      if (!document.hidden) maxEventLoopLagMs = Math.max(maxEventLoopLagMs, Math.max(0, now - nextExpected));
+      nextExpected = now + intervalMs;
+    }, intervalMs);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      return {
+        hardwareConcurrency: Number.isFinite(device.hardwareConcurrency) ? device.hardwareConcurrency : null,
+        deviceMemoryGb: Number.isFinite(device.deviceMemory) ? device.deviceMemory : null,
+        connectionType: typeof connection?.effectiveType === 'string' ? connection.effectiveType.slice(0, 24) : null,
+        downlinkMbps: Number.isFinite(connection?.downlink) ? connection.downlink : null,
+        saveData: Boolean(connection?.saveData),
+        startedHidden,
+        hiddenDuring,
+        maxEventLoopLagMs: Number.isFinite(maxEventLoopLagMs) ? maxEventLoopLagMs : 0,
+        elapsedMs: Math.max(0, performance.now() - startedAt),
+      };
+    };
+  }
+
+  function aggregateSpeedResults(results) {
+    const values = (key) => results.map((result) => result?.[key]).filter(Number.isFinite);
+    const range = (samples) => samples.length ? { min: Math.min(...samples), max: Math.max(...samples), median: median(samples) } : null;
+    const downloadRange = range(values('downloadMbps'));
+    const uploadRange = range(values('uploadMbps'));
+    const latencyRange = range(values('latencyMs'));
+    const pingRange = range(results.map((result) => result.icmpPing?.ms).filter(Number.isFinite));
+    const sum = (key) => results.reduce((total, result) => total + (Number.isFinite(result?.[key]) ? result[key] : 0), 0);
+    const mergeTransfer = (key) => {
+      const sampleRange = key === 'download' ? downloadRange : uploadRange;
+      const relevantErrors = results
+        .filter((item) => !sampleRange || Number.isFinite(item[`${key}Mbps`]))
+        .map((item) => item[key]?.error)
+        .filter(Boolean);
+      return {
+        ...(results[0]?.[key] || {}),
+        ok: sampleRange !== null,
+        bytes: sum(`${key}Bytes`),
+        completedStreams: results.reduce((total, result) => total + (result[key]?.completedStreams || 0), 0),
+        streams: results.reduce((total, result) => total + (result[key]?.streams || 0), 0),
+        targetBytes: results.reduce((total, result) => total + (result[key]?.targetBytes || 0), 0),
+        mbps: sampleRange?.median ?? null,
+        error: relevantErrors[0] || null,
+      };
+    };
+    const mergeLatency = (key, sampleRange) => ({
+      ...(results[0]?.latency?.[key] || {}),
+      ms: sampleRange?.median ?? null,
+      samplesMs: results.map((result) => result.latency?.[key]?.ms).filter(Number.isFinite),
+      ok: sampleRange !== null,
+      error: sampleRange ? null : (results[0]?.latency?.[key]?.error || 'NETWORK_ERROR'),
+    });
+    const result = results[0] || {};
+    const maxEventLoopLagMs = Math.max(0, ...results.map((item) => item.clientDiagnostics?.maxEventLoopLagMs || 0));
+    return {
+      ...result,
+      checkedAt: new Date().toISOString(),
+      latencyMs: latencyRange?.median ?? null,
+      downloadMbps: downloadRange?.median ?? null,
+      uploadMbps: uploadRange?.median ?? null,
+      downloadBytes: sum('downloadBytes'),
+      uploadBytes: sum('uploadBytes'),
+      totalDataBytes: sum('totalDataBytes'),
+      dataLimitBytes: sum('dataLimitBytes'),
+      repeatCount: results.length,
+      repeatRange: results.length > 1 ? { download: downloadRange, upload: uploadRange, latency: latencyRange } : null,
+      serverCpuPercent: median(results.map((item) => item.serverCpuPercent).filter(Number.isFinite)),
+      icmpPing: {
+        ...(result.icmpPing || {}),
+        ms: pingRange?.median ?? null,
+        reachable: pingRange !== null,
+      },
+      latency: {
+        ...(result.latency || {}),
+        ms: latencyRange?.median ?? null,
+        baselineMs: latencyRange?.median ?? null,
+        samplesMs: results.map((item) => item.latencyMs).filter(Number.isFinite),
+        underDownloadLoad: mergeLatency('underDownloadLoad', range(results.map((item) => item.latency?.underDownloadLoad?.ms).filter(Number.isFinite))),
+        underUploadLoad: mergeLatency('underUploadLoad', range(results.map((item) => item.latency?.underUploadLoad?.ms).filter(Number.isFinite))),
+        afterLoad: mergeLatency('afterLoad', range(results.map((item) => item.latency?.afterLoad?.ms).filter(Number.isFinite))),
+      },
+      download: mergeTransfer('download'),
+      upload: mergeTransfer('upload'),
+      clientDiagnostics: {
+        ...(result.clientDiagnostics || {}),
+        hiddenDuring: results.some((item) => item.clientDiagnostics?.hiddenDuring),
+        maxEventLoopLagMs,
+      },
+    };
+  }
+
+  function makeSpeedTestBody(plan, selectedServerId) {
     const location = getApproximateSpeedLocation();
     const coordinates = Number.isFinite(location?.latitude) && Number.isFinite(location?.longitude)
       ? { latitude: location.latitude, longitude: location.longitude }
       : null;
+    const selected = Object.hasOwn(plan, 'selectedServerId')
+      ? plan.selectedServerId
+      : (state.selectedSpeedServerId === 'auto' ? null : state.selectedSpeedServerId);
+    return {
+      selectedServerId: selectedServerId ?? selected,
+      location: coordinates,
+      ipFamily: plan.ipFamily ?? state.speedIpFamily,
+      streamCount: plan.streamCount ?? state.speedStreamCount,
+      maxDataMb: state.speedDataLimitMb,
+    };
+  }
+
+  async function runSpeedPlans(button, plans, mode = 'repeat') {
+    if (state.speedTestRunning || !Array.isArray(plans) || plans.length === 0) return;
     state.speedTestRunning = true;
+    state.speedComparison = null;
+    state.speedLive = {
+      running: true,
+      phase: 'selection',
+      startedAt: Date.now(),
+      currentMbps: null,
+      currentDirection: null,
+      initialMbps: { download: null, upload: null },
+      finalMbps: { download: null, upload: null },
+      samples: { download: [], upload: [] },
+      checkedServers: 0,
+      totalServers: null,
+      runIndex: 1,
+      runTotal: plans.length,
+      runLabel: plans[0]?.label || '',
+      endedAt: null,
+      error: null,
+    };
     setSpeedControlsBusy(true);
-    setSpeedStatus(tr('speedLoading'));
+    renderSpeedLive();
+    renderSpeedComparison();
+    const entries = [];
+    const shouldPinServer = mode !== 'servers';
+    let pinnedServerId = shouldPinServer && state.selectedSpeedServerId !== 'auto' ? state.selectedSpeedServerId : null;
     try {
-      const result = await requestJson('/api/speed-test', {
-        selectedServerId: state.selectedSpeedServerId === 'auto' ? null : state.selectedSpeedServerId,
-        location: coordinates,
-      }, 150_000);
-      addSpeedHistory(result);
-      setSpeedStatus(tr('speedTestComplete', { time: dateTime(result.checkedAt) }));
+      for (let index = 0; index < plans.length; index += 1) {
+        const plan = plans[index];
+        state.speedLive.runIndex = index + 1;
+        state.speedLive.runLabel = plan.label || '';
+        state.speedLive.phase = 'selection';
+        state.speedLive.currentMbps = null;
+        state.speedLive.currentDirection = null;
+        state.speedLive.initialMbps = { download: null, upload: null };
+        state.speedLive.finalMbps = { download: null, upload: null };
+        state.speedLive.samples = { download: [], upload: [] };
+        state.speedLive.checkedServers = 0;
+        state.speedLive.totalServers = null;
+        state.speedLive.error = null;
+        renderSpeedLive();
+        setSpeedStatus(`${plan.label || tr('speedTitle')} · ${index + 1}/${plans.length} · ${tr('speedLoading')}`);
+        const stopDiagnostics = startBrowserSpeedDiagnostics();
+        let result = null;
+        let error = null;
+        try {
+          const body = makeSpeedTestBody(plan, shouldPinServer ? pinnedServerId : null);
+          result = await requestSpeedTestStream(body, handleSpeedProgress, 180_000);
+        } catch (caught) {
+          error = caught?.message || tr('actionFailed');
+        }
+        const clientDiagnostics = stopDiagnostics();
+        if (result) {
+          result.clientDiagnostics = clientDiagnostics;
+          entries.push({ label: plan.label || `${index + 1}`, result, error: null });
+          if (shouldPinServer && !pinnedServerId && result.serverSelection !== 'cloudflare-anycast-fallback'
+            && typeof result.serverId === 'string' && result.serverId) {
+            pinnedServerId = result.serverId;
+          }
+        } else {
+          entries.push({ label: plan.label || `${index + 1}`, result: null, error });
+        }
+      }
+      const successes = entries.filter((entry) => entry.result).map((entry) => entry.result);
+      if (!successes.length) {
+        if (mode !== 'repeat') {
+          state.speedComparison = { mode, entries };
+          renderSpeedComparison();
+        }
+        throw new Error(entries[0]?.error || tr('actionFailed'));
+      }
+      if (mode === 'repeat') {
+        const aggregated = aggregateSpeedResults(successes);
+        addSpeedHistory(aggregated);
+        setSpeedStatus(successes.length < plans.length
+          ? tr('speedRepeatPartial', { count: successes.length, total: plans.length, time: dateTime(aggregated.checkedAt) })
+          : (successes.length > 1
+            ? tr('speedRepeatComplete', { count: successes.length, time: dateTime(aggregated.checkedAt) })
+            : tr('speedTestComplete', { time: dateTime(aggregated.checkedAt) })));
+      } else {
+        state.speedComparison = { mode, entries };
+        for (const entry of entries) {
+          if (entry.result) addSpeedHistory(entry.result, { display: false, label: entry.label });
+        }
+        state.speedResult = successes[0];
+        state.speedLive.running = false;
+        state.speedLive.endedAt = Date.now();
+        state.speedLive.phase = 'complete';
+        state.speedLive.currentDirection = 'upload';
+        state.speedLive.finalMbps.download = successes[0].downloadMbps;
+        state.speedLive.finalMbps.upload = successes[0].uploadMbps;
+        renderSpeedLive();
+        renderSpeedResults();
+        renderSpeedOptions();
+        renderSpeedComparison();
+        setSpeedStatus(tr('speedComparisonComplete', { time: dateTime(new Date().toISOString()) }));
+      }
     } catch (error) {
+      if (state.speedLive) {
+        state.speedLive.running = false;
+        state.speedLive.endedAt = Date.now();
+        state.speedLive.phase = 'error';
+        state.speedLive.error = error.message || tr('actionFailed');
+        renderSpeedLive();
+      }
       setSpeedStatus(error.message || tr('actionFailed'), true);
-      if (state.selectedSpeedServerId !== 'auto') loadSpeedTestServers();
+      if (state.selectedSpeedServerId !== 'auto') loadSpeedTestServers(state.speedIpFamily);
     } finally {
       state.speedTestRunning = false;
       setSpeedControlsBusy(false);
+      renderSpeedOptions();
     }
+  }
+
+  async function runSpeedTest(button) {
+    if (state.selectedSpeedServerId !== 'auto'
+      && state.speedServersFamily === state.speedIpFamily
+      && state.speedServersCheckedAt
+      && !state.speedServers.some((server) => server.id === state.selectedSpeedServerId)) {
+      setSpeedStatus(tr('speedManualUnavailable'), true);
+      return;
+    }
+    const count = state.speedRepeatCount;
+    const label = app.getLanguage() === 'en' ? 'Pass' : 'Проход';
+    const plans = Array.from({ length: count }, (_, index) => ({
+      label: count > 1 ? `${label} ${index + 1}` : tr('speedTitle'),
+      ipFamily: state.speedIpFamily,
+      streamCount: state.speedStreamCount,
+    }));
+    return runSpeedPlans(button, plans, 'repeat');
+  }
+
+  async function runSpeedComparison(button, comparisonMode) {
+    if (state.speedTestRunning) return;
+    let plans = [];
+    if (comparisonMode === 'streams') {
+      plans = [
+        { label: tr('speedStreamOne'), streamCount: 1, ipFamily: state.speedIpFamily },
+        { label: tr('speedStreamFour'), streamCount: 4, ipFamily: state.speedIpFamily },
+      ];
+    } else if (comparisonMode === 'families') {
+      plans = [
+        { label: 'IPv4', ipFamily: 4, streamCount: state.speedStreamCount },
+        { label: 'IPv6', ipFamily: 6, streamCount: state.speedStreamCount },
+      ];
+    } else if (comparisonMode === 'servers') {
+      if (state.speedServersFamily !== state.speedIpFamily || !state.speedServersCheckedAt) await loadSpeedTestServers(state.speedIpFamily);
+      const servers = state.speedServers.slice(0, 3);
+      if (servers.length < 2) {
+        setSpeedStatus(tr('speedCompareNeedsServers'), true);
+        return;
+      }
+      plans = servers.map((server, index) => ({
+        label: `${index + 1}. ${getSpeedServerName(server) || server.name}`,
+        selectedServerId: server.id,
+        ipFamily: state.speedIpFamily,
+        streamCount: state.speedStreamCount,
+      }));
+    }
+    if (!plans.length) return;
+    return runSpeedPlans(button, plans, comparisonMode);
   }
 
   function renderMonitor() {
@@ -1324,6 +1940,9 @@
     else if (action === 'family-test') runFamilyTest(button);
     else if (action === 'trace-route') runRouteTrace(button);
     else if (action === 'speed-test') runSpeedTest(button);
+    else if (action === 'compare-speed-streams') runSpeedComparison(button, 'streams');
+    else if (action === 'compare-speed-families') runSpeedComparison(button, 'families');
+    else if (action === 'compare-speed-servers') runSpeedComparison(button, 'servers');
     else if (action === 'save-profile') saveCurrentProfile();
     else if (action === 'export-profiles') exportProfiles();
     else if (action === 'load-profile') loadProfile(button.dataset.profileId);
@@ -1334,7 +1953,16 @@
 
   function handleChange(event) {
     const target = event.target;
-    if (target.matches('[data-secure-provider]')) {
+    if (target.matches('[data-speed-option]')) {
+      const previousFamily = state.speedIpFamily;
+      if (target.dataset.speedOption === 'ipFamily') state.speedIpFamily = ['auto', '4', '6'].includes(target.value) ? target.value : 'auto';
+      else if (target.dataset.speedOption === 'streamCount') state.speedStreamCount = [1, 4, 8].includes(Number(target.value)) ? Number(target.value) : 4;
+      else if (target.dataset.speedOption === 'maxDataMb') state.speedDataLimitMb = [25, 100, 360].includes(Number(target.value)) ? Number(target.value) : 100;
+      else if (target.dataset.speedOption === 'repeatCount') state.speedRepeatCount = [1, 3].includes(Number(target.value)) ? Number(target.value) : 1;
+      saveSpeedOptions();
+      renderSpeedOptions();
+      if (previousFamily !== state.speedIpFamily) loadSpeedTestServers(state.speedIpFamily);
+    } else if (target.matches('[data-secure-provider]')) {
       if (target.checked) state.secureProviderIds.add(target.dataset.secureProvider);
       else state.secureProviderIds.delete(target.dataset.secureProvider);
     } else if (target.id === 'monitorEnabled') {
@@ -1376,6 +2004,7 @@
     renderFamilyResults();
     renderRouteResults();
     renderSpeedResults();
+    renderSpeedLive();
   }
 
   root.addEventListener('click', handleClick);
@@ -1397,7 +2026,7 @@
   root.addEventListener('keydown', handleKeyDown);
   window.addEventListener('dnspulse:test-complete', (event) => recordDnsRun(event.detail || {}));
   window.addEventListener('dnspulse:servers-change', renderTraceTargets);
-  window.addEventListener('dnspulse:approximate-location', loadSpeedTestServers);
+  window.addEventListener('dnspulse:approximate-location', () => loadSpeedTestServers(state.speedIpFamily));
   window.addEventListener('dnspulse:diagnostics-complete', () => {
     if (!state.pendingReportPreview) return;
     state.pendingReportPreview = false;
@@ -1410,6 +2039,7 @@
     setTab(current);
     renderSpeedServerControls();
     renderSpeedResults();
+    renderSpeedLive();
   });
 
   loadPersistentState();

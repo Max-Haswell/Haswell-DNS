@@ -373,22 +373,159 @@ test('the hero contains a Speedtest-style speed-test control with separate ping,
   assert.match(ADVANCED_SOURCE, /result\.icmpPing/);
   assert.match(ADVANCED_SOURCE, /speedSelectedServer/);
   assert.match(APP_SOURCE, /speedSelectedServer: 'Сервер:/);
-  assert.match(ADVANCED_SOURCE, /app\.t\?\.\(key\)/);
+  assert.match(ADVANCED_SOURCE, /app\.t\?\.\(key, values\)/);
+  assert.match(ADVANCED_SOURCE, /speedServerOptionDistance/);
   assert.match(ADVANCED_SOURCE, /data-speed-server-select/);
   assert.match(ADVANCED_SOURCE, /\/api\/speed-test\/servers/);
+  assert.match(ADVANCED_SOURCE, /requestSpeedTestStream\(/);
+  assert.match(ADVANCED_SOURCE, /\/api\/speed-test\/stream/);
+  assert.match(ADVANCED_SOURCE, /data-speed-live/);
+  assert.match(ADVANCED_SOURCE, /speed-live-svg/);
   assert.match(ADVANCED_SOURCE, /selectedServerId:/);
   assert.match(ADVANCED_SOURCE, /speedManualHint/);
   assert.match(STYLE_SOURCE, /\.hero-speed-run \{ position: relative; width: 76px; height: 76px;/);
   assert.match(STYLE_SOURCE, /@media \(max-width: 640px\) \{[\s\S]*?\.hero-speed-card \{ grid-template-columns: 66px/);
 });
 
-test('the network profile labels the PC adapter separately from modem-dependent WAN and cell data', () => {
+test('advanced shared translations receive interpolation values instead of blanking server details', () => {
+  const start = ADVANCED_SOURCE.indexOf('  const tr = (key, values = {}) => {');
+  const end = ADVANCED_SOURCE.indexOf('  const locale =', start);
+  assert.ok(start >= 0 && end > start);
+  const translatorSource = `${ADVANCED_SOURCE.slice(start, end)}\ntr`;
+  const context = vm.createContext({
+    TEXT: { ru: {}, en: {} },
+    app: {
+      getLanguage: () => 'en',
+      t: (key, values = {}) => `${key}: {server} · {distance} km · HTTP {latency} ms`.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? '')),
+    },
+  });
+  const translate = vm.runInContext(translatorSource, context);
+
+  assert.equal(translate('speedServerOptionDistance', { server: 'Tokyo', distance: 985, latency: 42 }), 'speedServerOptionDistance: Tokyo · 985 km · HTTP 42 ms');
+});
+
+test('speed selectors label loading, empty and error states and never treat failed probes as available', () => {
+  assert.match(ADVANCED_SOURCE, /state\.speedServers = \[\]/);
+  assert.match(ADVANCED_SOURCE, /server\.available === true/);
+  assert.match(ADVANCED_SOURCE, /state\.speedServersLoading\) catalogStatus = tr\('speedServersChecking'\)/);
+  assert.match(ADVANCED_SOURCE, /state\.speedServersError\) catalogStatus = tr\('speedServersError'\)/);
+  assert.match(ADVANCED_SOURCE, /state\.speedServersCheckedAt && !state\.speedServers\.length\) catalogStatus = tr\('speedServersEmpty'\)/);
+  assert.match(ADVANCED_SOURCE, /select\.setAttribute\('aria-busy', String\(state\.speedServersLoading\)\)/);
+  assert.match(ADVANCED_SOURCE, /state\.speedServers = \[\]?[\s\S]*?state\.speedServersCheckedAt = null/);
+});
+
+test('the speed panel exposes persisted test settings, repeat plans, comparisons, and client context', () => {
+  for (const option of ['ipFamily', 'streamCount', 'maxDataMb', 'repeatCount']) {
+    assert.match(ADVANCED_SOURCE, new RegExp(`data-speed-option=\\"${option}\\"`));
+  }
+  for (const action of ['streams', 'families', 'servers']) {
+    assert.match(ADVANCED_SOURCE, new RegExp(`data-action=\\"compare-speed-${action}\\"`));
+    assert.match(ADVANCED_SOURCE, new RegExp(`action === 'compare-speed-${action}'`));
+  }
+  for (const key of ['speedRepeatPartial', 'speedCompareNeedsServers', 'speedEventLoopLag', 'pageHiddenDuring']) {
+    assert.equal((ADVANCED_SOURCE.match(new RegExp(`\\b${key}:`, 'g')) || []).length, 2, `${key} should have RU and EN text`);
+  }
+  assert.match(ADVANCED_SOURCE, /function saveSpeedOptions\(/);
+  assert.match(ADVANCED_SOURCE, /shouldPinServer/);
+  assert.match(ADVANCED_SOURCE, /speedServersPromise/);
+  assert.match(ADVANCED_SOURCE, /maxEventLoopLagMs = Math\.max/);
+});
+
+test('browser speed diagnostics preserve initial visibility and ignore hidden-tab time when measuring event-loop lag', () => {
+  let now = 1000;
+  let tick;
+  const listeners = new Map();
+  const document = {
+    hidden: true,
+    addEventListener: (name, callback) => listeners.set(name, callback),
+    removeEventListener: (name) => listeners.delete(name),
+  };
+  const start = ADVANCED_SOURCE.indexOf('  function startBrowserSpeedDiagnostics(');
+  const end = ADVANCED_SOURCE.indexOf('  function aggregateSpeedResults(', start);
+  assert.ok(start >= 0 && end > start);
+  const context = vm.createContext({
+    document,
+    navigator: { hardwareConcurrency: 8, deviceMemory: 16 },
+    performance: { now: () => now },
+    setInterval: (callback, intervalMs) => { assert.equal(intervalMs, 250); tick = callback; return 1; },
+    clearInterval: () => {},
+  });
+  vm.runInContext(ADVANCED_SOURCE.slice(start, end), context, { filename: 'public/advanced.js' });
+
+  const stopInitiallyHidden = context.startBrowserSpeedDiagnostics();
+  document.hidden = false;
+  const initiallyHidden = stopInitiallyHidden();
+  assert.equal(initiallyHidden.startedHidden, true);
+  assert.equal(initiallyHidden.hiddenDuring, true);
+
+  const stopVisible = context.startBrowserSpeedDiagnostics();
+  document.hidden = true;
+  now = 5000;
+  listeners.get('visibilitychange')();
+  now = 9000;
+  tick();
+  document.hidden = false;
+  now = 9001;
+  listeners.get('visibilitychange')();
+  now = 9251;
+  tick();
+  const afterBackgroundInterval = stopVisible();
+  assert.equal(afterBackgroundInterval.startedHidden, false);
+  assert.equal(afterBackgroundInterval.hiddenDuring, true);
+  assert.equal(afterBackgroundInterval.maxEventLoopLagMs, 0);
+});
+
+test('speed repeats aggregate medians, ranges, payloads, and diagnostics without inheriting failed-transfer errors', () => {
+  const median = (values) => {
+    const sorted = values.filter(Number.isFinite).slice().sort((a, b) => a - b);
+    if (!sorted.length) return null;
+    const middle = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  };
+  const start = ADVANCED_SOURCE.indexOf('  function aggregateSpeedResults(');
+  const end = ADVANCED_SOURCE.indexOf('  function makeSpeedTestBody(', start);
+  assert.ok(start >= 0 && end > start);
+  const context = vm.createContext({ median });
+  vm.runInContext(ADVANCED_SOURCE.slice(start, end), context, { filename: 'public/advanced.js' });
+  const passes = [
+    { latencyMs: 30, downloadMbps: null, uploadMbps: 10, downloadBytes: 0, uploadBytes: 50, totalDataBytes: 100, dataLimitBytes: 25, icmpPing: { ms: 4, reachable: true }, serverCpuPercent: 10, clientDiagnostics: { hiddenDuring: false, maxEventLoopLagMs: 20 }, download: { ok: false, error: 'NETWORK_ERROR', bytes: 0, completedStreams: 0, streams: 1, targetBytes: 100 }, upload: { ok: true, error: null, bytes: 50, completedStreams: 1, streams: 1, targetBytes: 50 }, latency: { underDownloadLoad: { ms: 60 }, underUploadLoad: { ms: 70 }, afterLoad: { ms: 40 } } },
+    { latencyMs: 50, downloadMbps: 20, uploadMbps: 20, downloadBytes: 200, uploadBytes: 100, totalDataBytes: 350, dataLimitBytes: 25, icmpPing: { ms: 6, reachable: true }, serverCpuPercent: 30, clientDiagnostics: { hiddenDuring: false, maxEventLoopLagMs: 120 }, download: { ok: true, error: null, bytes: 200, completedStreams: 1, streams: 1, targetBytes: 200 }, upload: { ok: true, error: null, bytes: 100, completedStreams: 1, streams: 1, targetBytes: 100 }, latency: { underDownloadLoad: { ms: 80 }, underUploadLoad: { ms: 90 }, afterLoad: { ms: 50 } } },
+    { latencyMs: 70, downloadMbps: 40, uploadMbps: 30, downloadBytes: 300, uploadBytes: 150, totalDataBytes: 500, dataLimitBytes: 25, icmpPing: { ms: 8, reachable: true }, serverCpuPercent: 50, clientDiagnostics: { hiddenDuring: true, maxEventLoopLagMs: 220 }, download: { ok: true, error: 'PARTIAL_TRANSFER', bytes: 300, completedStreams: 1, streams: 2, targetBytes: 400 }, upload: { ok: true, error: null, bytes: 150, completedStreams: 1, streams: 1, targetBytes: 150 }, latency: { underDownloadLoad: { ms: 100 }, underUploadLoad: { ms: 110 }, afterLoad: { ms: 60 } } },
+  ];
+  const result = context.aggregateSpeedResults(passes);
+
+  assert.equal(result.downloadMbps, 30);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.repeatRange.download)), { min: 20, max: 40, median: 30 });
+  assert.equal(result.download.error, 'PARTIAL_TRANSFER');
+  assert.equal(result.uploadMbps, 20);
+  assert.equal(result.latencyMs, 50);
+  assert.equal(result.downloadBytes, 500);
+  assert.equal(result.uploadBytes, 300);
+  assert.equal(result.totalDataBytes, 950);
+  assert.equal(result.dataLimitBytes, 75);
+  assert.equal(result.serverCpuPercent, 30);
+  assert.equal(result.clientDiagnostics.hiddenDuring, true);
+  assert.equal(result.clientDiagnostics.maxEventLoopLagMs, 220);
+});
+
+test('the network profile distinguishes the PC adapter from router-reported WAN data', () => {
   assert.match(INDEX_SOURCE, /id="networkInterfaceValue"/);
-  assert.match(INDEX_SOURCE, /GPON\/XPON WAN[\s\S]*?данные вышки/);
+  assert.match(INDEX_SOURCE, /Wi‑Fi\/Ethernet до роутера не раскрывает тип его WAN/);
+  assert.match(INDEX_SOURCE, /TR-064 API/);
+  assert.match(INDEX_SOURCE, /id="queryRouterProfileButton"/);
   assert.match(APP_SOURCE, /networkInterfaceValue\.textContent/);
   assert.match(APP_SOURCE, /wifi: 'networkInterfaceWifi'/);
   assert.match(APP_SOURCE, /data-open-secure-dns/);
   assert.match(ADVANCED_SOURCE, /data-open-secure-dns/);
+});
+
+test('network-route monitoring detects route removal as well as route replacement', () => {
+  const state = { networkRouteSignature: null, networkRouteChangePending: false };
+  const context = loadClientChunk('getNetworkRouteSignature', 'formatNetworkInterfaceMetadata', { state });
+  context.trackNetworkRouteChange({ routes: { ipv4: [{ family: 4, interfaceName: 'eth0', gateway: '192.168.1.1', metric: 10 }], ipv6: [] } });
+  assert.equal(state.networkRouteChangePending, false);
+  context.trackNetworkRouteChange({ routes: { ipv4: [], ipv6: [] } });
+  assert.equal(state.networkRouteChangePending, true);
 });
 
 test('the CSV cell encoder neutralizes spreadsheet formulas while preserving CSV quoting and numbers', () => {

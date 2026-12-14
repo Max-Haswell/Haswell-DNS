@@ -78,6 +78,19 @@ test('serves the advanced tools and validates the new API request shapes', async
   });
   assert.equal(invalidSpeedServer.status, 400);
 
+  const invalidStreamSpeedServer = await postJson(baseUrl, '/api/speed-test/stream', {
+    selectedServerId: 'https://example.test/',
+  });
+  assert.equal(invalidStreamSpeedServer.status, 400);
+
+  const invalidSpeedOptions = await postJson(baseUrl, '/api/speed-test/stream', { streamCount: 3, maxDataMb: 80 });
+  assert.equal(invalidSpeedOptions.status, 400);
+
+  const invalidRouterHost = await postJson(baseUrl, '/api/router-profile', {
+    host: '8.8.8.8', protocol: 'http', port: 49000, username: 'admin', password: 'secret',
+  });
+  assert.equal(invalidRouterHost.status, 400);
+
   const resolverIcon = await fetch(`${baseUrl}/icons/dns.svg`);
   assert.equal(resolverIcon.status, 200);
   assert.match(await resolverIcon.text(), /<svg/);

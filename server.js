@@ -13,7 +13,10 @@ const { execFile } = require('node:child_process');
 const {
   getAvailableSpeedTestServers,
   normalizeSelectedSpeedServerId,
+  normalizeSpeedTestDataLimitMb,
+  normalizeSpeedTestIpFamily,
   normalizeSpeedTestLocation,
+  normalizeSpeedTestStreamCount,
   runInternetSpeedTest,
 } = require('./lib/speed-test');
 const { domainToASCII } = require('node:url');
@@ -22,6 +25,7 @@ const { median } = require('./lib/statistics');
 const { DNS_RECORD_TYPES, makeDnsQuery, parseDnsResponse, frameDnsTcpQuery } = require('./lib/dns-wire');
 const { isLocalDeviceAddress, isPublicIpv4, maskLocalSystemDnsServers } = require('./lib/network-profile');
 const { getActiveNetworkInterface } = require('./lib/network-interface');
+const { getRouterErrorMessage, queryRouterWanProfile } = require('./lib/router-profile');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const APP_VERSION = process.env.DNS_PULSE_VERSION || require('./package.json').version;
@@ -106,6 +110,11 @@ function json(res, status, value) {
     'X-Content-Type-Options': 'nosniff',
   });
   res.end(body);
+}
+
+function speedTestEvent(res, payload) {
+  if (res.destroyed || res.writableEnded) return;
+  res.write(`data: ${JSON.stringify(payload)}\n\n`);
 }
 
 async function readJson(req) {
@@ -1030,7 +1039,23 @@ async function handleApi(req, res, pathname) {
       systemDnsServers: getSystemDnsServers(),
       upstreamResolver,
       networkInterface,
+      routes: networkInterface?.routes || null,
+      alternateInterfaces: networkInterface?.alternateInterfaces || [],
     });
+    return;
+  }
+
+  if (pathname === '/api/router-profile' && req.method === 'POST') {
+    const body = await readJson(req);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw badRequest('Передайте параметры локального TR-064 API.');
+    try {
+      const profile = await queryRouterWanProfile(body);
+      json(res, 200, profile);
+    } catch (error) {
+      const code = error?.message || 'ROUTER_REQUEST_FAILED';
+      const validationError = ['INVALID_ROUTER_HOST', 'ROUTER_HOST_MUST_BE_LOCAL', 'ROUTER_HOST_LOOKUP_FAILED', 'INVALID_ROUTER_PROTOCOL', 'INVALID_ROUTER_PORT', 'ROUTER_AUTH_REQUIRED'].includes(code);
+      json(res, validationError ? 400 : 502, { error: getRouterErrorMessage(code), code });
+    }
     return;
   }
 
@@ -1073,13 +1098,79 @@ async function handleApi(req, res, pathname) {
     if (body.location != null && !location) {
       throw badRequest('Координаты местоположения должны быть широтой от −90 до 90 и долготой от −180 до 180.');
     }
-    const servers = await getAvailableSpeedTestServers({ location });
+    let ipFamily;
+    try { ipFamily = normalizeSpeedTestIpFamily(body.ipFamily); } catch { throw badRequest('Выберите автоматическое определение, IPv4 или IPv6.'); }
+    const servers = await getAvailableSpeedTestServers({ location, ipFamily });
     json(res, 200, {
       checkedAt: new Date().toISOString(),
+      ipFamily,
       ordering: location ? 'approximate-distance' : 'http-response-time',
       nearestAvailableServerId: servers[0]?.id || null,
       servers,
     });
+    return;
+  }
+
+  if (pathname === '/api/speed-test/stream' && req.method === 'POST') {
+    const body = await readJson(req);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw badRequest('Передайте параметры теста скорости в формате JSON.');
+    }
+    const location = body.location == null ? null : normalizeSpeedTestLocation(body.location);
+    if (body.location != null && !location) {
+      throw badRequest('Координаты местоположения должны быть широтой от −90 до 90 и долготой от −180 до 180.');
+    }
+    let selectedServerId;
+    try {
+      selectedServerId = normalizeSelectedSpeedServerId(body.selectedServerId);
+    } catch {
+      throw badRequest('Выберите тестовый узел из списка доступных серверов или режим «Автоматически».');
+    }
+    let ipFamily;
+    let streamCount;
+    let maxDataMb;
+    try {
+      ipFamily = normalizeSpeedTestIpFamily(body.ipFamily);
+      streamCount = normalizeSpeedTestStreamCount(body.streamCount);
+      maxDataMb = normalizeSpeedTestDataLimitMb(body.maxDataMb);
+    } catch (error) {
+      const message = error.message === 'INVALID_SPEED_TEST_IP_FAMILY'
+        ? 'Выберите автоматическое определение, IPv4 или IPv6.'
+        : (error.message === 'INVALID_SPEED_TEST_STREAM_COUNT'
+          ? 'Количество потоков должно быть 1, 4 или 8.'
+          : 'Лимит данных должен быть 25, 100 или 360 МБ.');
+      throw badRequest(message);
+    }
+
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.flushHeaders?.();
+    speedTestEvent(res, { type: 'progress', phase: 'starting' });
+    try {
+      const result = await runInternetSpeedTest({
+        pingImpl: pingHost,
+        location,
+        selectedServerId,
+        ipFamily,
+        streamCount,
+        maxDataMb,
+        onProgress: (progress) => speedTestEvent(res, { type: 'progress', ...progress }),
+      });
+      speedTestEvent(res, { type: 'result', result });
+    } catch (error) {
+      speedTestEvent(res, {
+        type: 'error',
+        error: error.status ? error.message : 'Внутренняя ошибка сервера.',
+        code: error.code || null,
+        status: error.status || 500,
+      });
+    }
+    res.end();
     return;
   }
 
@@ -1098,7 +1189,22 @@ async function handleApi(req, res, pathname) {
     } catch {
       throw badRequest('Выберите тестовый узел из списка доступных серверов или режим «Автоматически».');
     }
-    const result = await runInternetSpeedTest({ pingImpl: pingHost, location, selectedServerId });
+    let ipFamily;
+    let streamCount;
+    let maxDataMb;
+    try {
+      ipFamily = normalizeSpeedTestIpFamily(body.ipFamily);
+      streamCount = normalizeSpeedTestStreamCount(body.streamCount);
+      maxDataMb = normalizeSpeedTestDataLimitMb(body.maxDataMb);
+    } catch (error) {
+      const message = error.message === 'INVALID_SPEED_TEST_IP_FAMILY'
+        ? 'Выберите автоматическое определение, IPv4 или IPv6.'
+        : (error.message === 'INVALID_SPEED_TEST_STREAM_COUNT'
+          ? 'Количество потоков должно быть 1, 4 или 8.'
+          : 'Лимит данных должен быть 25, 100 или 360 МБ.');
+      throw badRequest(message);
+    }
+    const result = await runInternetSpeedTest({ pingImpl: pingHost, location, selectedServerId, ipFamily, streamCount, maxDataMb });
     json(res, 200, result);
     return;
   }

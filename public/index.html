@@ -69,6 +69,7 @@
                 <article class="hero-speed-metric"><span data-i18n="speedDownload">Загрузка</span><strong>—</strong><small data-i18n="speedMbit">Мбит/с</small></article>
                 <article class="hero-speed-metric"><span data-i18n="speedUpload">Отдача</span><strong>—</strong><small data-i18n="speedMbit">Мбит/с</small></article>
               </div>
+              <div class="speed-live-panel hero-speed-live" data-speed-live></div>
               <p id="heroSpeedStatus" class="hero-speed-status" role="status" aria-live="polite" data-speed-status data-i18n="speedInitial">Тест не запускался.</p>
               <p id="heroSpeedServer" class="hero-speed-server" data-speed-server data-i18n="speedSelectionHint">Сервер будет выбран по отклику из доступных тестовых узлов.</p>
               <small class="hero-speed-diagnostic-note" data-speed-diagnostic-note></small>
@@ -98,9 +99,28 @@
             <strong id="networkInterfaceValue" class="network-profile-value" data-i18n="providerDetecting">Определяем…</strong>
             <small id="networkInterfaceDetails" class="network-interface-details" hidden></small>
           </div>
-          <p class="network-interface-note" data-i18n="networkInterfaceNote">Показан сетевой интерфейс ПК. Драйвер модема иногда сообщает LTE/4G/5G; GPON/XPON WAN, частоты и данные вышки обычно требуют API конкретного роутера или модема.</p>
+          <p class="network-interface-note" data-i18n="networkInterfaceNote">Показывается активный интерфейс ПК и маршруты, сообщаемые ОС (Windows, Linux, macOS); Wi‑Fi/Ethernet до роутера не раскрывает тип его WAN. Драйвер может сообщать скорость линка, стандарт/сигнал Wi‑Fi или LTE/4G/5G. VPN, виртуальные адаптеры и несколько маршрутов могут влиять на результат.</p>
+          <div id="networkRouteValue" class="network-route-summary" hidden></div>
+          <div id="networkRouteChangeNote" class="network-route-change" role="status" aria-live="polite" hidden>
+            <span data-i18n="networkRouteChanged">Обнаружено изменение маршрута. Результаты сети могут отличаться.</span>
+            <button id="confirmNetworkRouteButton" class="network-route-confirm" type="button" data-i18n="confirmNetworkRoute">Подтвердить и обновить</button>
+          </div>
+          <details class="router-profile-tools">
+            <summary data-i18n="routerApiTitle">Необязательно: данные WAN роутера</summary>
+            <p data-i18n="routerApiNote">Определение по ПК не показывает WAN роутера. Для совместимого TR-064 API укажите локальный адрес и учётные данные роутера. Запрос только читает тип WAN и сообщённые роутером скорости; пароль не сохраняется. По HTTP он передаётся в локальной сети без шифрования — используйте только доверенную сеть.</p>
+            <div class="router-profile-fields">
+              <label><span data-i18n="routerHostLabel">Адрес</span><input id="routerApiHost" type="text" maxlength="253" placeholder="192.168.1.1" autocomplete="off"></label>
+              <label><span data-i18n="routerProtocolLabel">Протокол</span><select id="routerApiProtocol"><option value="http">HTTP</option><option value="https">HTTPS</option></select></label>
+              <label><span data-i18n="routerPortLabel">Порт</span><input id="routerApiPort" type="number" min="80" max="49443" value="49000" inputmode="numeric"></label>
+              <label><span data-i18n="routerUsernameLabel">Имя пользователя</span><input id="routerApiUsername" type="text" maxlength="128" autocomplete="off"></label>
+              <label><span data-i18n="routerPasswordLabel">Пароль</span><input id="routerApiPassword" type="password" maxlength="256" autocomplete="new-password"></label>
+              <button id="queryRouterProfileButton" class="network-route-confirm" type="button" data-i18n="routerQueryButton">Получить данные WAN</button>
+            </div>
+            <p id="routerApiStatus" class="router-api-status" role="status" aria-live="polite" data-i18n="routerApiInitial">Поддержка зависит от модели и включённого TR-064 API.</p>
+            <div id="routerWanValue" class="router-wan-value" hidden></div>
+          </details>
           <div class="network-profile-row">
-            <span class="ip-field-label" data-i18n="systemDnsLabel">DNS, настроенные в Windows</span>
+            <span class="ip-field-label" data-i18n="systemDnsLabel">DNS в настройках ОС</span>
             <div id="systemDnsValue" class="network-address-list"><span class="network-profile-loading" data-i18n="providerDetecting">Определяем…</span></div>
           </div>
           <div class="network-profile-row">
