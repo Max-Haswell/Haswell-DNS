@@ -13,6 +13,8 @@ const INDEX_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'u
 const STYLE_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
 const ADVANCED_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'advanced.js'), 'utf8');
 const RELEASE_WORKFLOW_SOURCE = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'windows-release.yml'), 'utf8');
+const DESKTOP_MAIN_SOURCE = fs.readFileSync(path.join(ROOT, 'desktop', 'main.js'), 'utf8');
+const WINDOWS_SMOKE_SOURCE = fs.readFileSync(path.join(ROOT, 'scripts', 'smoke-windows.js'), 'utf8');
 
 function loadClientChunk(startName, endName, extraGlobals = {}) {
   const findFunction = (name, from = 0) => {
@@ -1037,4 +1039,10 @@ test('Windows stable releases publish automatically after successful builds on e
   assert.match(RELEASE_WORKFLOW_SOURCE, /GITHUB_RUN_NUMBER/);
   assert.match(RELEASE_WORKFLOW_SOURCE, /gh release create/);
   assert.doesNotMatch(RELEASE_WORKFLOW_SOURCE, /github\.ref\s*==\s*'refs\/heads\/main'|inputs\.publish_release/);
+});
+
+test('Windows smoke allows a bounded two-minute initial DNS scan on hosted runners', () => {
+  assert.match(DESKTOP_MAIN_SOURCE, /const testDeadline = Date\.now\(\) \+ 120000;/);
+  assert.match(WINDOWS_SMOKE_SOURCE, /const STARTUP_TIMEOUT_MS = 180_000;/);
+  assert.match(WINDOWS_SMOKE_SOURCE, /provider rows were visible/);
 });

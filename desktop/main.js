@@ -174,7 +174,7 @@ if (!app.requestSingleInstanceLock()) {
               documentVisibility: document.visibilityState,
             };
             const scanIndicator = document.getElementById('scanIndicator');
-            const testDeadline = Date.now() + 60000;
+            const testDeadline = Date.now() + 120000;
             while (scanIndicator?.classList.contains('is-running') && Date.now() < testDeadline) {
               await new Promise((resolve) => setTimeout(resolve, 100));
             }

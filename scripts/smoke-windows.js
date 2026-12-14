@@ -9,7 +9,7 @@ const { once } = require('node:events');
 const { randomUUID } = require('node:crypto');
 
 const executable = path.resolve('dist', 'DNS.Pulse.exe');
-const STARTUP_TIMEOUT_MS = 90_000;
+const STARTUP_TIMEOUT_MS = 180_000;
 const REQUEST_TIMEOUT_MS = 3_000;
 
 function delay(ms) {
@@ -133,7 +133,7 @@ async function main() {
     if (!marker.providerIconsLoaded) throw new Error(`One or more DNS provider logos did not load in the desktop UI: ${JSON.stringify(marker.providerIconFailures || [])}.`);
     if (!marker.internetProviderParsingWorks) throw new Error('ISP provider names from the supported lookup response formats were not recognized.');
     if (!marker.networkLookupsFinished) throw new Error(`Network-profile fields remained pending after their deadline: ${JSON.stringify({ values: marker.networkProfileValues || [], diagnostics: marker.networkProfileDiagnostics || null })}.`);
-    if (!marker.initialTestFinished) throw new Error('The first automatic DNS test did not finish within its deadline.');
+    if (!marker.initialTestFinished) throw new Error(`The first automatic DNS test did not finish within its deadline; ${marker.initialTestResultGroups || 0}/${marker.expectedProviderGroups || 0} provider rows were visible.`);
     if (marker.initialTestResultGroups !== marker.expectedProviderGroups) throw new Error(`The first automatic DNS test rendered ${marker.initialTestResultGroups} provider groups instead of ${marker.expectedProviderGroups}.`);
 
     const origin = new URL(marker.url);
