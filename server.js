@@ -1066,11 +1066,23 @@ function estimateDnsProbeBudgetMs(settings) {
   return perTransportMs * 2 * comparisonCount;
 }
 
-async function probeServerSafely(entry, settings) {
-  const resolveBudgetMs = entry.parsed?.family ? 0 : RESOLVE_TIMEOUT_MS;
+function estimateProbeDeadlineMs(entry, settings) {
+  const resolveBudgetMs = entry?.parsed?.family ? 0 : RESOLVE_TIMEOUT_MS;
   const dnsBudgetMs = estimateDnsProbeBudgetMs(settings);
   const pingBudgetMs = settings.mode === 'dns' ? 0 : (settings.timeoutMs * settings.attempts) + 1000;
-  const deadlineMs = resolveBudgetMs + Math.max(dnsBudgetMs, pingBudgetMs) + 750;
+  return resolveBudgetMs + Math.max(dnsBudgetMs, pingBudgetMs) + 750;
+}
+
+function estimateStreamTestTimeoutMs(entries, settings) {
+  const perServerBudgets = entries.map((entry) => estimateProbeDeadlineMs(entry, settings));
+  const sequentialWorstCaseMs = perServerBudgets.reduce((total, budget) => total + budget, 0);
+  const requestAndRouteAllowanceMs = 30_000;
+  const maximumMs = 6 * 60 * 60 * 1000;
+  return Math.min(maximumMs, Math.max(10_000, sequentialWorstCaseMs + requestAndRouteAllowanceMs));
+}
+
+async function probeServerSafely(entry, settings) {
+  const deadlineMs = estimateProbeDeadlineMs(entry, settings);
   try {
     return await withTimeout(
       probeServer(entry, settings),
@@ -1157,6 +1169,7 @@ async function streamTestResults(res, entries, settings) {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'X-Accel-Buffering': 'no',
+    'X-DNS-Pulse-Test-Timeout-Ms': String(estimateStreamTestTimeoutMs(entries, settings)),
   });
   const startedAt = Date.now();
   writeNdjson(res, { type: 'start', total: entries.length });

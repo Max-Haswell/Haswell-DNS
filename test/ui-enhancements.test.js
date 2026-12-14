@@ -75,6 +75,19 @@ test('DNS precision controls are present and included in API settings signatures
   });
 });
 
+test('streamed DNS client timeout accounts for adaptive retries and the server worst-case budget', () => {
+  const context = loadClientChunk('getDnsTestRequestTimeoutMs', 'cancelCurrentTest');
+  const settings = { mode: 'both', attempts: 1, timeoutMs: 2000, warmup: true, cacheProbe: false };
+  const timeoutForSixtyFive = context.getDnsTestRequestTimeoutMs(65, settings);
+
+  assert.equal(timeoutForSixtyFive, 65 * 45_150 + 30_000);
+  assert.ok(timeoutForSixtyFive > 40_750, 'The old batch estimate incorrectly aborted a 65-server run after about 41 seconds.');
+  assert.equal(context.getDnsTestRequestTimeoutMs(1, { ...settings, mode: 'dns', cacheProbe: true }), 116_550);
+  assert.match(APP_SOURCE, /x-dns-pulse-test-timeout-ms/);
+  assert.match(APP_SOURCE, /armRequestTimeout\(Math\.max\(testTimeoutMs, serverTimeoutMs \+ 15_000\)\)/);
+  assert.match(APP_SOURCE, /partialResultCount > 0 \? 'partial' : 'error'/);
+});
+
 test('provider search matches localized names, aliases, IPv4 and IPv6 with multi-term queries', () => {
   const context = loadClientChunk('normalizeProviderSearch', 'getVisibleProviders', {
     getProviderName: (provider) => provider.name,
@@ -677,6 +690,9 @@ test('the hero contains a Speedtest-style speed-test control with separate ping,
   assert.match(INDEX_SOURCE, /id="heroSpeedServerSelect" data-speed-server-select/);
   assert.match(INDEX_SOURCE, /data-speed-location/);
   assert.match(INDEX_SOURCE, /data-speed-nearest/);
+  assert.match(INDEX_SOURCE, /class="hero-sidebar"/);
+  assert.match(INDEX_SOURCE, /<div class="hero-sidebar">[\s\S]*?<\/aside>[\s\S]*?<div class="speed-live-panel hero-speed-live" data-speed-live aria-live="off"><\/div>/);
+  assert.doesNotMatch(INDEX_SOURCE, /heroSpeedContext/);
   assert.match(INDEX_SOURCE, /data-i18n="speedPing"/);
   assert.match(INDEX_SOURCE, /data-i18n="speedDownload"/);
   assert.match(INDEX_SOURCE, /data-i18n="speedUpload"/);
@@ -691,10 +707,14 @@ test('the hero contains a Speedtest-style speed-test control with separate ping,
   assert.match(ADVANCED_SOURCE, /requestSpeedTestStream\(/);
   assert.match(ADVANCED_SOURCE, /\/api\/speed-test\/stream/);
   assert.match(ADVANCED_SOURCE, /data-speed-live/);
+  assert.match(ADVANCED_SOURCE, /speed-live-selection-progress/);
+  assert.match(ADVANCED_SOURCE, /speedSelectionProbeProgress/);
   assert.match(ADVANCED_SOURCE, /speed-live-svg/);
   assert.match(ADVANCED_SOURCE, /selectedServerId:/);
   assert.match(ADVANCED_SOURCE, /speedManualHint/);
   assert.match(STYLE_SOURCE, /\.hero-speed-run \{ position: relative; width: 76px; height: 76px;/);
+  assert.match(STYLE_SOURCE, /\.speed-live-panel:empty \{ display: none; \}/);
+  assert.match(STYLE_SOURCE, /\.hero-sidebar \.speed-live-summary \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   assert.match(STYLE_SOURCE, /@media \(max-width: 640px\) \{[\s\S]*?\.hero-speed-card \{ grid-template-columns: 66px/);
 });
 

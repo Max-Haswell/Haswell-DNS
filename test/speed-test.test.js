@@ -5,6 +5,7 @@ const http = require('node:http');
 const { Readable } = require('node:stream');
 const test = require('node:test');
 const {
+  AUTOMATIC_SELECTION_CALIBRATION_RESERVE_BYTES,
   CALIBRATION_BYTES,
   DEFAULT_SPEED_TEST_SERVERS,
   DOWNLOAD_STREAMS,
@@ -20,6 +21,7 @@ const {
   estimateTransferMbps,
   getAvailableSpeedTestServers,
   getSpeedTestFetch,
+  getSpeedTestLatencyStats,
   measureHttpBatch,
   measureHttpTransfer,
   normalizeSelectedSpeedServerId,
@@ -30,6 +32,8 @@ const {
   planSpeedTestDataBudget,
   probeSpeedTestServer,
   runInternetSpeedTest,
+  scoreAutomaticSpeedTestCandidate,
+  selectAutomaticSpeedTestCandidates,
   selectNearestSpeedTestServers,
   validateSpeedTestServer,
 } = require('../lib/speed-test');
@@ -184,6 +188,11 @@ test('speed-test options validate IP family, stream count, and total data budget
     assert.equal(plan.downloadBudget % streams, 0);
     assert.equal(plan.uploadBudget % streams, 0);
   }
+  const automaticPlan = planSpeedTestDataBudget(25, 4, AUTOMATIC_SELECTION_CALIBRATION_RESERVE_BYTES);
+  assert.equal(automaticPlan.selectionReserveBytes, AUTOMATIC_SELECTION_CALIBRATION_RESERVE_BYTES);
+  assert.equal(automaticPlan.calibrationReserveBytes, CALIBRATION_BYTES + LIBRESPEED_CHUNK_BYTES + AUTOMATIC_SELECTION_CALIBRATION_RESERVE_BYTES);
+  assert.ok(automaticPlan.downloadBudget + automaticPlan.uploadBudget + automaticPlan.calibrationReserveBytes <= automaticPlan.dataLimitBytes);
+
   const defaultPlan = planSpeedTestDataBudget(360, 4);
   assert.ok(defaultPlan.downloadBudget <= MAX_DOWNLOAD_BYTES);
   assert.ok(defaultPlan.uploadBudget <= MAX_UPLOAD_BYTES);
@@ -348,6 +357,23 @@ test('probeSpeedTestServer measures median uncached HTTP latency and rejects inc
   assert.equal(new Set(requests.map(({ url }) => new URL(url).searchParams.get('dnspulse'))).size, requests.length);
   assert.equal(requests[0].init.method, 'GET');
 
+  const partialSamples = await probeSpeedTestServer(server, {
+    nowNs: (() => { let calls = 0; return () => {
+      const current = BigInt(calls) * 15_000_000n;
+      calls += 1;
+      return current;
+    }; })(),
+    fetchImpl: (() => { let requestsMade = 0; return async () => {
+      requestsMade += 1;
+      if (requestsMade === 3 || requestsMade === 4) throw new Error('SIMULATED_TIMEOUT');
+      return fakeResponse();
+    }; })(),
+  });
+  assert.equal(partialSamples.pingMs, 15);
+  assert.equal(partialSamples.samplesMs.length, 1);
+  assert.equal(partialSamples.ok, false);
+  assert.equal(partialSamples.error, 'INSUFFICIENT_LATENCY_SAMPLES');
+
   const invalid = await probeSpeedTestServer({ ...server, getIpURL: undefined }, {
     fetchImpl: async () => { throw new Error('Invalid server should not be requested.'); },
   });
@@ -425,6 +451,31 @@ test('IP-based location estimates order available nodes geographically without c
   assert.deepEqual(automatic.map((probe) => probe.server.id), [1, 2]);
 });
 
+test('automatic server ranking penalizes latency spread and keeps the nearest region in its calibrated shortlist', () => {
+  const stable = getSpeedTestLatencyStats([79, 80, 81], 80);
+  const variable = getSpeedTestLatencyStats([5, 80, 81], 80);
+  assert.equal(stable.latencyMedianMs, 80);
+  assert.equal(stable.latencyIqrMs, 1);
+  assert.equal(stable.selectionLatencyMs, 80.5);
+  assert.equal(variable.latencyMedianMs, 80);
+  assert.ok(variable.selectionLatencyMs > stable.selectionLatencyMs);
+
+  const location = { latitude: 43.1155, longitude: 131.8855 };
+  const probes = [
+    { ok: true, server: { id: 'amsterdam', name: 'Amsterdam', latitude: 52.3676, longitude: 4.9041 }, distanceKm: 7_500, selectionLatencyMs: 20 },
+    { ok: true, server: { id: 'frankfurt', name: 'Frankfurt', latitude: 50.1109, longitude: 8.6821 }, distanceKm: 7_300, selectionLatencyMs: 25 },
+    { ok: true, server: { id: 'tokyo', name: 'Tokyo', latitude: 35.6762, longitude: 139.6503 }, distanceKm: 1_060, selectionLatencyMs: 80 },
+    { ok: true, server: { id: 'singapore', name: 'Singapore', latitude: 1.3521, longitude: 103.8198 }, distanceKm: 4_600, selectionLatencyMs: 45 },
+  ];
+  const candidates = selectAutomaticSpeedTestCandidates(probes, location);
+  assert.deepEqual(candidates.map((probe) => probe.server.id), ['amsterdam', 'frankfurt', 'tokyo']);
+
+  const slowerNearNode = scoreAutomaticSpeedTestCandidate({ selectionLatencyMs: 50 }, { downloadMbps: 5, uploadMbps: 5 });
+  const fasterFarNode = scoreAutomaticSpeedTestCandidate({ selectionLatencyMs: 100 }, { downloadMbps: 100, uploadMbps: 50 });
+  assert.ok(fasterFarNode > slowerNearNode);
+  assert.equal(scoreAutomaticSpeedTestCandidate({ selectionLatencyMs: 40 }, { downloadMbps: null, uploadMbps: null }), null);
+});
+
 test('manual speed test probes and uses only the selected bundled server', async () => {
   let clock = 0n;
   const servers = [
@@ -494,7 +545,7 @@ test('normalizeSelectedSpeedServerId only accepts IDs from the bundled catalog',
   assert.throws(() => normalizeSelectedSpeedServerId('https://example.test/'), /INVALID_SPEED_TEST_SERVER_ID/);
 });
 
-test('runInternetSpeedTest selects the lowest-latency reachable community node', async () => {
+test('runInternetSpeedTest ranks a calibrated shortlist instead of running the first low-latency node', async () => {
   let clock = 0n;
   const servers = [
     { id: 1, name: 'Far node', server: 'https://far.test/', dlURL: 'backend/garbage.php', ulURL: 'backend/empty.php', pingURL: 'backend/empty.php', getIpURL: 'backend/getIP.php', sponsorName: 'Far operator' },
@@ -532,10 +583,54 @@ test('runInternetSpeedTest selects the lowest-latency reachable community node',
   assert.equal(result.icmpPing.reachable, true);
   assert.deepEqual(pingTargets, [{ host: 'tokyo.test', settings: { attempts: 3, timeoutMs: 1000 } }]);
   assert.equal(result.serverSelection, 'automatic');
+  assert.equal(result.serverSelectionStrategy, 'calibrated-shortlist-v1');
   assert.ok(requestedHosts.has('tokyo.test'));
-  assert.equal(requestedHosts.has('far.test'), false);
+  assert.ok(requestedHosts.has('far.test'), 'The latency runner-up is briefly calibrated before selecting a full-test server.');
   assert.equal(requestedHosts.has('speed.cloudflare.com'), false);
-  assert.match(result.note, /bundled LibreSpeed list/i);
+  assert.equal(result.selectionDiagnostics.selectedServerId, '2');
+  assert.equal(result.selectionDiagnostics.candidateCount, 2);
+  assert.ok(result.totalDataBytes <= result.dataLimitBytes);
+  assert.match(result.note, /calibrates up to three nodes/i);
+});
+
+test('automatic speed selection can prefer a faster calibrated nearby node over a lower-latency node', async () => {
+  let clock = 0n;
+  const servers = [
+    { id: 51, name: 'Amsterdam, Netherlands', city: 'Amsterdam', country: 'Netherlands', latitude: 52.3676, longitude: 4.9041, server: 'https://ams.test/', dlURL: 'backend/garbage.php', ulURL: 'backend/empty.php', pingURL: 'backend/empty.php', getIpURL: 'backend/getIP.php', sponsorName: 'AMS operator' },
+    { id: 82, name: 'Tokyo, Japan', city: 'Tokyo', country: 'Japan', latitude: 35.6762, longitude: 139.6503, server: 'https://tokyo.test/', dlURL: 'backend/garbage.php', ulURL: 'backend/empty.php', pingURL: 'backend/empty.php', getIpURL: 'backend/getIP.php', sponsorName: 'Tokyo operator' },
+  ];
+  const result = await runInternetSpeedTest({
+    servers,
+    location: { latitude: 43.1155, longitude: 131.8855 },
+    probeServerImpl: async (server) => {
+      const samplesMs = server.id === 51 ? [19, 20, 21] : [98, 100, 102];
+      return { ok: true, pingMs: server.id === 51 ? 20 : 100, samplesMs, server };
+    },
+    nowNs: () => clock,
+    randomBytes: (size) => Buffer.alloc(size),
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      const phase = parsed.searchParams.get('dnspulse') || '';
+      const isTokyo = parsed.hostname === 'tokyo.test';
+      const durationMs = phase.includes('selection-download')
+        ? (isTokyo ? 100 : 500)
+        : (phase.includes('selection-upload') ? (isTokyo ? 50 : 250) : 120);
+      clock += BigInt(durationMs) * 1_000_000n;
+      if (String(init.method || 'GET').toUpperCase() === 'POST') return fakeResponse();
+      const chunks = Number(parsed.searchParams.get('ckSize')) || 1;
+      return fakeResponse({ byteLength: chunks * LIBRESPEED_CHUNK_BYTES });
+    },
+  });
+
+  assert.equal(result.serverId, '82');
+  assert.equal(result.serverName, 'Tokyo, Japan');
+  assert.equal(result.serverDistanceKm < 1_100, true);
+  assert.equal(result.selectionDiagnostics.candidateCount, 2);
+  assert.equal(result.selectionDiagnostics.candidates.find((candidate) => candidate.serverId === '51').selected, false);
+  assert.equal(result.selectionDiagnostics.candidates.find((candidate) => candidate.serverId === '82').selected, true);
+  assert.ok(result.selectionDiagnostics.candidates.find((candidate) => candidate.serverId === '82').qualityScore
+    > result.selectionDiagnostics.candidates.find((candidate) => candidate.serverId === '51').qualityScore);
+  assert.ok(result.totalDataBytes <= result.dataLimitBytes);
 });
 
 test('runInternetSpeedTest streams selection, live throughput and final progress updates', async () => {

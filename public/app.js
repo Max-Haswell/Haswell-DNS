@@ -63,19 +63,19 @@ const TRANSLATIONS = {
     heroDescription: 'Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.',
     speedHeroKicker: 'ТЕСТ СКОРОСТИ',
     speedTitle: 'Тест скорости интернета',
-    speedHeroSubtitle: 'Авто выбирает доступный узел с минимальным HTTP-откликом; можно выбрать тестовый узел вручную.',
+    speedHeroSubtitle: 'Автоматически сравниваются быстрые по отклику и ближайший узел; победитель выбирается по краткой проверке скорости и стабильности.',
     speedRun: 'Запустить тест',
     speedPing: 'Пинг · ICMP',
     speedPingInitial: 'Проверяется отдельно',
     speedDownload: 'Загрузка',
     speedUpload: 'Отдача',
     speedMbit: 'Мбит/с',
-    speedSelectionHint: 'Сервер будет выбран по отклику из доступных тестовых узлов.',
+    speedSelectionHint: 'Автоматический режим кратко проверит до трёх кандидатов и выберет лучший по скорости и стабильности.',
     speedServerSelect: 'Тестовый узел',
-    speedServerOptionDistance: '{server} · около {distance} км · HTTP {latency} мс',
-    speedServerOptionLatency: '{server} · HTTP {latency} мс',
+    speedServerOptionDistance: '{server} · около {distance} км · HTTP {latency} мс · IQR {jitter} мс',
+    speedServerOptionLatency: '{server} · HTTP {latency} мс · IQR {jitter} мс',
     speedManualUnverified: 'Выбранный узел · доступность ещё не подтверждена',
-    speedAutoOption: 'Автоматически · лучший HTTP-отклик',
+    speedAutoOption: 'Автоматически · лучший баланс скорости и отклика',
     speedLocationPending: 'Определяем приблизительное местоположение по IP…',
     speedLocationLabel: 'Приблизительное местоположение по IP: {location}',
     speedLocationUnavailable: 'Приблизительное местоположение по IP не определено.',
@@ -85,13 +85,17 @@ const TRANSLATIONS = {
     speedServersEmpty: 'Сейчас доступных тестовых узлов нет. Автоматический режим попробует Cloudflare.',
     speedNearestAvailable: 'Ближайший по приблизительной геолокации доступный узел: {server} · около {distance} км по прямой.',
     speedNearestByLatency: 'Доступный узел с наименьшим HTTP-откликом: {server} · {latency} мс (геолокация недоступна).',
+    speedSelectionProbeProgress: 'Проверено узлов: {checked}/{total} · отвечают: {available}',
     speedRefreshServers: 'Обновить список',
     speedManualHint: 'В ручном режиме тест запускается на выбранном узле; доступность и калибровка перепроверяются при каждом запуске.',
     speedManualUnavailable: 'Выбранный узел сейчас недоступен. Обновите список, выберите другой узел или переключитесь на автоматический режим.',
-    speedDiagnosticAutomatic: 'Автоматический режим выбирает доступный узел с минимальной медианной HTTP-задержкой. Низкий результат может отражать маршрут, нагрузку узла, Wi‑Fi или фоновый трафик и сам по себе не доказывает ошибку измерения или скорость тарифа.',
+    speedDiagnosticAutomatic: 'Автовыбор сравнивает до двух узлов с лучшим HTTP-откликом и ближайший доступный узел (если геолокация определена), проверяет короткие загрузку и отдачу и учитывает разброс задержки. Это оценка только проверенных узлов: маршрут ОС не меняется, а скорость зависит от сервера и фоновой нагрузки.',
+    speedSelectionCompared: 'Краткая калибровка кандидатов ({count}):',
+    speedSelectionCandidate: '{server}: около {distance} км · HTTP p50 {latency} мс · IQR {jitter} мс · ↓ {download} Мбит/с · ↑ {upload} Мбит/с{selected}',
+    speedSelectionChosenSuffix: ' · выбран',
     speedDiagnosticManual: 'Тест выполнен на выбранном узле. Сравните его с автоматическим режимом или другим доступным узлом: маршрут и нагрузка конкретного сервера могут заметно менять результат.',
     speedDiagnosticFallback: 'Публичные узлы не прошли проверку или калибровку, поэтому использован Cloudflare Anycast. Результат зависит от маршрута к его узлу и не является гарантированной максимальной скоростью линии.',
-    speedHeroNote: 'Выбор по HTTP-отклику; ICMP ping измеряется отдельно и может блокироваться. Тестовый трафик получает оператор сервера.',
+    speedHeroNote: 'В авто-режиме проверяется до трёх узлов, включая ближайший доступный; калибровка входит в лимит данных. ICMP ping отдельный и может блокироваться. Маршрут выбирает ОС.',
     speedSelectedServer: 'Сервер: {name} · HTTP-отклик {latency} мс',
     networkProfileAria: 'Публичный IP, интернет-провайдер, локальный интерфейс и DNS-серверы',
     networkProfileTitle: 'Сетевой профиль',
@@ -381,6 +385,7 @@ const TRANSLATIONS = {
     scanProgressElapsed: 'Готово {done} из {total} · прошло {seconds} с',
     scanWaiting: 'Ответы задерживаются — проверка продолжается ({seconds} с)',
     scanPartialResults: 'Получено {done} из {total}; показаны доступные результаты.',
+    scanPartialStatus: 'Завершено частично · {done} из {total}',
     scanKeptPreviousResults: 'Проверка прервалась; предыдущие результаты сохранены.',
     apiTestFailed: 'Не удалось выполнить проверку.',
     requestTimedOut: 'Превышено время ожидания ответа.',
@@ -628,19 +633,19 @@ const TRANSLATIONS = {
     heroDescription: 'Measure popular DNS servers, add your own addresses, and compare results in one place.',
     speedHeroKicker: 'SPEED TEST',
     speedTitle: 'Internet speed test',
-    speedHeroSubtitle: 'Automatic mode chooses the reachable node with the lowest HTTP response time; you can also select one manually.',
+    speedHeroSubtitle: 'Automatic mode compares low-latency and nearby nodes, then chooses using a short speed and stability check.',
     speedRun: 'Start test',
     speedPing: 'Ping · ICMP',
     speedPingInitial: 'Measured separately',
     speedDownload: 'Download',
     speedUpload: 'Upload',
     speedMbit: 'Mbps',
-    speedSelectionHint: 'A test node will be selected by response time from the available servers.',
+    speedSelectionHint: 'Automatic mode briefly checks up to three candidates and selects the best speed/stability balance.',
     speedServerSelect: 'Test node',
-    speedServerOptionDistance: '{server} · about {distance} km · HTTP {latency} ms',
-    speedServerOptionLatency: '{server} · HTTP {latency} ms',
+    speedServerOptionDistance: '{server} · about {distance} km · HTTP {latency} ms · IQR {jitter} ms',
+    speedServerOptionLatency: '{server} · HTTP {latency} ms · IQR {jitter} ms',
     speedManualUnverified: 'Selected node · availability not confirmed',
-    speedAutoOption: 'Automatic · lowest measured HTTP latency',
+    speedAutoOption: 'Automatic · best speed/latency balance',
     speedLocationPending: 'Estimating approximate location from IP…',
     speedLocationLabel: 'Approximate IP location: {location}',
     speedLocationUnavailable: 'Approximate IP location is not available.',
@@ -650,13 +655,17 @@ const TRANSLATIONS = {
     speedServersEmpty: 'No test nodes are currently reachable. Automatic mode will try Cloudflare.',
     speedNearestAvailable: 'Nearest reachable node by approximate geolocation: {server} · about {distance} km straight-line.',
     speedNearestByLatency: 'Reachable node with the lowest HTTP response time: {server} · {latency} ms (geolocation unavailable).',
+    speedSelectionProbeProgress: 'Nodes checked: {checked}/{total} · reachable: {available}',
     speedRefreshServers: 'Refresh list',
     speedManualHint: 'Manual mode tests the selected node; availability and calibration are checked again on every run.',
     speedManualUnavailable: 'The selected node is not reachable now. Refresh the list, choose another node, or switch to automatic mode.',
-    speedDiagnosticAutomatic: 'Automatic mode chooses the reachable node with the lowest median HTTP response time. A low result can reflect the route, server load, Wi-Fi, or background traffic; it does not by itself prove a measurement fault or indicate your ISP plan speed.',
+    speedDiagnosticAutomatic: 'Automatic selection compares up to two low-HTTP-latency nodes plus the nearest reachable node (when location is available), briefly calibrates download and upload, and accounts for latency spread. This only compares checked nodes: it cannot change the OS route, and throughput depends on server and background load.',
+    speedSelectionCompared: 'Brief candidate calibration ({count}):',
+    speedSelectionCandidate: '{server}: about {distance} km · HTTP p50 {latency} ms · IQR {jitter} ms · down {download} Mbps · up {upload} Mbps{selected}',
+    speedSelectionChosenSuffix: ' · selected',
     speedDiagnosticManual: 'This test used the manually selected node. Compare it with automatic mode or another reachable node; the route and load of one server can materially change the result.',
     speedDiagnosticFallback: 'The public nodes did not pass availability or calibration, so Cloudflare Anycast was used. Results depend on the route to its edge and are not a guaranteed maximum line speed.',
-    speedHeroNote: 'Server selection uses HTTP response time; ICMP ping is measured separately and may be blocked. The server operator receives test traffic.',
+    speedHeroNote: 'Automatic mode checks up to three nodes, including the nearest reachable one; calibration is included in the data limit. ICMP ping is separate and may be blocked. The OS chooses the network route.',
     speedSelectedServer: 'Server: {name} · HTTP response {latency} ms',
     networkProfileAria: 'Public IP, internet provider, local interface, and DNS resolvers',
     networkProfileTitle: 'Network profile',
@@ -946,6 +955,7 @@ const TRANSLATIONS = {
     scanProgressElapsed: '{done} of {total} complete · {seconds}s elapsed',
     scanWaiting: 'Responses are taking a while; the test is still running ({seconds}s)',
     scanPartialResults: 'Received {done} of {total}; showing available results.',
+    scanPartialStatus: 'Partially complete · {done} of {total}',
     scanKeptPreviousResults: 'The refresh failed; previous results are still shown.',
     apiTestFailed: 'The test could not be completed.',
     requestTimedOut: 'The request timed out.',
@@ -3255,7 +3265,7 @@ async function copySupportReport() {
 }
 
 function setScanState(kind, text, duration = '') {
-  elements.scanIndicator.className = `scan-indicator${kind === 'running' ? ' is-running' : kind === 'done' ? ' is-done' : kind === 'error' ? ' is-error' : ''}`;
+  elements.scanIndicator.className = `scan-indicator${kind === 'running' ? ' is-running' : kind === 'done' ? ' is-done' : kind === 'partial' ? ' is-partial' : kind === 'error' ? ' is-error' : ''}`;
   elements.scanStatus.textContent = text;
   elements.scanDuration.textContent = duration;
 }
@@ -3347,6 +3357,24 @@ async function readStreamedTestResponse(response, total, onResults) {
   return { ...completion, results: received };
 }
 
+function getDnsTestRequestTimeoutMs(serverCount, settings) {
+  const count = Math.max(1, Math.floor(Number(serverCount) || 1));
+  const maximumMs = 6 * 60 * 60 * 1000;
+  const maxAdaptiveTimeoutMs = 5000;
+  const maxTransientRetries = 2;
+  const resolveTimeoutMs = 3000;
+  const dnsTimeoutMs = settings.mode === 'ping'
+    ? 0
+    : ((((settings.attempts || 1) + maxTransientRetries + (settings.warmup ? 1 : 0)) * maxAdaptiveTimeoutMs + 700)
+      * 2
+      * (settings.cacheProbe ? 2 : 1));
+  const pingTimeoutMs = settings.mode === 'dns'
+    ? 0
+    : (settings.timeoutMs * settings.attempts) + 1000;
+  const perServerTimeoutMs = resolveTimeoutMs + Math.max(dnsTimeoutMs, pingTimeoutMs) + 750;
+  return Math.min(maximumMs, Math.max(10_000, count * perServerTimeoutMs + 30_000));
+}
+
 function cancelCurrentTest() {
   if (!state.isTesting || !state.currentTestController) return;
   state.testCancelRequested = true;
@@ -3415,11 +3443,7 @@ async function runTest({ automatic = false, servers: requestedServers, retryOnly
     : '';
   const serverCount = `${servers.length} ${pluralize(servers.length, 'сервер', 'сервера', 'серверов', 'server', 'servers')}`;
   const testSignature = getTestSignature(retryOnly ? getSelectedServers() : servers, settings);
-  const batches = Math.ceil(servers.length / Math.max(1, settings.concurrency));
-  const dnsBudgetMs = settings.mode === 'ping' ? 0 : settings.timeoutMs * settings.attempts * 2;
-  const pingBudgetMs = settings.mode === 'dns' ? 0 : settings.timeoutMs * settings.attempts + 1000;
-  const probeBudgetMs = 3000 + Math.max(dnsBudgetMs, pingBudgetMs) + 750;
-  const testTimeoutMs = Math.min(30 * 60 * 1000, Math.max(10000, batches * probeBudgetMs + 2000));
+  const testTimeoutMs = getDnsTestRequestTimeoutMs(servers.length, settings);
   const controller = new AbortController();
   state.currentTestController = controller;
   state.testCancelRequested = false;
@@ -3431,6 +3455,15 @@ async function runTest({ automatic = false, servers: requestedServers, retryOnly
   let completed = false;
   let failureMessage = '';
   const startedAt = Date.now();
+  let rejectRequestTimeout;
+  const armRequestTimeout = (timeoutMs) => {
+    clearTimeout(requestTimer);
+    const boundedTimeoutMs = Math.min(6 * 60 * 60 * 1000, Math.max(10_000, Number(timeoutMs) || testTimeoutMs));
+    requestTimer = setTimeout(() => {
+      controller.abort();
+      rejectRequestTimeout?.(new Error(t('testTimedOut')));
+    }, boundedTimeoutMs);
+  };
   const runningStatus = () => automatic
     ? t('scanAutoRunning')
     : t('scanRunning', { recordType: settings.recordType, domain: settings.domain, mode: getModeLabel(settings.mode) });
@@ -3456,12 +3489,8 @@ async function runTest({ automatic = false, servers: requestedServers, retryOnly
   progressTimer = setInterval(renderRunningProgress, 1000);
 
   try {
-    const timeoutPromise = new Promise((_, reject) => {
-      requestTimer = setTimeout(() => {
-        controller.abort();
-        reject(new Error(t('testTimedOut')));
-      }, testTimeoutMs);
-    });
+    const timeoutPromise = new Promise((_, reject) => { rejectRequestTimeout = reject; });
+    armRequestTimeout(testTimeoutMs);
     cancellationWatch = createTestCancellationWatch(controller);
     const requestPromise = (async () => {
       const response = await fetch('/api/test', {
@@ -3474,6 +3503,10 @@ async function runTest({ automatic = false, servers: requestedServers, retryOnly
         let errorData = {};
         try { errorData = await response.json(); } catch { /* The server may return a plain-text failure. */ }
         throw new Error(errorData.error || t('apiTestFailed'));
+      }
+      const serverTimeoutMs = Number(response.headers?.get('x-dns-pulse-test-timeout-ms'));
+      if (Number.isFinite(serverTimeoutMs) && serverTimeoutMs > 0) {
+        armRequestTimeout(Math.max(testTimeoutMs, serverTimeoutMs + 15_000));
       }
       return readStreamedTestResponse(response, servers.length, (partialResults) => {
         if (controller.signal.aborted || !state.isTesting) return;
@@ -3520,8 +3553,13 @@ async function runTest({ automatic = false, servers: requestedServers, retryOnly
       ? t('testCancelled')
       : (timedOut ? t('testTimedOut') : (translateBackendError(error?.message) || t('apiTestFailed')));
     if (!controller.signal.aborted) controller.abort();
-    setScanState(cancelled ? 'idle' : 'error', cancelled ? failureMessage : t('scanError'), t('scanProgressElapsed', {
-      done: state.currentTestProgress?.done || 0,
+    const partialResultCount = state.currentTestProgress?.done || 0;
+    const scanStatusKind = cancelled ? 'idle' : (partialResultCount > 0 ? 'partial' : 'error');
+    const scanStatusText = cancelled
+      ? failureMessage
+      : (partialResultCount > 0 ? t('scanPartialStatus', { done: partialResultCount, total: servers.length }) : t('scanError'));
+    setScanState(scanStatusKind, scanStatusText, t('scanProgressElapsed', {
+      done: partialResultCount,
       total: servers.length,
       seconds: Math.floor((Date.now() - startedAt) / 1000),
     }));

@@ -83,6 +83,19 @@ test('serves the advanced tools and validates the new API request shapes', async
   });
   assert.equal(invalidCacheProbeSetting.status, 400);
 
+  const streamedDns = await postJson(baseUrl, '/api/test', {
+    servers: [{ address: 'not-an-ip-address' }],
+    settings: { mode: 'dns', timeoutMs: 2000, attempts: 1, warmup: true, cacheProbe: true },
+    stream: true,
+  });
+  assert.equal(streamedDns.status, 200);
+  const dnsStreamTimeoutMs = Number(streamedDns.headers.get('x-dns-pulse-test-timeout-ms'));
+  assert.ok(dnsStreamTimeoutMs > 40_750, `Expected a timeout budget based on bounded adaptive retries, received ${dnsStreamTimeoutMs} ms`);
+  const streamedDnsEvents = (await streamedDns.text()).trim().split(/\r?\n/).map((line) => JSON.parse(line));
+  assert.equal(streamedDnsEvents[0].type, 'start');
+  assert.equal(streamedDnsEvents.at(-1).type, 'done');
+  assert.equal(streamedDnsEvents.filter((event) => event.type === 'result').length, 1);
+
   const secureDns = await postJson(baseUrl, '/api/secure-dns-test', { providerIds: [] });
   assert.equal(secureDns.status, 400);
 
