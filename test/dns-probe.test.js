@@ -82,13 +82,14 @@ test('DNS probe rate limiter spaces requests, including concurrent callers', asy
   assert.equal(now, 1075);
 });
 
-test('adaptive server concurrency decreases on timeouts and grows on stable replies', () => {
+test('adaptive server concurrency backs off on high reply latency but not isolated resolver timeouts', () => {
   const timeout = [{ dns: { tested: true, responded: false, ms: null } }];
   const stable = [
     { dns: { tested: true, responded: true, ms: 20 } },
     { dns: { tested: true, responded: true, ms: 30 } },
   ];
   const slow = [{ dns: { tested: true, responded: true, ms: 950 } }];
+  const slowWithTimeout = [...timeout, ...slow];
   const partialIndependent = [{
     dns: {
       tested: true,
@@ -104,11 +105,12 @@ test('adaptive server concurrency decreases on timeouts and grows on stable repl
   const retried = [{ dns: { tested: true, responded: true, retryCount: 1, ms: 20 } }];
   const skipped = [{ dns: { tested: true, skipped: true, responded: false, ms: null } }];
 
-  assert.equal(nextAdaptiveConcurrency(8, 16, timeout, 1000), 4);
+  assert.equal(nextAdaptiveConcurrency(8, 16, timeout, 1000), 8);
   assert.equal(nextAdaptiveConcurrency(8, 16, stable, 1000), 9);
   assert.equal(nextAdaptiveConcurrency(8, 16, slow, 1000), 4);
-  assert.equal(nextAdaptiveConcurrency(8, 16, partialIndependent, 1000), 4);
-  assert.equal(nextAdaptiveConcurrency(8, 16, retried, 1000), 4);
+  assert.equal(nextAdaptiveConcurrency(8, 16, slowWithTimeout, 1000), 4);
+  assert.equal(nextAdaptiveConcurrency(8, 16, partialIndependent, 1000), 8);
+  assert.equal(nextAdaptiveConcurrency(8, 16, retried, 1000), 8);
   assert.equal(nextAdaptiveConcurrency(8, 16, skipped, 1000), 8);
   assert.equal(nextAdaptiveConcurrency(16, 16, stable, 1000), 16);
 });

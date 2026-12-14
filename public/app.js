@@ -404,6 +404,8 @@ const TRANSLATIONS = {
     networkNoDnsReplyHttps: 'Внешний IP определился через HTTPS, но DNS по UDP/53 и TCP/53 не ответил. Возможно, сеть, VPN или брандмауэр блокирует прямые DNS-запросы; проверьте системный DNS в диагностике.',
     groupNoResponse: 'Нет ответа · {responded}/{total}',
     groupResponses: 'Ответили {responded}/{total}',
+    groupWaiting: 'В очереди · {checked}/{total}',
+    groupProgress: 'Проверено {checked}/{total} · ответов {responded}',
     scanError: 'Ошибка проверки',
     dnsRespondedOutcome: 'DNS ответили: {count}',
     icmpModeOutcome: 'режим ICMP',
@@ -974,6 +976,8 @@ const TRANSLATIONS = {
     networkNoDnsReplyHttps: 'The public IP lookup succeeded over HTTPS, but DNS over UDP/53 and TCP/53 did not respond. The network, VPN, or firewall may be blocking direct DNS; check system DNS in diagnostics.',
     groupNoResponse: 'No response · {responded}/{total}',
     groupResponses: 'Responded {responded}/{total}',
+    groupWaiting: 'Queued · {checked}/{total}',
+    groupProgress: 'Checked {checked}/{total} · replies {responded}',
     scanError: 'Test error',
     dnsRespondedOutcome: 'DNS responses: {count}',
     icmpModeOutcome: 'ICMP mode',
@@ -2497,13 +2501,21 @@ function renderStackedCell(results, formatter) {
 function getGroupedStatus(results) {
   if (results.length === 1) return resultStatus(results[0]);
   const statuses = results.map(resultStatus);
+  const pending = results.filter((result) => !result.error && !result.dns?.tested && !result.ping?.tested).length;
+  const checked = results.length - pending;
   const responded = results.filter((result) => result.dns?.responded || result.ping?.reachable).length;
-  const className = statuses.every((status) => status.className === 'status-offline')
-    ? 'status-offline'
-    : (statuses.every((status) => status.className === 'status-online') ? 'status-online' : 'status-partial');
-  const label = responded === 0
-    ? t('groupNoResponse', { responded, total: results.length })
-    : t('groupResponses', { responded, total: results.length });
+  const className = pending === results.length
+    ? 'status-pending'
+    : (statuses.every((status) => status.className === 'status-offline')
+      ? 'status-offline'
+      : (statuses.every((status) => status.className === 'status-online') ? 'status-online' : 'status-partial'));
+  const label = pending === results.length
+    ? t('groupWaiting', { checked, total: results.length })
+    : (pending > 0
+      ? t('groupProgress', { checked, total: results.length, responded })
+      : (responded === 0
+        ? t('groupNoResponse', { responded, total: results.length })
+        : t('groupResponses', { responded, total: results.length })));
   const title = results.map((result, index) => `${result.address}: ${statuses[index].label}`).join('\n');
   return { className, label, title };
 }

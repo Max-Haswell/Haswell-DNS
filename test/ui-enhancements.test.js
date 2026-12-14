@@ -296,6 +296,37 @@ test('DNS availability filters separate healthy replies from failed, truncated a
   assert.equal(context.filterResultRows(results, 'all').length, results.length);
 });
 
+test('group result statuses distinguish queued and partial rows from completed no-response results', () => {
+  const context = loadClientChunk('getGroupedStatus', 'metricDetailText', {
+    resultStatus: (result) => ({ className: result.statusClass || 'status-pending', label: result.statusLabel || 'Pending' }),
+    t: (key, values = {}) => ({
+      groupWaiting: 'Queued · {checked}/{total}',
+      groupProgress: 'Checked {checked}/{total} · replies {responded}',
+      groupNoResponse: 'No response · {responded}/{total}',
+      groupResponses: 'Responded {responded}/{total}',
+    }[key] || key).replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? '')),
+  });
+  const pending = [
+    { address: '192.0.2.1', dns: { tested: false }, ping: { tested: false } },
+    { address: '192.0.2.2', dns: { tested: false }, ping: { tested: false } },
+  ];
+  assert.deepEqual(JSON.parse(JSON.stringify(context.getGroupedStatus(pending))), {
+    className: 'status-pending',
+    label: 'Queued · 0/2',
+    title: '192.0.2.1: Pending\n192.0.2.2: Pending',
+  });
+
+  const partial = [
+    { address: '192.0.2.1', dns: { tested: true, responded: false }, ping: { tested: true, reachable: false }, statusClass: 'status-offline' },
+    { address: '192.0.2.2', dns: { tested: false }, ping: { tested: false } },
+  ];
+  assert.equal(context.getGroupedStatus(partial).label, 'Checked 1/2 · replies 0');
+  assert.equal(context.getGroupedStatus(partial).className, 'status-partial');
+
+  const completed = partial.map((result) => ({ ...result, dns: { tested: true, responded: false }, ping: { tested: true, reachable: false }, statusClass: 'status-offline' }));
+  assert.equal(context.getGroupedStatus(completed).label, 'No response · 0/2');
+});
+
 test('DNS result statuses separate successful resolutions, final RCODE replies, and skipped routes', () => {
   const labels = {
     statusIpNotFound: 'IP not found',
@@ -691,7 +722,10 @@ test('the hero contains a Speedtest-style speed-test control with separate ping,
   assert.match(INDEX_SOURCE, /data-speed-location/);
   assert.match(INDEX_SOURCE, /data-speed-nearest/);
   assert.match(INDEX_SOURCE, /class="hero-sidebar"/);
-  assert.match(INDEX_SOURCE, /<div class="hero-sidebar">[\s\S]*?<\/aside>[\s\S]*?<div class="speed-live-panel hero-speed-live" data-speed-live aria-live="off"><\/div>/);
+  assert.match(INDEX_SOURCE, /<div class="hero-copy">[\s\S]*?<section class="hero-speed-card"[\s\S]*?<\/section>\s*<div class="speed-live-panel hero-speed-live" data-speed-live aria-live="off"><\/div>\s*<\/div>\s*<div class="hero-sidebar">/);
+  assert.doesNotMatch(ADVANCED_SOURCE, /data-action="speed-test"/);
+  assert.doesNotMatch(ADVANCED_SOURCE, /action === 'speed-test'/);
+  assert.match(ADVANCED_SOURCE, /speedSettingsTitle/);
   assert.doesNotMatch(INDEX_SOURCE, /heroSpeedContext/);
   assert.match(INDEX_SOURCE, /data-i18n="speedPing"/);
   assert.match(INDEX_SOURCE, /data-i18n="speedDownload"/);
@@ -714,7 +748,7 @@ test('the hero contains a Speedtest-style speed-test control with separate ping,
   assert.match(ADVANCED_SOURCE, /speedManualHint/);
   assert.match(STYLE_SOURCE, /\.hero-speed-run \{ position: relative; width: 76px; height: 76px;/);
   assert.match(STYLE_SOURCE, /\.speed-live-panel:empty \{ display: none; \}/);
-  assert.match(STYLE_SOURCE, /\.hero-sidebar \.speed-live-summary \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
+  assert.match(STYLE_SOURCE, /\.hero-copy > \.hero-speed-live \{[^}]*margin: 12px 0 0;/);
   assert.match(STYLE_SOURCE, /@media \(max-width: 640px\) \{[\s\S]*?\.hero-speed-card \{ grid-template-columns: 66px/);
 });
 
