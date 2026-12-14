@@ -254,6 +254,13 @@ test('mobile provider cards use one readable column and do not clamp server addr
   assert.doesNotMatch(addressStyles, /line-clamp/);
 });
 
+test('provider names use the tile width while favorite and info actions stack without squeezing the text', () => {
+  assert.match(STYLE_SOURCE, /\.provider-card \{ display: grid; grid-template-columns: minmax\(0, 1fr\) 20px; align-items: stretch;/);
+  assert.match(STYLE_SOURCE, /\.provider-copy \{ grid-column: 1 \/ -1; grid-row: 2;/);
+  assert.match(STYLE_SOURCE, /\.provider-actions \{ display: flex; flex-direction: column;/);
+  assert.match(APP_SOURCE, /<div class="provider-actions">[\s\S]*?data-provider-favorite=/);
+});
+
 test('the CSV cell encoder neutralizes spreadsheet formulas while preserving CSV quoting and numbers', () => {
   const context = loadClientChunk('escapeCsvCell', 'downloadCsv');
   assert.equal(context.escapeCsvCell('=HYPERLINK("x";"y")'), '"\'=HYPERLINK(""x"";""y"")"');

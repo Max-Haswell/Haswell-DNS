@@ -1425,8 +1425,10 @@ function renderProviders() {
         ${providerLogo}
         <span class="provider-copy"><strong>${escapeHtml(providerName)}</strong><small class="provider-addresses" title="${escapeHtml(provider.addresses.join(' · '))}">${escapeHtml(provider.addresses.join(' · '))}</small></span>
       </label>
-      <button class="provider-favorite-button${favorite ? ' is-favorite' : ''}" type="button" data-provider-favorite="${provider.id}" aria-pressed="${favorite}" aria-label="${escapeHtml(favoriteLabel)}" title="${escapeHtml(favoriteLabel)}">★</button>
-      <button class="provider-info-button" type="button" data-provider-info="${provider.id}" aria-label="${escapeHtml(infoLabel)}" title="${escapeHtml(infoLabel)}">i</button>
+      <div class="provider-actions">
+        <button class="provider-favorite-button${favorite ? ' is-favorite' : ''}" type="button" data-provider-favorite="${provider.id}" aria-pressed="${favorite}" aria-label="${escapeHtml(favoriteLabel)}" title="${escapeHtml(favoriteLabel)}">★</button>
+        <button class="provider-info-button" type="button" data-provider-info="${provider.id}" aria-label="${escapeHtml(infoLabel)}" title="${escapeHtml(infoLabel)}">i</button>
+      </div>
     </div>`;
   }).join('') + `<div class="provider-empty" data-provider-empty hidden></div>`;
 
