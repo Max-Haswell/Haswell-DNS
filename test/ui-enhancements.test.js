@@ -10,6 +10,7 @@ const ROOT = path.join(__dirname, '..');
 const APP_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const INDEX_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 const STYLE_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+const RELEASE_WORKFLOW_SOURCE = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'windows-release.yml'), 'utf8');
 
 function loadClientChunk(startName, endName, extraGlobals = {}) {
   const findFunction = (name, from = 0) => {
@@ -125,6 +126,90 @@ test('provider selection, favorites and custom DNS addresses are persisted and r
     favoriteProviders: ['beta'],
     customServers: ['192.0.2.9', 'custom.example'],
   });
+});
+
+test('DNS result cells expose separate UDP/TCP causes, error codes, RCODE and truncation details', () => {
+  const labels = {
+    diagStatusTimeout: 'Таймаут',
+    diagStatusTcpConnectTimeout: 'Таймаут подключения TCP/53',
+    diagStatusTcpResponseTimeout: 'TCP подключился, DNS-ответ не пришёл',
+    diagStatusRefused: 'Соединение отклонено',
+    diagStatusNetwork: 'Сеть недоступна',
+    diagStatusHost: 'Узел недоступен',
+    diagStatusAccess: 'Доступ запрещён',
+    diagStatusNotFound: 'Утилита ping не найдена',
+    diagStatusNameNotFound: 'Имя не найдено',
+    diagStatusTemporaryDns: 'Временная ошибка системного DNS',
+    diagStatusNoReply: 'Ответ не получен',
+    diagStatusOther: 'Сетевая ошибка · {code}',
+    diagStatusRcode: 'Ответ DNS: {rcode}',
+    diagStatusTruncated: 'Ответ усечён: {time}',
+    diagStatusReplyNoTime: 'Ответ получен',
+    diagStatusUnavailable: 'Не запускался',
+    dnsBothTimedOut: 'UDP/TCP · таймаут',
+    dnsBothFailed: 'UDP/TCP · нет ответа',
+    dnsBothFailedDetail: 'UDP/53: {udp}. TCP/53: {tcp}.',
+    dnsTransportUdp: 'UDP/53',
+    dnsTransportTcp: 'TCP/53',
+    dnsRcodeDetail: 'DNS: {rcode} ({code})',
+    dnsTruncatedFlag: 'флаг DNS TC=1',
+    dnsTruncatedLabel: 'усечённый ответ',
+    diagHintTruncated: 'Проверьте TCP/53',
+    milliseconds: 'мс',
+    answer: 'Ответ',
+  };
+  const context = loadClientChunk('getMetricFailureLabel', 'getDiagnosticConclusion', {
+    state: { language: 'ru' },
+    t: (key, values = {}) => String(labels[key] || key).replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? '')),
+    translateBackendError: (message) => message,
+    formatMs: (value) => String(value),
+    escapeHtml: (value) => String(value),
+  });
+
+  const failed = context.formatMetric({
+    tested: true,
+    responded: false,
+    errorCode: 'TIMEOUT',
+    error: 'UDP/53 timed out',
+    tcpFallback: { responded: false, errorCode: 'TCP_CONNECT_TIMEOUT', error: 'TCP/53 connect timeout' },
+  }, 'dns');
+  assert.equal(failed.className, 'dns-failed');
+  assert.match(failed.detailText, /UDP\/53: Таймаут \(TIMEOUT\)/);
+  assert.match(failed.detailText, /TCP\/53: Таймаут подключения TCP\/53 \(TCP_CONNECT_TIMEOUT\)/);
+  const renderedFailure = context.renderStackedCell([{ address: '1.1.1.1' }], () => failed);
+  assert.match(renderedFailure, /<small class="result-stack-detail">UDP\/53:/);
+  assert.match(renderedFailure, /TCP_CONNECT_TIMEOUT/);
+
+  const rcode = context.formatMetric({
+    tested: true,
+    responded: true,
+    transport: 'udp',
+    ms: 14,
+    rcode: 3,
+    rcodeName: 'NXDOMAIN',
+    errorCode: 'RCODE_3',
+  }, 'dns');
+  assert.match(rcode.detailText, /NXDOMAIN \(RCODE_3\)/);
+
+  const truncated = context.formatMetric({
+    tested: true,
+    responded: true,
+    transport: 'udp',
+    ms: 8,
+    rcode: 0,
+    truncated: true,
+  }, 'dns');
+  assert.match(truncated.text, /усечённый ответ/);
+  assert.match(truncated.detailText, /TC=1/);
+
+  const tcpStatus = context.diagnosticProbeStatus({
+    tested: true,
+    responded: false,
+    errorCode: 'TCP_RESPONSE_TIMEOUT',
+    error: 'TCP/53: DNS reply timeout',
+  }, 'dns');
+  assert.match(tcpStatus.text, /TCP_RESPONSE_TIMEOUT/);
+  assert.match(tcpStatus.text, /DNS-ответ не пришёл/);
 });
 
 test('DNS availability filters separate healthy replies from failed, truncated and error responses', () => {
@@ -276,4 +361,25 @@ test('the new provider search, favorite, retry, copy and cancel controls exist i
   assert.match(INDEX_SOURCE, /data-result-filter="responding"/);
   assert.match(INDEX_SOURCE, /data-result-filter="no-response"/);
   assert.match(APP_SOURCE, /data-copy-address="\$\{escapeHtml\(address\)\}"/);
+});
+
+test('the UI provides localized explanations for IP lookup and common network error codes', () => {
+  for (const key of [
+    'errorGuideIpLookupCodes', 'errorGuideIpSourceCodes', 'errorGuideResolverCodes',
+    'errorGuideTimeout', 'errorGuideTcpTimeouts', 'errorGuideRcode', 'errorGuideTruncated',
+  ]) {
+    const definitions = APP_SOURCE.match(new RegExp(`\\b${key}:`, 'g')) || [];
+    assert.equal(definitions.length, 2, `${key} should be defined in Russian and English`);
+    assert.match(INDEX_SOURCE, new RegExp(`data-i18n="${key}"`), `Missing glossary entry: ${key}`);
+  }
+  assert.match(INDEX_SOURCE, /<code>ETIMEDOUT \/ NETWORK_ERROR \/ HTTP_\* \/ INVALID_RESPONSE/);
+  assert.match(INDEX_SOURCE, /<code>RCODE_0–RCODE_5<\/code>/);
+});
+
+test('Windows stable releases publish automatically after successful builds on every branch push', () => {
+  assert.match(RELEASE_WORKFLOW_SOURCE, /push:\s*\n\s*branches:\s*\n\s*-\s*'\*\*'/);
+  assert.match(RELEASE_WORKFLOW_SOURCE, /workflow_dispatch:/);
+  assert.match(RELEASE_WORKFLOW_SOURCE, /GITHUB_RUN_NUMBER/);
+  assert.match(RELEASE_WORKFLOW_SOURCE, /gh release create/);
+  assert.doesNotMatch(RELEASE_WORKFLOW_SOURCE, /github\.ref\s*==\s*'refs\/heads\/main'|inputs\.publish_release/);
 });

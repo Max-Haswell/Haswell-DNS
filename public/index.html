@@ -60,6 +60,7 @@
             <span class="ip-field-label" data-i18n="internetProviderLabel">Интернет-провайдер</span>
             <strong id="ispValue" class="network-profile-value" data-i18n="providerDetecting">Определяем…</strong>
           </div>
+          <small id="externalProfileNote" class="network-profile-note" role="status" aria-live="polite" hidden></small>
           <div class="network-profile-row">
             <span class="ip-field-label" data-i18n="systemDnsLabel">DNS, настроенные в Windows</span>
             <div id="systemDnsValue" class="network-address-list"><span class="network-profile-loading" data-i18n="providerDetecting">Определяем…</span></div>
@@ -280,6 +281,25 @@
             <p id="diagnosticConclusion" class="diagnostic-conclusion" data-i18n="diagnosticInitial">Запустите диагностику, чтобы сравнить сетевые пути.</p>
             <section id="diagnosticHints" class="diagnostic-hints" aria-live="polite" hidden></section>
             <div id="diagnosticTargets" class="diagnostic-targets"></div>
+            <details class="diagnostic-error-guide">
+              <summary data-i18n="diagnosticErrorGuideTitle">Что означают коды и статусы?</summary>
+              <ul>
+                <li><code>TIMEOUT / ETIMEDOUT</code><span data-i18n="errorGuideTimeout">Ответ не пришёл вовремя; таймаут не указывает, где потерялся пакет.</span></li>
+                <li><code>TCP_CONNECT_TIMEOUT / TCP_RESPONSE_TIMEOUT</code><span data-i18n="errorGuideTcpTimeouts">TCP не установился или установился без DNS-ответа.</span></li>
+                <li><code>ECONNREFUSED</code><span data-i18n="errorGuideRefused">Соединение активно отклонено удалённой стороной или сетевым устройством; точный источник не установлен.</span></li>
+                <li><code>ENETUNREACH / EHOSTUNREACH</code><span data-i18n="errorGuideUnreachable">Система сообщает, что сеть или узел недоступны по текущему маршруту.</span></li>
+                <li><code>EACCES / EPERM</code><span data-i18n="errorGuideAccess">ОС или локальная политика безопасности запретила сетевую операцию.</span></li>
+                <li><code>ENOTFOUND / EAI_AGAIN</code><span data-i18n="errorGuideName">Системный DNS не разрешил имя; EAI_AGAIN обычно временная ошибка.</span></li>
+                <li><code>RCODE_0–RCODE_5</code><span data-i18n="errorGuideRcode">NOERROR — успех; FORMERR — формат; SERVFAIL — сбой сервера; NXDOMAIN — имя отсутствует; NOTIMP — операция не поддерживается; REFUSED — запрос отклонён.</span></li>
+                <li><code>TC=1</code><span data-i18n="errorGuideTruncated">DNS-ответ усечён; клиент обычно повторяет запрос через TCP/53.</span></li>
+                <li><code>IP / ISP lookup</code><span data-i18n="errorGuideIpLookup">Внешние HTTPS-сервисы IP не ответили или не вернули провайдера; это не доказывает отсутствие интернета.</span></li>
+                <li><code>LOOKUP_TIMEOUT / LOOKUP_FAILED / ISP_UNAVAILABLE</code><span data-i18n="errorGuideIpLookupCodes">Статусы определения IP или провайдера; подробные коды отдельных сервисов приведены во всплывающей подсказке.</span></li>
+                <li><code>ETIMEDOUT / NETWORK_ERROR / HTTP_* / INVALID_RESPONSE / INVALID_PUBLIC_IP / LOOKUP_REJECTED / PROVIDER_NOT_RETURNED</code><span data-i18n="errorGuideIpSourceCodes">Таймаут, сбой запроса, HTTP-ошибка или некорректный ответ сервиса; это не указывает причину отсутствия интернета.</span></li>
+                <li><code>INVALID_ADDRESS / INVALID_QUERY / RESOLVE_FAILED / NO_ADDRESS / SOCKET_ERROR</code><span data-i18n="errorGuideResolverCodes">Неверный адрес или запрос, имя не разрешилось либо системная сетевая операция завершилась ошибкой; смотрите исходный код и текст ответа.</span></li>
+                <li><code data-i18n="errorGuideOtherCode">Другой код / ping</code><span data-i18n="errorGuideOther">Показывается исходный системный код. ICMP/ping проверяет доступность узла, а не DNS.</span></li>
+              </ul>
+              <p data-i18n="errorGuideAttribution">Таймаут может быть вызван устройством/VPN, Wi‑Fi-роутером, сетью 4G/оператора, маршрутом или DNS-сервером. По одному таймауту нельзя достоверно определить, кто именно отбросил пакет.</p>
+            </details>
             <div class="diagnostics-footer">
               <label class="report-private-option"><input id="includePublicIpInReport" type="checkbox"><span data-i18n="includePublicIpInReport">Включить публичный IP и провайдера в отчёт</span></label>
               <small data-i18n="reportPrivacyNote">Публичный IP и провайдер исключены по умолчанию; адреса интерфейсов не показываются и не включаются в отчёт.</small>

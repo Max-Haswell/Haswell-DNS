@@ -5,12 +5,6 @@ on:
     branches:
       - '**'
   workflow_dispatch:
-    inputs:
-      publish_release:
-        description: Publish a stable GitHub release after the Windows build and smoke test
-        type: boolean
-        required: true
-        default: false
 
 permissions:
   contents: write
@@ -30,15 +24,10 @@ jobs:
           cache: npm
 
       - name: Set application and release version
-        if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
-        env:
-          GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $tags = gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[].tag_name'
-          if ($LASTEXITCODE -ne 0) { throw "Could not list existing releases." }
-          $patches = @($tags | ForEach-Object { if ($_ -match '^v1\.0\.(\d+)$') { [int]$Matches[1] } })
-          $patch = if ($patches.Count -gt 0) { ($patches | Measure-Object -Maximum).Maximum + 1 } else { 0 }
+          # Workflow run numbers are unique across pushes, so parallel builds cannot claim the same release tag.
+          $patch = [int]$env:GITHUB_RUN_NUMBER
           $tag = "v1.0.$patch"
           $version = $tag.Substring(1)
           $releaseFile = "DNS.Pulse-$tag.exe"
@@ -68,14 +57,12 @@ jobs:
           retention-days: 7
 
       - name: Rename release artifact
-        if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         shell: pwsh
         run: |
           Rename-Item -Path "dist/DNS.Pulse.exe" -NewName $env:RELEASE_FILE
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Stable release $env:RELEASE_TAG`n`nBuilt the standalone Windows x64 desktop application $env:RELEASE_FILE. This is a stable release, not a prerelease."
 
       - name: Publish GitHub release
-        if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh

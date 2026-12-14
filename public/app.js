@@ -69,6 +69,11 @@ const TRANSLATIONS = {
     internetProviderLabel: 'Интернет-провайдер',
     providerDetecting: 'Определяем…',
     networkProfileUnavailable: 'Не определено',
+    externalProfileNoIpNote: 'Публичный IP и провайдер не получены по HTTPS. Нажмите ↻, чтобы повторить.',
+    externalProfileTimeoutNote: 'Сервисы определения IP не ответили вовремя; проверьте интернет, DNS и доступ к HTTPS.',
+    externalProfileNetworkNote: 'Не удалось подключиться к сервисам определения IP; возможны фильтрация, DNS или временная недоступность.',
+    externalProfileInvalidNote: 'Сервисы ответили, но не вернули корректный публичный IP.',
+    externalProviderUnavailableNote: 'IP найден, но сервисы не вернули название провайдера. VPN или мобильный NAT могут скрывать его.',
     systemDnsLabel: 'DNS в настройках Windows',
     systemDnsEmpty: 'Не найдены в настройках ОС',
     upstreamDnsLabel: 'Внешний DNS-резолвер',
@@ -224,6 +229,8 @@ const TRANSLATIONS = {
     dnsBothTimedOut: 'UDP/TCP · таймаут',
     dnsBothFailed: 'UDP/TCP · нет ответа',
     dnsBothFailedDetail: 'UDP/53: {udp}. TCP/53: {tcp}.',
+    dnsRcodeDetail: 'DNS: {rcode} ({code})',
+    dnsTruncatedFlag: 'флаг DNS TC=1',
     milliseconds: 'мс',
     chartTitle: 'Самые быстрые ответы DNS',
     chartSubtitle: 'Меньше — быстрее · RTT с пометкой транспорта',
@@ -272,7 +279,7 @@ const TRANSLATIONS = {
     networkNoDnsNoPingHttps: 'DNS по UDP/53 и TCP/53 и ICMP не ответили, но внешний IP определился через HTTPS. Интернет может быть доступен при фильтрации прямого DNS и ping; сравните результат с системным DNS в диагностике.',
     networkDnsOnlyBlocked: 'DNS не ответил по UDP/53 и TCP/53, хотя ICMP проходит. Ping проверяет только доступность узла, а не DNS. Возможна фильтрация DNS-трафика; откройте диагностику системного DNS.',
     networkTcpFallback: 'Для {count} DNS-серверов UDP/53 не дал полного ответа, поэтому сработал резервный TCP/53. RTT помечен как TCP и не сравнивается напрямую с UDP.',
-    networkDnsNoTransport: 'Не получили полный DNS-ответ ни по UDP/53, ни по TCP/53 от {count} серверов. Это может быть фильтрация или маршрут, а не отказ самих резолверов; проверьте системный DNS и диагностику.',
+    networkDnsNoTransport: 'Не получили полный DNS-ответ ни по UDP/53, ни по TCP/53 от {count} серверов. Сетевой код показывает симптом, но не всегда локализует источник сбоя: возможны устройство/VPN, Wi‑Fi-роутер, сеть или оператор 4G, маршрут либо DNS-сервер. Сравните с системным DNS и откройте диагностику.',
     networkMixedDnsResults: 'Для {fallback} DNS-серверов сработал TCP/53 fallback; ещё у {failed} серверов не получен полный ответ. Возможна фильтрация или проблема маршрута.',
     networkNoDnsReply: 'Нет прямых DNS-ответов по UDP/53 и TCP/53. Это не доказывает, что сервер выключен: сеть, VPN или брандмауэр могут фильтровать запросы. Сравните результат с системным DNS в диагностике.',
     networkNoDnsReplyHttps: 'Внешний IP определился через HTTPS, но DNS по UDP/53 и TCP/53 не ответил. Возможно, сеть, VPN или брандмауэр блокирует прямые DNS-запросы; проверьте системный DNS в диагностике.',
@@ -386,6 +393,8 @@ const TRANSLATIONS = {
     diagStatusUnavailable: 'Не запускался',
     diagStatusNoReply: 'Ответ не получен',
     diagStatusTimeout: 'Таймаут',
+    diagStatusTcpConnectTimeout: 'Таймаут подключения TCP/53',
+    diagStatusTcpResponseTimeout: 'TCP подключился, DNS-ответ не пришёл',
     diagStatusRefused: 'Соединение отклонено',
     diagStatusNetwork: 'Сеть недоступна',
     diagStatusHost: 'Узел недоступен',
@@ -409,10 +418,26 @@ const TRANSLATIONS = {
     diagHintUdpOnly: 'Оставьте TCP/53 доступным или используйте DoH/DoT. Если важен UDP, проверьте правила VPN, роутера и брандмауэра.',
     diagHintTruncated: 'Некоторые DNS-ответы по UDP усечены. Обычный DNS-клиент повторяет такие запросы по TCP; проверьте, что TCP/53 не блокируется.',
     diagHintSystemOnly: 'Сравните список DNS в настройках ОС с выбранными адресами. Политика сети может разрешать только системный резолвер.',
-    diagHintPingOnly: 'ICMP отвечает, но это не подтверждает доступность DNS. Проверьте правила для портов 53 и попробуйте системный DNS.',
-    diagHintNoDns: 'Проверьте подключение/VPN, шлюз и DNS-настройки. Повторите тест позднее: фильтрация и временные сбои дают похожий результат.',
+    diagHintPingOnly: 'ICMP отвечает, но это не подтверждает доступность DNS. Отсутствие ответа не локализует сбой: проверьте брандмауэр/VPN устройства, Wi‑Fi-роутер, сеть 4G/оператора, правила порта 53 и системный DNS.',
+    diagHintNoDns: 'Если показан таймаут, он не указывает, где потерялся пакет; другие сетевые коды описывают симптом, но не всегда его источник. Возможны брандмауэр/VPN устройства, Wi‑Fi-роутер, сеть 4G/оператора, маршрут или DNS-сервер. Сравните с системным DNS, проверьте шлюз и порт 53, затем повторите тест.',
     diagHintPingBlocked: 'DNS работает, а ICMP нет. Это часто означает, что ping отключён политикой; для выбора резолвера ориентируйтесь на DNS RTT.',
     diagHintNoRecord: 'Резолвер доступен, но для выбранного имени или типа записи ответов нет. Сверьте домен и тип A/AAAA/MX и проверьте статус ответа DNS.',
+    diagnosticErrorGuideTitle: 'Что означают коды и статусы?',
+    errorGuideTimeout: 'TIMEOUT / ETIMEDOUT — ответ не пришёл до конца ожидания; таймаут не указывает, где потерялся пакет.',
+    errorGuideTcpTimeouts: 'TCP_CONNECT_TIMEOUT — TCP-соединение с портом 53 не установилось; TCP_RESPONSE_TIMEOUT — соединение установлено, но DNS-ответ не пришёл вовремя.',
+    errorGuideRefused: 'ECONNREFUSED — соединение отклонено удалённой стороной или сетевым устройством; точный источник не установлен.',
+    errorGuideUnreachable: 'ENETUNREACH / EHOSTUNREACH — система сообщает, что сеть или узел недоступны по текущему маршруту.',
+    errorGuideAccess: 'EACCES / EPERM — ОС или локальная политика безопасности запретила сетевую операцию.',
+    errorGuideName: 'ENOTFOUND / EAI_AGAIN — системный DNS не разрешил имя; EAI_AGAIN обычно временная ошибка.',
+    errorGuideRcode: 'RCODE_0 NOERROR — успех; RCODE_1 FORMERR — ошибка формата; RCODE_2 SERVFAIL — сбой сервера; RCODE_3 NXDOMAIN — имя отсутствует; RCODE_4 NOTIMP — операция не поддерживается; RCODE_5 REFUSED — запрос отклонён.',
+    errorGuideTruncated: 'TC=1 — ответ DNS усечён; клиент обычно повторяет запрос через TCP/53.',
+    errorGuideIpLookup: 'Внешние HTTPS-сервисы IP не ответили или не вернули провайдера; это не доказывает отсутствие интернета.',
+    errorGuideIpLookupCodes: 'LOOKUP_TIMEOUT — сервисы не ответили вовремя; LOOKUP_FAILED — ни один источник не вернул корректный IP, причины могут различаться; ISP_UNAVAILABLE — IP найден, название провайдера не получено.',
+    errorGuideIpSourceCodes: 'ETIMEDOUT — таймаут сервиса; NETWORK_ERROR — запрос не прошёл (возможны DNS, маршрут, HTTPS или фильтр); HTTP_* — сервис вернул HTTP-статус; INVALID_RESPONSE / INVALID_PUBLIC_IP — неожиданный или непубличный ответ; LOOKUP_REJECTED — сервис сообщил об отказе; PROVIDER_NOT_RETURNED — IP получен без названия оператора.',
+    errorGuideResolverCodes: 'INVALID_ADDRESS / INVALID_QUERY — неверный адрес или запрос; RESOLVE_FAILED / NO_ADDRESS — имя не разрешилось в IP; SOCKET_ERROR — ошибка сетевого сокета. Смотрите исходный код и сообщение.',
+    errorGuideOtherCode: 'Другой код / ping',
+    errorGuideOther: 'Показывается исходный системный код. PING_NOT_FOUND / ENOENT означает, что утилита ping не найдена. ICMP/ping проверяет доступность узла, а не DNS.',
+    errorGuideAttribution: 'Таймаут может быть вызван устройством/VPN, Wi‑Fi-роутером, сетью 4G/оператора, маршрутом или DNS-сервером. По одному таймауту нельзя достоверно определить, кто именно отбросил пакет.',
     chartDiagnoseAction: 'Открыть диагностику сети',
     providerDetailsKicker: 'СВЕДЕНИЯ О DNS-ПРОВАЙДЕРЕ',
     providerInfoButton: 'Показать DNS и инструкции по шифрованию для {name}',
@@ -473,6 +498,11 @@ const TRANSLATIONS = {
     internetProviderLabel: 'Internet provider',
     providerDetecting: 'Detecting…',
     networkProfileUnavailable: 'Not detected',
+    externalProfileNoIpNote: 'Public IP and provider were not returned over HTTPS. Press ↻ to retry.',
+    externalProfileTimeoutNote: 'IP lookup services did not respond in time; check connectivity, DNS, and HTTPS access.',
+    externalProfileNetworkNote: 'Could not connect to IP lookup services; filtering, DNS, or a temporary outage may be involved.',
+    externalProfileInvalidNote: 'The services responded but did not return a valid public IP.',
+    externalProviderUnavailableNote: 'IP was found, but the services did not identify the provider. A VPN or mobile NAT may hide it.',
     systemDnsLabel: 'DNS configured in Windows',
     systemDnsEmpty: 'No DNS servers found in OS settings',
     upstreamDnsLabel: 'External recursive resolver',
@@ -628,6 +658,8 @@ const TRANSLATIONS = {
     dnsBothTimedOut: 'UDP/TCP · timed out',
     dnsBothFailed: 'UDP/TCP · no reply',
     dnsBothFailedDetail: 'UDP/53: {udp}. TCP/53: {tcp}.',
+    dnsRcodeDetail: 'DNS: {rcode} ({code})',
+    dnsTruncatedFlag: 'DNS TC=1 flag',
     milliseconds: 'ms',
     chartTitle: 'Fastest DNS responses',
     chartSubtitle: 'Lower is faster · RTT with transport shown',
@@ -676,7 +708,7 @@ const TRANSLATIONS = {
     networkNoDnsNoPingHttps: 'DNS over UDP/53 and TCP/53 and ICMP did not respond, but the public IP lookup succeeded over HTTPS. Internet may be available while direct DNS and ping are filtered; compare with system DNS in diagnostics.',
     networkDnsOnlyBlocked: 'DNS did not respond over UDP/53 or TCP/53, although ICMP works. Ping only tests host reachability, not DNS. DNS traffic may be filtered; open system DNS diagnostics.',
     networkTcpFallback: 'UDP/53 did not provide a complete response for {count} DNS servers, so the TCP/53 fallback worked. RTT is marked TCP and should not be compared directly with UDP.',
-    networkDnsNoTransport: 'No complete DNS response arrived over UDP/53 or TCP/53 from {count} servers. This may indicate filtering or a route issue, not that the resolvers are down; check system DNS and diagnostics.',
+    networkDnsNoTransport: 'No complete DNS response arrived over UDP/53 or TCP/53 from {count} servers. A network code describes the symptom but does not always identify its source: possibilities include the device/VPN, Wi‑Fi router, 4G network/operator, route, or DNS server. Compare with system DNS and open diagnostics.',
     networkMixedDnsResults: 'The TCP/53 fallback worked for {fallback} DNS servers; no complete response arrived for {failed} others. Filtering or a route issue may be involved.',
     networkNoDnsReply: 'No direct DNS replies arrived over UDP/53 or TCP/53. This does not prove a server is down: the network, VPN, or firewall may filter the requests. Compare with system DNS in diagnostics.',
     networkNoDnsReplyHttps: 'The public IP lookup succeeded over HTTPS, but DNS over UDP/53 and TCP/53 did not respond. The network, VPN, or firewall may be blocking direct DNS; check system DNS in diagnostics.',
@@ -790,6 +822,8 @@ const TRANSLATIONS = {
     diagStatusUnavailable: 'Not tested',
     diagStatusNoReply: 'No response received',
     diagStatusTimeout: 'Timed out',
+    diagStatusTcpConnectTimeout: 'TCP/53 connection timed out',
+    diagStatusTcpResponseTimeout: 'TCP connected, no DNS reply',
     diagStatusRefused: 'Connection refused',
     diagStatusNetwork: 'Network unreachable',
     diagStatusHost: 'Host unreachable',
@@ -813,10 +847,26 @@ const TRANSLATIONS = {
     diagHintUdpOnly: 'Keep TCP/53 available or use DoH/DoT. If UDP is required, review VPN, router, and firewall rules.',
     diagHintTruncated: 'Some UDP DNS replies are truncated. DNS clients retry these queries over TCP; check that TCP/53 is not blocked.',
     diagHintSystemOnly: 'Compare the OS DNS list with the selected addresses. Network policy may permit only the system resolver.',
-    diagHintPingOnly: 'ICMP replies do not confirm DNS availability. Check port 53 rules and compare with system DNS.',
-    diagHintNoDns: 'Check connectivity/VPN, gateway, and DNS settings. Retry later; filtering and temporary faults can look alike.',
+    diagHintPingOnly: 'ICMP replies do not confirm DNS availability. No reply does not locate the failure; check the device firewall/VPN, Wi‑Fi router, 4G network/operator, port 53 rules, and system DNS.',
+    diagHintNoDns: 'A timeout does not show where a packet was lost; other network codes describe the symptom but may not identify its source. Possibilities include the device firewall/VPN, Wi‑Fi router, 4G network/operator, route, or DNS server. Compare with system DNS, check the gateway and port 53, then retry.',
     diagHintPingBlocked: 'DNS works but ICMP does not. Ping may be disabled by policy; compare resolvers using DNS RTT.',
     diagHintNoRecord: 'The resolver replied, but returned no records for this name or type. Check the domain, A/AAAA/MX type, and DNS status.',
+    diagnosticErrorGuideTitle: 'What do the codes and statuses mean?',
+    errorGuideTimeout: 'TIMEOUT / ETIMEDOUT — no reply arrived before the wait expired; a timeout does not identify where the packet was lost.',
+    errorGuideTcpTimeouts: 'TCP_CONNECT_TIMEOUT — TCP to port 53 was not established; TCP_RESPONSE_TIMEOUT — the connection opened, but no DNS reply arrived in time.',
+    errorGuideRefused: 'ECONNREFUSED — the remote side or a network device actively refused the connection; this does not identify which device.',
+    errorGuideUnreachable: 'ENETUNREACH / EHOSTUNREACH — the operating system reports that the network or host is unreachable on the current route.',
+    errorGuideAccess: 'EACCES / EPERM — the OS or local security policy denied the socket operation.',
+    errorGuideName: 'ENOTFOUND / EAI_AGAIN — system DNS could not resolve a name; EAI_AGAIN is usually temporary.',
+    errorGuideRcode: 'RCODE_0 NOERROR — success; RCODE_1 FORMERR — format error; RCODE_2 SERVFAIL — server failure; RCODE_3 NXDOMAIN — name does not exist; RCODE_4 NOTIMP — operation unsupported; RCODE_5 REFUSED — request refused.',
+    errorGuideTruncated: 'TC=1 — the DNS reply is truncated; clients usually retry over TCP/53.',
+    errorGuideIpLookup: 'External HTTPS IP services did not respond or did not return a provider; this does not prove that internet access is down.',
+    errorGuideIpLookupCodes: 'LOOKUP_TIMEOUT — lookup services did not respond in time; LOOKUP_FAILED — no source returned a valid IP, and the causes may differ; ISP_UNAVAILABLE — an IP was found but the provider name was not returned.',
+    errorGuideIpSourceCodes: 'ETIMEDOUT — service timeout; NETWORK_ERROR — request failed (DNS, route, HTTPS, or filtering may be involved); HTTP_* — the service returned an HTTP status; INVALID_RESPONSE / INVALID_PUBLIC_IP — unexpected or non-public response; LOOKUP_REJECTED — the service reported a failure; PROVIDER_NOT_RETURNED — IP was found without a provider name.',
+    errorGuideResolverCodes: 'INVALID_ADDRESS / INVALID_QUERY — invalid address or query; RESOLVE_FAILED / NO_ADDRESS — the name did not resolve to an IP; SOCKET_ERROR — a network socket error. Check the original code and message.',
+    errorGuideOtherCode: 'Other code / ping',
+    errorGuideOther: 'The original system code is shown. PING_NOT_FOUND / ENOENT means the ping utility is missing. ICMP/ping checks host reachability, not DNS.',
+    errorGuideAttribution: 'A timeout may involve the device/VPN, Wi‑Fi router, 4G network/operator, route, or DNS server. A timeout alone cannot reliably identify which one dropped the packet.',
     chartDiagnoseAction: 'Open network diagnostics',
     providerDetailsKicker: 'DNS PROVIDER DETAILS',
     providerInfoButton: 'Show DNS and encryption setup for {name}',
@@ -893,6 +943,7 @@ const state = {
   appVersion: typeof window.DNS_PULSE_VERSION === 'string' ? window.DNS_PULSE_VERSION : '',
   externalIp: null,
   externalIpChecked: false,
+  externalProfileError: null,
   internetProvider: null,
   profileLoading: false,
   profileRequestId: 0,
@@ -928,6 +979,7 @@ const elements = {
   openReleasesButton: document.getElementById('openReleasesButton'),
   externalIpValue: document.getElementById('externalIpValue'),
   ispValue: document.getElementById('ispValue'),
+  externalProfileNote: document.getElementById('externalProfileNote'),
   systemDnsValue: document.getElementById('systemDnsValue'),
   upstreamDnsValue: document.getElementById('upstreamDnsValue'),
   refreshNetworkProfileButton: document.getElementById('refreshNetworkProfileButton'),
@@ -1030,6 +1082,20 @@ function translateBackendError(message) {
     'Некорректное имя DNS-запроса.': 'Invalid DNS query name.',
     'Не удалось определить IP-адрес DNS-сервера.': 'Could not resolve the DNS server IP address.',
     'Таймаут DNS-запроса': 'DNS query timed out.',
+    'Таймаут DNS-запроса по UDP/53.': 'UDP/53 DNS query timed out.',
+    'Таймаут DNS-запроса по TCP/53.': 'TCP/53 DNS query timed out.',
+    'TCP/53: соединение установлено, но DNS-ответ не получен вовремя.': 'TCP/53 connected, but no DNS reply arrived before the timeout.',
+    'TCP/53: соединение не установлено за отведённое время.': 'TCP/53 connection was not established before the timeout.',
+    'UDP/53: доступ запрещён брандмауэром или системой': 'UDP/53: access denied by the firewall or operating system.',
+    'TCP/53: доступ запрещён брандмауэром или системой': 'TCP/53: access denied by the firewall or operating system.',
+    'UDP/53: соединение отклонено': 'UDP/53: connection refused.',
+    'TCP/53: соединение отклонено': 'TCP/53: connection refused.',
+    'UDP/53: сеть недоступна': 'UDP/53: network unreachable.',
+    'TCP/53: сеть недоступна': 'TCP/53: network unreachable.',
+    'UDP/53: узел недоступен': 'UDP/53: host unreachable.',
+    'TCP/53: узел недоступен': 'TCP/53: host unreachable.',
+    'UDP/53: истекло время подключения': 'UDP/53: connection timed out.',
+    'TCP/53: истекло время подключения': 'TCP/53: connection timed out.',
     'Не удалось отправить DNS-запрос': 'Could not send the DNS query.',
     'Не удалось подключиться к DNS-серверу': 'Could not connect to the DNS server.',
     'Утилита ping не найдена': 'The ping utility was not found.',
@@ -1839,6 +1905,8 @@ function renderChart(results) {
 function getMetricFailureLabel(metric, kind) {
   const code = String(metric?.errorCode || '').toUpperCase();
   if (code === 'TIMEOUT' || code === 'ETIMEDOUT') return t('diagStatusTimeout');
+  if (code === 'TCP_CONNECT_TIMEOUT') return t('diagStatusTcpConnectTimeout');
+  if (code === 'TCP_RESPONSE_TIMEOUT') return t('diagStatusTcpResponseTimeout');
   if (code === 'ECONNREFUSED') return t('diagStatusRefused');
   if (code === 'ENETUNREACH') return t('diagStatusNetwork');
   if (code === 'EHOSTUNREACH') return t('diagStatusHost');
@@ -1858,25 +1926,58 @@ function getMetricFailureLabel(metric, kind) {
   return kind === 'ping' ? t('diagStatusNoReply') : t('diagStatusTimeout');
 }
 
+function getMetricFailureDisplay(metric, kind) {
+  const label = getMetricFailureLabel(metric, kind);
+  const code = String(metric?.errorCode || '').trim();
+  return code && !label.includes(code) ? `${label} (${code})` : label;
+}
+
+function getMetricFailureTooltip(metric, kind) {
+  const label = getMetricFailureDisplay(metric, kind);
+  const message = translateBackendError(metric?.error);
+  return message && message !== label ? `${label} · ${message}` : label;
+}
+
+function getDnsResponseCodeDetail(metric) {
+  const code = String(metric?.errorCode || (Number.isInteger(metric?.rcode) ? `RCODE_${metric.rcode}` : ''));
+  const rcode = metric?.rcodeName || (Number.isInteger(metric?.rcode) ? `RCODE ${metric.rcode}` : 'RCODE');
+  return t('dnsRcodeDetail', { rcode, code });
+}
+
+function getDnsTransportOutcome(metric) {
+  if (!metric?.responded) return getMetricFailureDisplay(metric, 'dns');
+  const details = [];
+  if (metric.truncated) details.push(t('dnsTruncatedFlag'));
+  if (Number.isInteger(metric.rcode) && metric.rcode !== 0) details.push(getDnsResponseCodeDetail(metric));
+  return details.length ? details.join(' · ') : t('diagStatusReplyNoTime');
+}
+
+function getDnsTransportDetail(metric, transport) {
+  const label = t(transport === 'tcp' ? 'dnsTransportTcp' : 'dnsTransportUdp');
+  return `${label}: ${getDnsTransportOutcome(metric)}`;
+}
+
 function formatMetric(metric, kind) {
   if (!metric?.tested) return { text: '—', className: 'latency-muted', title: t('metricNotRun') };
   const responded = kind === 'dns' ? metric.responded : metric.reachable;
   if (!responded) {
     if (kind === 'dns' && metric.tcpFallback) {
+      const isTimeout = (code) => ['TIMEOUT', 'ETIMEDOUT', 'TCP_CONNECT_TIMEOUT', 'TCP_RESPONSE_TIMEOUT'].includes(code);
       const udpCode = String(metric.errorCode || '').toUpperCase();
       const tcpCode = String(metric.tcpFallback.errorCode || '').toUpperCase();
-      const bothTimedOut = ['TIMEOUT', 'ETIMEDOUT'].includes(udpCode) && ['TIMEOUT', 'ETIMEDOUT'].includes(tcpCode);
+      const bothTimedOut = isTimeout(udpCode) && isTimeout(tcpCode);
       const text = t(bothTimedOut ? 'dnsBothTimedOut' : 'dnsBothFailed');
+      const detailText = [getDnsTransportDetail(metric, 'udp'), getDnsTransportDetail(metric.tcpFallback, 'tcp')].join(' · ');
       const title = t('dnsBothFailedDetail', {
-        udp: getMetricFailureLabel(metric, 'dns'),
-        tcp: getMetricFailureLabel(metric.tcpFallback, 'dns'),
+        udp: getMetricFailureTooltip(metric, 'dns'),
+        tcp: getMetricFailureTooltip(metric.tcpFallback, 'dns'),
       });
-      return { text, className: 'latency-muted', title };
+      return { text, detailText, className: 'dns-failed', title };
     }
-    const text = getMetricFailureLabel(metric, kind);
+    const text = getMetricFailureDisplay(metric, kind);
     const translated = translateBackendError(metric.error);
-    const title = state.language === 'en' && translated === metric.error ? text : (translated || text);
-    return { text, className: 'latency-muted', title };
+    const title = getMetricFailureTooltip(metric, kind);
+    return { text, detailText: kind === 'dns' && metric.error ? translated : '', className: kind === 'dns' ? 'dns-failed' : 'latency-muted', title };
   }
   const time = metric.display
     ? metric.display.replace(/\s*(?:ms|мс)$/i, ` ${t('milliseconds')}`)
@@ -1897,8 +1998,21 @@ function formatMetric(metric, kind) {
   const fallbackDetail = metric.udpFallback
     ? t(metric.udpFallback.reason === 'TRUNCATED_RESPONSE' ? 'tcpFallbackTruncatedDetail' : 'tcpFallbackDetail')
     : (kind === 'dns' && metric.truncated && metric.tcpFallback ? t('tcpFallbackFailedDetail') : '');
+  let detailText = '';
+  if (kind === 'dns') {
+    if (metric.udpFallback) {
+      detailText = [getDnsTransportDetail(metric.udpFallback, 'udp'), getDnsTransportDetail(metric, 'tcp')].join(' · ');
+    } else if (metric.tcpFallback) {
+      detailText = [getDnsTransportDetail(metric, 'udp'), getDnsTransportDetail(metric.tcpFallback, 'tcp')].join(' · ');
+    } else if (metric.truncated) {
+      detailText = getDnsTransportDetail(metric, metric.transport === 'tcp' ? 'tcp' : 'udp');
+    } else if (Number.isInteger(metric.rcode) && metric.rcode !== 0) {
+      detailText = getDnsResponseCodeDetail(metric);
+    }
+  }
   return {
     text,
+    detailText,
     rangeText: attempts > 1 ? range : '',
     className: kind === 'dns' ? (metric.truncated ? 'dns-warning' : (metric.rcode === 0 ? 'dns-good' : 'dns-error')) : '',
     title: `${fallbackDetail}${transportDetail}${attempts > 1 ? t('replyCount', { received: replyCount, attempts }) : ''}${range}`.trim() || t('answer'),
@@ -1909,8 +2023,9 @@ function renderStackedCell(results, formatter) {
   const items = results.map((result) => {
     const value = formatter(result);
     const detail = value.title ? `${result.address} · ${value.title}` : result.address;
+    const note = value.detailText ? `<small class="result-stack-detail">${escapeHtml(value.detailText)}</small>` : '';
     const range = value.rangeText ? `<small class="result-stack-range">${escapeHtml(value.rangeText)}</small>` : '';
-    return `<span class="result-stack-item ${escapeHtml(value.className || '')}" title="${escapeHtml(detail)}"><span>${escapeHtml(value.text)}</span>${range}</span>`;
+    return `<span class="result-stack-item ${escapeHtml(value.className || '')}" title="${escapeHtml(detail)}"><span>${escapeHtml(value.text)}</span>${note}${range}</span>`;
   });
   return results.length > 1 ? `<div class="result-stack">${items.join('')}</div>` : items[0];
 }
@@ -1932,7 +2047,9 @@ function getGroupedStatus(results) {
 function metricDetailText(metric, kind) {
   if (!metric?.tested) return t('metricNotRun');
   const responded = kind === 'dns' ? metric.responded : metric.reachable;
-  if (!responded) return getMetricFailureLabel(metric, kind);
+  if (!responded) return getMetricFailureDisplay(metric, kind);
+  if (kind === 'dns' && Number.isInteger(metric.rcode) && metric.rcode !== 0) return getDnsResponseCodeDetail(metric);
+  if (kind === 'dns' && metric.truncated) return getDnsTransportDetail(metric, metric.transport === 'tcp' ? 'tcp' : 'udp');
   if (Number.isFinite(metric.minMs) && Number.isFinite(metric.maxMs)) {
     return t('metricRange', { min: formatMs(metric.minMs), max: formatMs(metric.maxMs) });
   }
@@ -1942,10 +2059,11 @@ function metricDetailText(metric, kind) {
 function renderExpandedResult(result) {
   const dns = formatMetric(result.dns, 'dns');
   const ping = formatMetric(result.ping, 'ping');
+  const dnsDetail = dns.detailText || metricDetailText(result.dns, 'dns');
   return `<article class="expanded-result-card">
     <header><code>${escapeHtml(result.address)}</code><span>${escapeHtml(t('csvResolvedIp'))}: <code>${escapeHtml(result.ip || '—')}</code></span></header>
     <div class="expanded-result-metrics">
-      <div class="expanded-result-metric"><span>${escapeHtml(t('columnDnsRtt'))}</span><strong class="${escapeHtml(dns.className || '')}">${escapeHtml(dns.text)}</strong><small>${escapeHtml(metricDetailText(result.dns, 'dns'))}</small></div>
+      <div class="expanded-result-metric"><span>${escapeHtml(t('columnDnsRtt'))}</span><strong class="${escapeHtml(dns.className || '')}">${escapeHtml(dns.text)}</strong><small>${escapeHtml(dnsDetail)}</small></div>
       <div class="expanded-result-metric"><span>${escapeHtml(t('columnPing'))}</span><strong class="${escapeHtml(ping.className || '')}">${escapeHtml(ping.text)}</strong><small>${escapeHtml(metricDetailText(result.ping, 'ping'))}</small></div>
     </div>
   </article>`;
@@ -2153,24 +2271,26 @@ function renderNetworkNotice() {
 }
 
 function diagnosticProbeStatus(metric, kind) {
-  if (!metric?.tested) return { text: t('diagStatusUnavailable'), className: 'is-idle', detail: '' };
+  if (!metric?.tested) return { text: t('diagStatusUnavailable'), className: 'is-idle', detail: '', detailText: '' };
   const responded = kind === 'ping' ? metric.reachable : metric.responded;
   if (kind === 'dns' && responded && metric.truncated) {
+    const rcodeDetail = Number.isInteger(metric.rcode) && metric.rcode !== 0 ? ` · ${getDnsResponseCodeDetail(metric)}` : '';
     return {
       text: t('diagStatusTruncated', { time: Number.isFinite(metric.ms) ? formatMs(metric.ms) : '—' }),
       className: 'is-warning',
       detail: t('diagHintTruncated'),
+      detailText: `${t('dnsTruncatedFlag')}${rcodeDetail}`,
     };
   }
   if (!responded) {
-    const text = getMetricFailureLabel(metric, kind);
+    const text = getMetricFailureDisplay(metric, kind);
     const translated = translateBackendError(metric.error);
-    const detail = state.language === 'en' && translated === metric.error ? text : (translated || text);
-    return { text, className: 'is-failed', detail };
+    const detail = translated && translated !== metric.error ? translated : (metric.error || text);
+    return { text, className: 'is-failed', detail, detailText: metric.error ? (translated || metric.error) : '' };
   }
   if (kind === 'dns' && metric.rcode !== 0) {
-    const text = t('diagStatusRcode', { rcode: metric.rcodeName || 'RCODE' });
-    return { text, className: 'is-warning', detail: text };
+    const text = `${t('diagStatusRcode', { rcode: metric.rcodeName || 'RCODE' })} (${metric.errorCode || `RCODE_${metric.rcode}`})`;
+    return { text, className: 'is-warning', detail: text, detailText: getDnsResponseCodeDetail(metric) };
   }
   const text = Number.isFinite(metric.ms)
     ? t('diagStatusReply', { time: formatMs(metric.ms) })
@@ -2178,7 +2298,7 @@ function diagnosticProbeStatus(metric, kind) {
   const detail = Number.isFinite(metric.minMs) && Number.isFinite(metric.maxMs)
     ? t('metricRange', { min: formatMs(metric.minMs), max: formatMs(metric.maxMs) })
     : '';
-  return { text, className: 'is-success', detail };
+  return { text, className: 'is-success', detail, detailText: detail };
 }
 
 function getDiagnosticConclusion(data) {
@@ -2242,7 +2362,7 @@ function renderDiagnosticTargets(data) {
     const udp = diagnosticProbeStatus(probe.udp, 'dns');
     const tcp = diagnosticProbeStatus(probe.tcp, 'dns');
     const ping = diagnosticProbeStatus(probe.ping, 'ping');
-    const metric = (label, status) => `<div class="diagnostic-probe ${status.className}" title="${escapeHtml(status.detail || status.text)}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(status.text)}</strong></div>`;
+    const metric = (label, status) => `<div class="diagnostic-probe ${status.className}" title="${escapeHtml(status.detail || status.text)}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(status.text)}</strong>${status.detailText ? `<small>${escapeHtml(status.detailText)}</small>` : ''}</div>`;
     const targetLabel = probe.local || !probe.address ? t('localResolverHidden') : probe.address;
     return `<article class="diagnostic-target-card">
       <div class="diagnostic-target-heading"><strong><code>${escapeHtml(targetLabel)}</code></strong><small>${escapeHtml(getDiagnosticRoleLabel(probe.role))}</small></div>
@@ -2915,11 +3035,74 @@ function isPrivateNetworkAddress(address) {
   return value === '::' || value === '::1' || /^f[cd]/.test(value) || /^fe[89ab]/.test(value) || /^ff/.test(value);
 }
 
+function isValidIpv4Address(address) {
+  if (typeof address !== 'string') return false;
+  const parts = address.split('.');
+  return parts.length === 4 && parts.every((part) => /^(?:0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255);
+}
+
+function isValidIpv6Address(address) {
+  if (typeof address !== 'string' || address.includes('%')) return false;
+  const value = address.toLowerCase();
+  const compressionMatches = value.match(/::/g) || [];
+  if (compressionMatches.length > 1 || value.includes(':::')) return false;
+  if (value.startsWith(':') && !value.startsWith('::') || value.endsWith(':') && !value.endsWith('::')) return false;
+  const groups = value.split(':');
+  const lastGroup = groups.at(-1) || '';
+  const hasIpv4Tail = lastGroup.includes('.');
+  if (value.includes('.') && (!hasIpv4Tail || !isValidIpv4Address(lastGroup))) return false;
+  const hexadecimalGroups = groups.filter(Boolean);
+  if (hasIpv4Tail) hexadecimalGroups.pop();
+  if (hexadecimalGroups.some((group) => !/^[0-9a-f]{1,4}$/.test(group))) return false;
+  const addressUnits = hexadecimalGroups.length + (hasIpv4Tail ? 2 : 0);
+  return value.includes('::') ? addressUnits < 8 : addressUnits === 8;
+}
+
+function isPublicIpv4Address(address) {
+  if (!isValidIpv4Address(address) || isPrivateNetworkAddress(address)) return false;
+  const [a, b, c] = address.split('.').map(Number);
+  if (a === 0 || a >= 224) return false;
+  if (a === 192 && (b === 0 && (c === 0 || c === 2) || b === 88 && c === 99)) return false;
+  if (a === 198 && (b === 18 || b === 19 || b === 51 && c === 100)) return false;
+  if (a === 203 && b === 0 && c === 113) return false;
+  return true;
+}
+
 function isPublicIpAddress(address) {
-  if (typeof address !== 'string' || address.length > 45 || !/^[0-9a-f:.]+$/i.test(address)) return false;
-  const hasV4Shape = address.includes('.') && !address.includes(':');
-  const hasV6Shape = address.includes(':');
-  return (hasV4Shape || hasV6Shape) && !isPrivateNetworkAddress(address);
+  if (typeof address !== 'string' || address.length > 45 || address !== address.trim()) return false;
+  if (isValidIpv4Address(address)) return isPublicIpv4Address(address);
+  if (!isValidIpv6Address(address)) return false;
+  const normalized = address.toLowerCase();
+  const mappedIpv4 = normalized.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (mappedIpv4) return isPublicIpv4Address(mappedIpv4[1]);
+  if (isPrivateNetworkAddress(normalized)) return false;
+  const firstHextet = Number.parseInt(normalized.split(':')[0] || '0', 16);
+  if (firstHextet < 0x2000 || firstHextet > 0x3fff) return false;
+  if (/^2001:0*db8(?::|$)/i.test(normalized)) return false;
+  return true;
+}
+
+function getExternalProfileErrorMessage(error, hasPublicIp) {
+  if (hasPublicIp && error?.code === 'ISP_UNAVAILABLE') return t('externalProviderUnavailableNote');
+  if (error?.code === 'LOOKUP_TIMEOUT') return t('externalProfileTimeoutNote');
+  if (error?.code === 'INVALID_PUBLIC_IP') return t('externalProfileInvalidNote');
+  if (error?.code === 'NETWORK_ERROR') return t('externalProfileNetworkNote');
+  return t(hasPublicIp ? 'externalProviderUnavailableNote' : 'externalProfileNoIpNote');
+}
+
+function getExternalProfileErrorDetails(error) {
+  if (!error) return '';
+  const attempts = Array.isArray(error.attempts) ? error.attempts : [];
+  const details = attempts.map((attempt) => `${attempt.source}: ${attempt.errorCode}`).filter(Boolean);
+  return [error.code, ...details].filter(Boolean).join(' · ');
+}
+
+function classifyExternalLookupFailures(attempts) {
+  const codes = attempts.map((attempt) => String(attempt.errorCode || 'LOOKUP_FAILED'));
+  if (codes.length && codes.every((code) => code === 'ETIMEDOUT')) return 'LOOKUP_TIMEOUT';
+  if (codes.length && codes.every((code) => ['INVALID_PUBLIC_IP', 'INVALID_RESPONSE', 'LOOKUP_REJECTED'].includes(code))) return 'INVALID_PUBLIC_IP';
+  if (codes.length && codes.every((code) => code === 'NETWORK_ERROR')) return 'NETWORK_ERROR';
+  return 'LOOKUP_FAILED';
 }
 
 function renderNetworkProfile() {
@@ -2928,7 +3111,17 @@ function renderNetworkProfile() {
   renderAppVersion();
   renderExternalIp();
   elements.ispValue.textContent = state.internetProvider || (state.externalIpChecked ? t('networkProfileUnavailable') : t('providerDetecting'));
-  elements.ispValue.title = state.internetProvider || '';
+  const externalProfileDetails = getExternalProfileErrorDetails(state.externalProfileError);
+  elements.ispValue.title = state.internetProvider || externalProfileDetails;
+  elements.externalIpValue.title = state.externalIp ? '' : externalProfileDetails;
+  elements.externalProfileNote.hidden = true;
+  elements.externalProfileNote.textContent = '';
+  elements.externalProfileNote.removeAttribute('title');
+  if (state.externalIpChecked && (!state.externalIp || !state.internetProvider)) {
+    elements.externalProfileNote.textContent = getExternalProfileErrorMessage(state.externalProfileError, Boolean(state.externalIp));
+    elements.externalProfileNote.title = externalProfileDetails;
+    elements.externalProfileNote.hidden = false;
+  }
 
   if (!state.networkProfile) {
     elements.systemDnsValue.innerHTML = `<span class="network-profile-loading">${escapeHtml(t('providerDetecting'))}</span>`;
@@ -3021,6 +3214,7 @@ function completeNetworkProfileLookups(requestId) {
     state.externalIpChecked = true;
     state.externalIp = null;
     state.internetProvider = null;
+    state.externalProfileError = { code: 'LOOKUP_TIMEOUT', attempts: [] };
   }
   state.profileLoading = false;
   renderNetworkProfile();
@@ -3037,13 +3231,16 @@ async function loadNetworkProfile(requestId = state.profileRequestId) {
   if (requestId === state.profileRequestId) renderNetworkProfile();
 }
 
-async function fetchExternalJson(url, timeoutMs = 2000) {
+async function fetchExternalJson(url, timeoutMs = 2200) {
   const { response, data } = await requestJson(url, {
     cache: 'no-store',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
   }, timeoutMs);
-  if (!response.ok) throw new Error('External profile lookup failed.');
+  if (!response.ok) throw Object.assign(new Error(`External profile lookup returned HTTP ${response.status}.`), { code: `HTTP_${response.status}` });
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw Object.assign(new Error('External profile lookup returned invalid JSON.'), { code: 'INVALID_RESPONSE' });
+  }
   return data;
 }
 
@@ -3059,48 +3256,85 @@ function getInternetProviderLabel(profile) {
   return null;
 }
 
+async function lookupExternalNetworkSource(source) {
+  try {
+    const profile = await fetchExternalJson(source.url, 2200);
+    if (profile?.success === false || profile?.error === true) {
+      return { source: source.id, kind: source.kind, errorCode: 'LOOKUP_REJECTED' };
+    }
+    const address = typeof profile?.ip === 'string' ? profile.ip.trim() : '';
+    if (!isPublicIpAddress(address)) {
+      return { source: source.id, kind: source.kind, errorCode: 'INVALID_PUBLIC_IP' };
+    }
+    return {
+      source: source.id,
+      kind: source.kind,
+      address,
+      providerName: source.kind === 'provider' ? getInternetProviderLabel(profile) : null,
+    };
+  } catch (error) {
+    const isTimeout = error?.name === 'AbortError' || error?.code === 'ETIMEDOUT' || error?.message === t('requestTimedOut');
+    const errorCode = isTimeout ? 'ETIMEDOUT' : (error?.code || (error?.name === 'SyntaxError' ? 'INVALID_RESPONSE' : 'NETWORK_ERROR'));
+    return { source: source.id, kind: source.kind, errorCode };
+  }
+}
+
 async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
   state.externalIpChecked = false;
   state.externalIp = null;
+  state.externalProfileError = null;
   state.internetProvider = null;
   renderNetworkProfile();
   let totalTimer;
   try {
+    const providerSources = [
+      { id: 'ipapi.co', url: 'https://ipapi.co/json/', kind: 'provider' },
+      { id: 'ipwho.is', url: 'https://ipwho.is/', kind: 'provider' },
+    ];
+    const ipSources = [
+      { id: 'api.ipify.org', url: 'https://api.ipify.org?format=json', kind: 'ip' },
+      { id: 'api64.ipify.org', url: 'https://api64.ipify.org?format=json', kind: 'ip' },
+    ];
     const lookup = (async () => {
-      let address = null;
-      for (const url of ['https://ipapi.co/json/', 'https://ipwho.is/']) {
-        try {
-          const profile = await fetchExternalJson(url, 1700);
-          if (profile?.success === false || profile?.error === true) continue;
-          const candidateAddress = typeof profile?.ip === 'string' ? profile.ip.trim() : '';
-          if (!isPublicIpAddress(candidateAddress)) continue;
-          address = candidateAddress;
-          const providerName = getInternetProviderLabel(profile);
-          if (providerName) return { address, providerName };
-        } catch {
-          // Try the next public profile source without blocking network checks.
-        }
-      }
-      if (!address) {
-        const fallback = await fetchExternalJson('https://api64.ipify.org?format=json', 1700);
-        const candidateAddress = typeof fallback?.ip === 'string' ? fallback.ip.trim() : '';
-        if (!isPublicIpAddress(candidateAddress)) throw new Error('Public IP response was invalid.');
-        address = candidateAddress;
-      }
-      return { address, providerName: null };
+      const providerResults = await Promise.all(providerSources.map(lookupExternalNetworkSource));
+      const providerCandidate = providerResults.find((result) => result.address && result.providerName)
+        || providerResults.find((result) => result.address);
+      if (providerCandidate) return { candidate: providerCandidate, providerResults, results: providerResults };
+      const ipResults = await Promise.all(ipSources.map(lookupExternalNetworkSource));
+      return {
+        candidate: ipResults.find((result) => result.address) || null,
+        providerResults,
+        results: [...providerResults, ...ipResults],
+      };
     })();
     const deadline = new Promise((_, reject) => {
-      totalTimer = setTimeout(() => reject(new Error(t('requestTimedOut'))), 5400);
+      totalTimer = setTimeout(() => reject(Object.assign(new Error('Public profile lookup timed out.'), { code: 'LOOKUP_TIMEOUT' })), 4800);
     });
-    const result = await Promise.race([lookup, deadline]);
-    if (requestId === state.profileRequestId) {
-      state.externalIp = result.address;
-      state.internetProvider = result.providerName;
+    const { candidate, providerResults, results } = await Promise.race([lookup, deadline]);
+    if (!candidate) {
+      const attempts = results.map(({ source, errorCode }) => ({ source, errorCode: errorCode || 'INVALID_RESPONSE' }));
+      throw Object.assign(new Error('No public IP lookup source returned a valid address.'), {
+        code: classifyExternalLookupFailures(attempts),
+        attempts,
+      });
     }
-  } catch {
+    const providerFailures = providerResults
+      .filter((result) => !result.providerName)
+      .map(({ source, errorCode }) => ({ source, errorCode: errorCode || 'PROVIDER_NOT_RETURNED' }));
     if (requestId === state.profileRequestId) {
+      state.externalIp = candidate.address;
+      state.internetProvider = candidate.providerName || null;
+      state.externalProfileError = candidate.providerName
+        ? null
+        : { code: 'ISP_UNAVAILABLE', attempts: providerFailures };
+    }
+  } catch (error) {
+    if (requestId === state.profileRequestId) {
+      const attempts = Array.isArray(error?.attempts) ? error.attempts : [];
+      const errorCode = error?.code || 'LOOKUP_FAILED';
       state.externalIp = null;
       state.internetProvider = null;
+      state.externalProfileError = { code: errorCode, attempts };
     }
   } finally {
     clearTimeout(totalTimer);
@@ -3118,6 +3352,7 @@ async function refreshNetworkProfile() {
   state.networkProfile = null;
   state.externalIpChecked = false;
   state.externalIp = null;
+  state.externalProfileError = null;
   state.internetProvider = null;
   renderNetworkProfile();
   const requestId = ++state.profileRequestId;

@@ -124,6 +124,141 @@ test('ISP labels are normalized across common public IP lookup response shapes',
   assert.equal(getInternetProviderLabel({ org: 'unknown' }), null);
 });
 
+test('public IP validation accepts routable IPv4/IPv6 and rejects malformed or reserved responses', () => {
+  const context = loadClientContext('isPrivateNetworkAddress', 'getExternalProfileErrorMessage');
+
+  for (const address of ['8.8.8.8', '1.1.1.1', '2001:4860:4860::8888', '::ffff:8.8.8.8']) {
+    assert.equal(context.isPublicIpAddress(address), true, `${address} should be a public IP`);
+  }
+  for (const address of [
+    '999.999.999.999', '01.1.1.1', '192.0.2.1', '203.0.113.9', '127.0.0.1', '::1', 'fc00::1',
+    'fe80::1', 'ff02::1', '2001:db8::1', '2001:db8:::1', ':2001:4860:4860::8888', '2001:4860:4860::8888:', '1:2:3', 'not-an-ip',
+    '::ffff:192.168.1.1',
+  ]) {
+    assert.equal(context.isPublicIpAddress(address), false, `${address} must not be accepted as a public IP`);
+  }
+});
+
+test('external IP lookups try independent sources concurrently and prefer provider-enriched results', async () => {
+  const requested = [];
+  const state = {
+    profileRequestId: 5,
+    externalIpChecked: false,
+    externalIp: null,
+    externalProfileError: null,
+    internetProvider: null,
+    results: [],
+  };
+  const payloads = new Map([
+    ['https://ipapi.co/json/', { ip: '8.8.8.8' }],
+    ['https://ipwho.is/', { ip: '1.1.1.1', connection: { isp: 'Example ISP' } }],
+    ['https://api.ipify.org?format=json', { ip: '1.1.1.1' }],
+    ['https://api64.ipify.org?format=json', { ip: '1.1.1.1' }],
+  ]);
+  const context = loadClientContext('requestJson', 'refreshNetworkProfile', {
+    state,
+    isPublicIpAddress: (address) => ['8.8.8.8', '1.1.1.1'].includes(address),
+    renderNetworkProfile: () => {},
+    renderNetworkNotice: () => {},
+    fetch: async (url) => {
+      requested.push(url);
+      return { ok: true, status: 200, json: async () => payloads.get(url) };
+    },
+  });
+
+  await context.loadExternalNetworkInfo(5);
+
+  assert.deepEqual(requested.sort(), ['https://ipapi.co/json/', 'https://ipwho.is/'].sort());
+  assert.equal(state.externalIp, '1.1.1.1');
+  assert.equal(state.internetProvider, 'Example ISP');
+  assert.equal(state.externalIpChecked, true);
+  assert.equal(state.externalProfileError, null);
+});
+
+test('external IP fallback preserves a found address and explains missing ISP data', async () => {
+  const state = {
+    profileRequestId: 6,
+    externalIpChecked: false,
+    externalIp: null,
+    externalProfileError: null,
+    internetProvider: null,
+    results: [],
+  };
+  const requested = [];
+  const context = loadClientContext('requestJson', 'refreshNetworkProfile', {
+    state,
+    isPublicIpAddress: (address) => address === '8.8.8.8',
+    renderNetworkProfile: () => {},
+    renderNetworkNotice: () => {},
+    fetch: async (url) => {
+      requested.push(url);
+      if (url === 'https://ipapi.co/json/' || url === 'https://ipwho.is/') throw new TypeError('Failed to fetch');
+      return { ok: true, status: 200, json: async () => ({ ip: '8.8.8.8' }) };
+    },
+  });
+
+  await context.loadExternalNetworkInfo(6);
+
+  assert.equal(requested.length, 4);
+  assert.equal(state.externalIp, '8.8.8.8');
+  assert.equal(state.internetProvider, null);
+  assert.equal(state.externalProfileError.code, 'ISP_UNAVAILABLE');
+  assert.deepEqual(Array.from(state.externalProfileError.attempts, (attempt) => attempt.errorCode), ['NETWORK_ERROR', 'NETWORK_ERROR']);
+  assert.equal(state.externalIpChecked, true);
+});
+
+test('external profile status note is connected to lookup results and localized error states', () => {
+  const makeElement = () => ({
+    hidden: false,
+    textContent: '',
+    title: '',
+    innerHTML: '',
+    disabled: false,
+    removeAttribute(name) { delete this[name]; },
+    classList: { toggle() {} },
+  });
+  const elements = {
+    ispValue: makeElement(),
+    externalIpValue: makeElement(),
+    externalProfileNote: makeElement(),
+    systemDnsValue: makeElement(),
+    upstreamDnsValue: makeElement(),
+    refreshNetworkProfileButton: makeElement(),
+  };
+  const state = {
+    language: 'en',
+    appInfo: {},
+    externalIpChecked: true,
+    externalIp: null,
+    externalProfileError: { code: 'LOOKUP_TIMEOUT', attempts: [] },
+    internetProvider: null,
+    networkProfile: null,
+    profileLoading: false,
+  };
+  const context = loadClientContext('getExternalProfileErrorMessage', 'requestJson', {
+    elements,
+    state,
+    window: { DNS_PULSE_VERSION: '' },
+    t: (key) => key,
+    escapeHtml: (value) => String(value),
+    renderAppVersion: () => {},
+    renderExternalIp: () => {},
+    isPrivateNetworkAddress: () => false,
+    getMetricFailureLabel: () => '',
+  });
+
+  context.renderNetworkProfile();
+  assert.equal(elements.externalProfileNote.hidden, false);
+  assert.equal(elements.externalProfileNote.textContent, 'externalProfileTimeoutNote');
+  assert.equal(elements.externalProfileNote.title, 'LOOKUP_TIMEOUT');
+
+  state.externalIp = '8.8.8.8';
+  state.externalProfileError = { code: 'ISP_UNAVAILABLE', attempts: [{ source: 'ipapi.co', errorCode: 'PROVIDER_NOT_RETURNED' }] };
+  context.renderNetworkProfile();
+  assert.equal(elements.externalProfileNote.textContent, 'externalProviderUnavailableNote');
+  assert.match(elements.externalProfileNote.title, /PROVIDER_NOT_RETURNED/);
+});
+
 test('ping-only stream updates keep prior DNS data and stable server order', () => {
   const mergeTestResultSnapshots = loadClientFunction('mergeTestResultSnapshots', 'readStreamedTestResponse');
   const servers = [

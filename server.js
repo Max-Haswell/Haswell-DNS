@@ -387,6 +387,7 @@ function queryDnsTcp(address, settings) {
     let socket;
     let timer;
     let received = Buffer.alloc(0);
+    let connected = false;
     let finished = false;
     const finish = (result) => {
       if (finished) return;
@@ -395,12 +396,19 @@ function queryDnsTcp(address, settings) {
       socket?.destroy();
       resolve(result);
     };
-    timer = setTimeout(() => finish(dnsFailure('Таймаут DNS-запроса по TCP/53.', 'TIMEOUT')), settings.timeoutMs);
+    timer = setTimeout(() => {
+      const error = connected
+        ? 'TCP/53: соединение установлено, но DNS-ответ не получен вовремя.'
+        : 'TCP/53: соединение не установлено за отведённое время.';
+      const errorCode = connected ? 'TCP_RESPONSE_TIMEOUT' : 'TCP_CONNECT_TIMEOUT';
+      finish(dnsFailure(error, errorCode));
+    }, settings.timeoutMs);
 
     try {
       socket = net.createConnection({ host: address, port: 53, family });
       socket.setNoDelay(true);
       socket.on('connect', () => {
+        connected = true;
         socket.write(frameDnsTcpQuery(query.packet), (error) => {
           if (error) {
             const details = networkErrorDetails(error, 'tcp');

@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const { EventEmitter } = require('node:events');
 const vm = require('node:vm');
 
 const SERVER_SOURCE = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
@@ -18,6 +19,37 @@ function loadQueryDnsRepeated() {
   });
   vm.runInContext(SERVER_SOURCE.slice(start, end), context, { filename: 'server.js' });
   return context.queryDnsRepeated;
+}
+
+function runQueryDnsTcpTimeout(connectImmediately) {
+  const start = SERVER_SOURCE.indexOf('function queryDnsTcp(');
+  const end = SERVER_SOURCE.indexOf('\nfunction getTlsCertificateDetails(', start);
+  assert.notEqual(start, -1, 'Missing queryDnsTcp in server.js');
+  assert.notEqual(end, -1, 'Missing getTlsCertificateDetails after queryDnsTcp');
+  const socket = new EventEmitter();
+  socket.setNoDelay = () => {};
+  socket.write = (_packet, callback) => callback?.(null);
+  socket.destroy = () => {};
+  const context = vm.createContext({
+    Buffer,
+    process,
+    setTimeout,
+    clearTimeout,
+    net: {
+      isIP: () => 4,
+      createConnection: () => {
+        if (connectImmediately) queueMicrotask(() => socket.emit('connect'));
+        return socket;
+      },
+    },
+    makeDnsQuery: () => ({ packet: Buffer.alloc(12), id: 7 }),
+    frameDnsTcpQuery: () => Buffer.alloc(14),
+    parseDnsResponse: () => null,
+    dnsFailure: (error, errorCode) => ({ tested: true, responded: false, error, errorCode }),
+    networkErrorDetails: (error) => ({ error: error.message, errorCode: error.code || 'SOCKET_ERROR' }),
+  });
+  vm.runInContext(SERVER_SOURCE.slice(start, end), context, { filename: 'server.js' });
+  return context.queryDnsTcp('192.0.2.1', { domain: 'example.test', recordType: 'A', timeoutMs: 10 });
 }
 
 function loadQueryDnsWithTcpFallback(responses) {
@@ -39,6 +71,16 @@ function loadQueryDnsWithTcpFallback(responses) {
   vm.runInContext(SERVER_SOURCE.slice(start, end), context, { filename: 'server.js' });
   return { calls, queryDnsWithTcpFallback: context.queryDnsWithTcpFallback };
 }
+
+test('TCP DNS timeouts distinguish an unfinished connection from a missing DNS response', async () => {
+  const connectTimeout = await runQueryDnsTcpTimeout(false);
+  const responseTimeout = await runQueryDnsTcpTimeout(true);
+
+  assert.equal(connectTimeout.errorCode, 'TCP_CONNECT_TIMEOUT');
+  assert.match(connectTimeout.error, /соединение не установлено/);
+  assert.equal(responseTimeout.errorCode, 'TCP_RESPONSE_TIMEOUT');
+  assert.match(responseTimeout.error, /соединение установлено/);
+});
 
 test('repeated UDP DNS measurements prefer a complete reply over an earlier truncated one', async () => {
   const queryDnsRepeated = loadQueryDnsRepeated();
@@ -91,6 +133,20 @@ test('does not open TCP after a complete UDP response', async () => {
   assert.deepEqual(calls, ['udp']);
   assert.equal(result.transport, 'udp');
   assert.equal(result.udpFallback, undefined);
+});
+
+test('preserves separate UDP and TCP error codes when both transports fail', async () => {
+  const { queryDnsWithTcpFallback } = loadQueryDnsWithTcpFallback([
+    { responded: false, errorCode: 'TIMEOUT', error: 'UDP/53 timeout' },
+    { responded: false, errorCode: 'TCP_CONNECT_TIMEOUT', error: 'TCP/53 connect timeout' },
+  ]);
+  const result = await queryDnsWithTcpFallback('1.1.1.1', { attempts: 1 });
+
+  assert.equal(result.responded, false);
+  assert.equal(result.errorCode, 'TIMEOUT');
+  assert.equal(result.error, 'UDP/53 timeout');
+  assert.equal(result.tcpFallback.errorCode, 'TCP_CONNECT_TIMEOUT');
+  assert.equal(result.tcpFallback.error, 'TCP/53 connect timeout');
 });
 
 test('keeps the truncated UDP result and reports the failed TCP retry', async () => {
