@@ -37,6 +37,44 @@ function loadClientChunk(startName, endName, extraGlobals = {}) {
   return context;
 }
 
+test('DNS precision controls are present and included in API settings signatures', () => {
+  assert.match(INDEX_SOURCE, /id="dnsTransportMode"/);
+  assert.match(INDEX_SOURCE, /value="independent"/);
+  assert.match(INDEX_SOURCE, /id="warmupDns"/);
+  assert.match(INDEX_SOURCE, /id="cacheProbe"/);
+  assert.match(APP_SOURCE, /transportMode: 'fallback'/);
+  assert.match(APP_SOURCE, /warmup: true/);
+  assert.match(APP_SOURCE, /cacheProbe: false/);
+
+  const context = loadClientChunk('readSettings', 'getTestSignature', {
+    elements: {
+      queryDomain: { value: 'example.test' },
+      recordType: { value: 'AAAA' },
+      attempts: { value: '3' },
+      timeoutMs: { value: '2000' },
+      testMode: { value: 'both' },
+      concurrency: { value: '8' },
+      dnsTransportMode: { value: 'independent' },
+      warmupDns: { checked: false },
+      cacheProbe: { checked: true },
+      autoInterval: { value: '60' },
+      autoRunToggle: { checked: false },
+    },
+  });
+  const settings = context.readSettings();
+  assert.deepEqual(JSON.parse(JSON.stringify(context.readApiSettings(settings))), {
+    domain: 'example.test',
+    recordType: 'AAAA',
+    attempts: 3,
+    timeoutMs: 2000,
+    mode: 'both',
+    concurrency: 8,
+    transportMode: 'independent',
+    warmup: false,
+    cacheProbe: true,
+  });
+});
+
 test('provider search matches localized names, aliases, IPv4 and IPv6 with multi-term queries', () => {
   const context = loadClientChunk('normalizeProviderSearch', 'getVisibleProviders', {
     getProviderName: (provider) => provider.name,
@@ -153,6 +191,14 @@ test('DNS result cells expose separate UDP/TCP causes, error codes, RCODE and tr
     dnsTransportUdp: 'UDP/53',
     dnsTransportTcp: 'TCP/53',
     dnsRcodeDetail: 'DNS: {rcode} ({code})',
+    dnsIndependentDetail: 'UDP: {udp} · TCP: {tcp}',
+    dnsWarmupDetail: 'Warm-up: {result}',
+    dnsRetryDetail: 'Retries after transient failures: {count}',
+    dnsCacheCompareDetail: 'Cached: {hit} · unique query: {miss}',
+    dnsReplyOutcomes: '{transport} sample outcomes: {outcomes}',
+    metricP95: 'p95 {time} ms',
+    metricJitter: 'spread {time} ms',
+    dnsNoRecordDetail: 'NOERROR, but no records',
     dnsTruncatedFlag: 'флаг DNS TC=1',
     dnsTruncatedLabel: 'усечённый ответ',
     diagHintTruncated: 'Проверьте TCP/53',
@@ -164,6 +210,7 @@ test('DNS result cells expose separate UDP/TCP causes, error codes, RCODE and tr
     t: (key, values = {}) => String(labels[key] || key).replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? '')),
     translateBackendError: (message) => message,
     formatMs: (value) => String(value),
+    isDnsResolutionSuccess: (metric) => Boolean(metric?.responded && !metric.truncated && metric.rcode === 0 && metric.answerCount > 0),
     escapeHtml: (value) => String(value),
   });
 
@@ -214,7 +261,9 @@ test('DNS result cells expose separate UDP/TCP causes, error codes, RCODE and tr
 });
 
 test('DNS availability filters separate healthy replies from failed, truncated and error responses', () => {
-  const context = loadClientChunk('matchesResultFilter', 'groupResultsByProvider');
+  const context = loadClientChunk('matchesResultFilter', 'groupResultsByProvider', {
+    isDnsResolutionSuccess: (metric) => Boolean(metric?.responded && !metric.truncated && metric.rcode === 0 && metric.answerCount !== 0),
+  });
   const results = [
     { address: '192.0.2.1', dns: { tested: true, responded: true, rcode: 0 } },
     { address: '192.0.2.2', dns: { tested: true, responded: false } },
@@ -234,10 +283,263 @@ test('DNS availability filters separate healthy replies from failed, truncated a
   assert.equal(context.filterResultRows(results, 'all').length, results.length);
 });
 
-test('retry selection includes only selected DNS nonresponders and keeps unrelated result rows', () => {
+test('DNS result statuses separate successful resolutions, final RCODE replies, and skipped routes', () => {
+  const labels = {
+    statusIpNotFound: 'IP not found',
+    statusDnsTruncated: 'Truncated DNS response',
+    statusDnsAvailable: 'DNS resolved',
+    statusDnsNoRecord: 'DNS replied · no records',
+    statusDnsMixed: 'DNS replied · measurements differ',
+    statusDnsTransportMismatch: 'UDP and TCP DNS results differ',
+    statusDnsNxDomain: 'DNS replied · name not found',
+    statusDnsError: 'DNS replied · {error}',
+    statusError: 'error',
+    statusFamilySkipped: 'IP family unavailable · skipped',
+    statusPingOnly: 'Ping only',
+    statusPingAvailable: 'Ping available',
+    statusNotChecked: 'Not tested',
+    statusNoAnswer: 'No response',
+    statusNoDnsReply: 'No DNS reply',
+    statusNoPingReply: 'No ICMP reply',
+  };
+  const context = loadClientChunk('isDnsResolutionSuccess', 'sortedResults', {
+    t: (key, values = {}) => String(labels[key] || key).replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? '')),
+  });
+  const statusFor = (dns, extra = {}) => context.resultStatus({
+    address: '192.0.2.1',
+    dns: { tested: true, ...dns },
+    ping: { tested: true, reachable: false },
+    ...extra,
+  });
+
+  assert.equal(statusFor({ responded: true, resolutionSucceeded: true, rcode: 0, answerCount: 1 }).label, 'DNS resolved');
+  assert.equal(statusFor({ responded: true, resolutionSucceeded: false, rcode: 3, rcodeName: 'NXDOMAIN' }).label, 'DNS replied · name not found');
+  assert.equal(statusFor({ responded: true, resolutionSucceeded: false, rcode: 5, rcodeName: 'REFUSED' }).label, 'DNS replied · REFUSED');
+  assert.equal(statusFor({ responded: true, resolutionSucceeded: false, rcode: 0, mixedResults: true }).label, 'DNS replied · measurements differ');
+  assert.equal(statusFor({ responded: true, transportInconsistent: true }).label, 'UDP and TCP DNS results differ');
+  assert.equal(context.isDnsResolutionSuccess({ responded: true, resolutionSucceeded: true, rcode: 3, answerCount: 1 }), false);
+  assert.equal(context.isDnsResolutionSuccess({ responded: true, resolutionSucceeded: true, rcode: 0, answerCount: 0 }), false);
+  assert.equal(statusFor({ responded: false, errorCode: 'TIMEOUT' }).label, 'No response');
+  assert.equal(statusFor({ responded: false, skipped: true, errorCode: 'NO_ROUTE_FOR_FAMILY' }, { routeAvailable: false }).label, 'IP family unavailable · skipped');
+});
+
+test('independent UDP and TCP details, warm-up, retries and cache probes are visible', () => {
+  const labels = {
+    diagStatusTimeout: 'Timed out',
+    diagStatusTcpConnectTimeout: 'TCP connection timed out',
+    diagStatusTcpResponseTimeout: 'TCP response timed out',
+    diagStatusRefused: 'Connection refused',
+    diagStatusNetwork: 'Network unreachable',
+    diagStatusHost: 'Host unreachable',
+    diagStatusAccess: 'Access denied',
+    diagStatusNotFound: 'ping utility not found',
+    diagStatusNameNotFound: 'Name not found',
+    diagStatusTemporaryDns: 'Temporary DNS error',
+    diagStatusNoReply: 'No response',
+    diagStatusOther: 'Network error · {code}',
+    diagStatusRcode: 'DNS reply: {rcode}',
+    diagStatusTruncated: 'Truncated · {time}',
+    diagStatusReplyNoTime: 'Response received',
+    diagStatusUnavailable: 'Not tested',
+    dnsBothTimedOut: 'UDP/TCP timed out',
+    dnsBothFailed: 'UDP/TCP failed',
+    dnsBothFailedDetail: 'UDP: {udp} · TCP: {tcp}',
+    dnsTransportUdp: 'UDP/53',
+    dnsTransportTcp: 'TCP/53',
+    dnsRcodeDetail: 'DNS: {rcode} ({code})',
+    dnsIndependentDetail: 'UDP: {udp} · TCP: {tcp}',
+    dnsWarmupDetail: 'Warm-up: {result}',
+    dnsRetryDetail: 'Retries after transient failures: {count}',
+    dnsCacheCompareDetail: 'Cached: {hit} · unique query: {miss}',
+    dnsReplyOutcomes: '{transport} sample outcomes: {outcomes}',
+    metricP95: 'p95 {time} ms',
+    metricJitter: 'spread {time} ms',
+    dnsNoRecordDetail: 'NOERROR, no records',
+    statusDnsMixed: 'DNS replied · measurements differ',
+    statusDnsTransportMismatch: 'UDP/TCP results differ',
+    dnsTruncatedFlag: 'TC=1',
+    dnsTruncatedLabel: 'truncated',
+    milliseconds: 'ms',
+    answer: 'Response',
+    noReply: 'No reply',
+  };
+  const context = loadClientChunk('getMetricFailureLabel', 'getDiagnosticConclusion', {
+    state: { language: 'en' },
+    t: (key, values = {}) => String(labels[key] || key).replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? '')),
+    translateBackendError: (message) => message,
+    formatMs: (value) => String(value),
+    isDnsResolutionSuccess: (metric) => Boolean(metric?.responded && !metric.truncated && metric.rcode === 0 && metric.answerCount > 0),
+  });
+  const result = context.formatMetric({
+    tested: true,
+    transportMode: 'independent',
+    transportChecks: {
+      udp: { tested: true, responded: true, resolutionSucceeded: true, rcode: 0, answerCount: 1, ms: 12, minMs: 10, maxMs: 15, p95Ms: 15, replyOutcomes: { RESOLVED: 1, NXDOMAIN: 1 } },
+      tcp: { tested: true, responded: false, resolutionSucceeded: false, errorCode: 'TCP_CONNECT_TIMEOUT', error: 'connect timed out' },
+    },
+    responded: true,
+    resolutionSucceeded: true,
+    rcode: 0,
+    answerCount: 1,
+    ms: 12,
+    transport: 'udp',
+    retryCount: 1,
+    warmup: { attempted: true, responded: true, rcodeName: 'NOERROR', ms: 70 },
+    cacheComparison: {
+      cacheHit: { responded: true, resolutionSucceeded: true, rcode: 0, rcodeName: 'NOERROR', answerCount: 1, ms: 8 },
+      cacheMiss: { responded: true, resolutionSucceeded: false, rcode: 3, rcodeName: 'NXDOMAIN', answerCount: 0, ms: 16 },
+    },
+  }, 'dns');
+
+  assert.match(result.text, /UDP\/53: 12 ms/);
+  assert.match(result.text, /TCP\/53: TCP connection timed out/);
+  assert.match(result.detailText, /UDP: Response received/);
+  assert.match(result.detailText, /TCP: TCP connection timed out/);
+  assert.match(result.detailText, /p95 15 ms/);
+  assert.match(result.detailText, /UDP\/53 sample outcomes: RESOLVED ×1, NXDOMAIN ×1/);
+  assert.match(result.detailText, /Warm-up: NOERROR · 70 ms/);
+  assert.match(result.detailText, /Retries after transient failures: 1/);
+  assert.match(result.detailText, /Cached: 8 ms · unique query: NXDOMAIN/);
+  assert.equal(result.className, 'dns-warning');
+  const mixedNoRecord = { responded: true, resolutionSucceeded: false, mixedResults: true, rcode: 0, answerCount: 0 };
+  assert.equal(context.getDnsTransportOutcome(mixedNoRecord), 'DNS replied · measurements differ');
+  assert.equal(context.getDnsSummaryOutcome(mixedNoRecord), 'DNS replied · measurements differ');
+});
+
+test('CSV DNS outcomes preserve RCODE replies, transport status, and route skips', () => {
+  const labels = {
+    statusFamilySkipped: 'IP family skipped',
+    statusDnsTruncated: 'Truncated DNS reply',
+    statusDnsTransportMismatch: 'UDP/TCP results differ',
+    statusDnsMixed: 'Mixed DNS results',
+    statusDnsNxDomain: 'DNS replied · name not found',
+    statusDnsError: 'DNS replied · {error}',
+    statusDnsNoRecord: 'DNS replied · no records',
+    statusDnsAvailable: 'DNS resolved',
+  };
+  const context = loadClientChunk('getDnsCsvOutcome', 'downloadCsv', {
+    t: (key, values = {}) => key === 'statusDnsError' ? `DNS replied · ${values.error}` : (labels[key] || key),
+    isDnsResolutionSuccess: (metric) => Boolean(metric?.responded && metric.resolutionSucceeded && !metric.mixedResults && !metric.transportInconsistent),
+    getMetricFailureDisplay: (metric) => metric?.errorCode || 'No response',
+    percentile: (values, percentage) => values.length ? values[percentage === 95 ? values.length - 1 : Math.floor(values.length / 2)] : null,
+  });
+  const independent = {
+    tested: true,
+    transportMode: 'independent',
+    responded: true,
+    resolutionSucceeded: false,
+    transportInconsistent: true,
+    transportChecks: {
+      udp: { responded: true, rcode: 3, rcodeName: 'NXDOMAIN', resolutionSucceeded: false, ms: 8, samplesMs: [7, 8, 9], replyOutcomes: { NXDOMAIN: 1 } },
+      tcp: { responded: true, rcode: 0, answerCount: 1, resolutionSucceeded: true, ms: 18, samplesMs: [17, 18, 19], replyOutcomes: { RESOLVED: 1 } },
+    },
+  };
+  assert.equal(context.getDnsCsvOutcome(independent), 'UDP/TCP results differ');
+  assert.equal(context.getDnsCsvTransportOutcome(independent, 'udp'), 'DNS replied · name not found');
+  assert.equal(context.getDnsCsvTransportOutcome(independent, 'tcp'), 'DNS resolved');
+  assert.equal(context.getDnsCsvTransportLatency(independent, 'udp', 50), 8);
+  assert.equal(context.getDnsCsvTransportLatency(independent, 'udp', 95), 9);
+  assert.equal(context.getDnsCsvTransportLatency(independent, 'tcp', 50), 18);
+  assert.equal(context.getDnsCsvTransportLatency(independent, 'tcp', 95), 19);
+  assert.equal(context.getDnsCsvSampleOutcomes(independent), 'UDP: NXDOMAIN ×1 | TCP: RESOLVED ×1');
+
+  const fallback = {
+    tested: true,
+    responded: true,
+    resolutionSucceeded: true,
+    transport: 'tcp',
+    rcode: 0,
+    answerCount: 1,
+    ms: 22,
+    samplesMs: [20, 22, 24],
+    replyOutcomes: { RESOLVED: 1 },
+    udpFallback: { tested: true, responded: false, errorCode: 'TIMEOUT', replyOutcomes: { TIMEOUT: 1 } },
+  };
+  assert.equal(context.getDnsCsvTransportOutcome(fallback, 'udp'), 'TIMEOUT');
+  assert.equal(context.getDnsCsvTransportLatency(fallback, 'tcp', 50), 22);
+  assert.equal(context.getDnsCsvSampleOutcomes(fallback), 'UDP: TIMEOUT ×1 | TCP: RESOLVED ×1');
+  assert.equal(context.getDnsCsvOutcome({ tested: true, responded: true, rcode: 2, rcodeName: 'SERVFAIL' }), 'DNS replied · SERVFAIL');
+  assert.equal(context.getDnsCsvOutcome({ tested: true, skipped: true, errorCode: 'NO_ROUTE_FOR_FAMILY' }), 'IP family skipped');
+});
+
+test('diagnostics describe DNS replies separately from resolution and qualify shared-upstream evidence', () => {
+  const context = loadClientChunk('getDiagnosticConclusion', 'renderDiagnosticHints', {
+    t: (key) => key,
+    isDnsResolutionSuccess: (metric) => Boolean(metric?.responded && !metric.truncated && metric.rcode === 0 && metric.answerCount > 0),
+  });
+  const data = {
+    systemLookup: { responded: false },
+    resolverPath: { possibleInterception: true },
+    probes: [
+      { udp: { responded: true, rcode: 2, rcodeName: 'SERVFAIL' }, tcp: { responded: true, rcode: 5, rcodeName: 'REFUSED' }, ping: { reachable: false } },
+    ],
+  };
+  assert.equal(context.getDiagnosticConclusion(data), 'diagDnsReplyNoResolution');
+  const hints = Array.from(context.getDiagnosticHints(data));
+  assert.ok(hints.includes('diagHintDnsReplyNoResolution'));
+  assert.ok(hints.includes('diagHintSharedResolver'));
+  assert.ok(!hints.includes('diagHintNoDns'));
+});
+
+test('support reports retain resolution, mixed outcomes, and fallback details without leaking hidden query domains', () => {
+  const resolutionContext = loadClientChunk('isDnsResolutionSuccess', 'sortedResults');
+  const reportContext = loadClientChunk('summarizeReportMetric', 'buildDiagnosticReport', {
+    isDnsResolutionSuccess: resolutionContext.isDnsResolutionSuccess,
+  });
+  const metric = {
+    tested: true,
+    responded: true,
+    transport: 'tcp',
+    transportMode: 'fallback',
+    rcode: 0,
+    answerCount: 1,
+    ms: 20,
+    samplesMs: [18, 20, 22],
+    retryCount: 1,
+    networkQueries: 4,
+    effectiveTimeoutMs: 3000,
+    replyOutcomes: { RESOLVED: 1 },
+    answers: [{ name: 'example.test', type: 'A', ttl: 60, data: '192.0.2.9' }],
+    udpFallback: {
+      tested: true,
+      responded: false,
+      errorCode: 'TIMEOUT',
+      reason: 'NO_UDP_RESPONSE',
+      replyOutcomes: { TIMEOUT: 1 },
+      answers: [],
+    },
+    transportChecks: {
+      udp: { tested: true, responded: true, rcode: 0, answerCount: 1, answers: [{ name: 'example.test', type: 'A', data: '192.0.2.9' }] },
+      tcp: { tested: true, responded: false, errorCode: 'TCP_CONNECT_TIMEOUT' },
+    },
+    cacheComparison: {
+      domain: 'dnspulse-cache-probe.example.test',
+      cacheHit: { responded: true, rcode: 0, answerCount: 1, ms: 5 },
+      cacheMiss: { responded: true, rcode: 3, rcodeName: 'NXDOMAIN', answerCount: 0, ms: 15 },
+    },
+  };
+  const summary = reportContext.summarizeReportMetric(metric, 'dns', true);
+
+  assert.equal(summary.resolutionSucceeded, true);
+  assert.deepEqual(summary.replyOutcomes, { RESOLVED: 1 });
+  assert.equal(summary.udpFallback.errorCode, 'TIMEOUT');
+  assert.equal(summary.udpFallback.reason, 'NO_UDP_RESPONSE');
+  assert.equal(summary.transportChecks.tcp.errorCode, 'TCP_CONNECT_TIMEOUT');
+  assert.equal(summary.answers[0].data, '192.0.2.9');
+  assert.equal(summary.transportChecks.udp.answers[0].data, '192.0.2.9');
+  assert.equal(summary.cacheComparison.domain, 'dnspulse-cache-probe.example.test');
+  const privateSummary = reportContext.summarizeReportMetric(metric, 'dns', false);
+  assert.equal(Object.hasOwn(privateSummary.cacheComparison, 'domain'), false);
+  assert.equal(privateSummary.answers, undefined);
+});
+
+test('retry selection includes selected DNS nonresponders and transient transport failures, keeping unrelated result rows', () => {
   const selectedServers = [
     { name: 'Resolver A', address: '192.0.2.1' },
     { name: 'Resolver B', address: '192.0.2.2' },
+    { name: 'Resolver C', address: '192.0.2.3' },
+    { name: 'Resolver D', address: '192.0.2.4' },
+    { name: 'Resolver E', address: '192.0.2.5' },
   ];
   const state = {
     isTesting: false,
@@ -245,15 +547,24 @@ test('retry selection includes only selected DNS nonresponders and keeps unrelat
     results: [
       { address: '192.0.2.1', dns: { tested: true, responded: false } },
       { address: '192.0.2.2', dns: { tested: true, responded: true, rcode: 0 } },
-      { address: '192.0.2.3', dns: { tested: true, responded: false } },
-      { address: '192.0.2.4', dns: { tested: false, responded: false } },
+      { address: '192.0.2.3', dns: { tested: true, responded: true, mixedResults: true, replyOutcomes: { RESOLVED: 1, TIMEOUT: 1 } } },
+      { address: '192.0.2.4', dns: { tested: true, responded: true, mixedResults: true, replyOutcomes: { RESOLVED: 1, SERVFAIL: 1 } } },
+      { address: '192.0.2.5', dns: {
+        tested: true,
+        responded: true,
+        transportMode: 'independent',
+        transportChecks: {
+          udp: { tested: true, responded: true, rcode: 0, answerCount: 1 },
+          tcp: { tested: true, responded: false, errorCode: 'TCP_CONNECT_TIMEOUT' },
+        },
+      } },
     ],
   };
   const retryContext = loadClientChunk('getRetryableServers', 'updateRetryFailedButton', {
     state,
     getSelectedServers: () => selectedServers,
   });
-  assert.deepEqual(Array.from(retryContext.getRetryableServers(), (server) => server.address), ['192.0.2.1']);
+  assert.deepEqual(Array.from(retryContext.getRetryableServers(), (server) => server.address), ['192.0.2.1', '192.0.2.3', '192.0.2.5']);
 
   const mergeContext = loadClientChunk('mergeTestResultSnapshots', 'readStreamedTestResponse');
   const previous = [

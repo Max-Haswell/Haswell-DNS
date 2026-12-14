@@ -204,6 +204,24 @@
             </select>
             <span class="setting-hint" data-i18n="concurrencyHint">Нагрузка и скорость скана</span>
           </label>
+          <label class="setting-field" for="dnsTransportMode">
+            <span class="setting-label" data-i18n="fieldDnsTransport">Проверка DNS-транспорта</span>
+            <select id="dnsTransportMode" class="setting-select">
+              <option value="fallback" data-i18n="transportFallback">UDP · TCP при сбое</option>
+              <option value="independent" data-i18n="transportIndependent">UDP и TCP отдельно</option>
+            </select>
+            <span class="setting-hint" data-i18n="transportHint">TCP не считается доступным только потому, что ответил UDP</span>
+          </label>
+          <label class="setting-field setting-toggle-field" for="warmupDns">
+            <span class="setting-label" data-i18n="fieldWarmup">Прогрев измерения</span>
+            <span class="setting-toggle-line"><input id="warmupDns" type="checkbox" checked><span data-i18n="warmupEnabled">Сделать дополнительный прогревочный запрос</span></span>
+            <span class="setting-hint" data-i18n="warmupHint">Он не входит в RTT и статистику</span>
+          </label>
+          <label class="setting-field setting-toggle-field" for="cacheProbe">
+            <span class="setting-label" data-i18n="fieldCacheProbe">Кэш и рекурсия</span>
+            <span class="setting-toggle-line"><input id="cacheProbe" type="checkbox"><span data-i18n="cacheProbeEnabled">Сравнить обычный запрос с уникальным именем</span></span>
+            <span class="setting-hint" data-i18n="cacheProbeHint">Добавит проверку cache miss к каждому серверу</span>
+          </label>
           <label class="setting-field" for="autoInterval">
             <span class="setting-label" data-i18n="fieldAutoInterval">Автопроверка</span>
             <select id="autoInterval" class="setting-select">

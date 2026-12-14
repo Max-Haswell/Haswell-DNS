@@ -35,6 +35,44 @@ test('parses DNSSEC authentication, RCODE and answer count from a matching respo
   assert.equal(parseDnsResponse(response, 0x1234), null);
 });
 
+test('distinguishes an NXDOMAIN server reply from successful name resolution', () => {
+  const query = makeDnsQuery('missing.example', 'A', { id: 0x9876 });
+  const response = Buffer.from(query.packet);
+  response.writeUInt16BE(0x8183, 2); // DNS response, recursion available, NXDOMAIN.
+  response.writeUInt16BE(0, 6);
+
+  const parsed = parseDnsResponse(response, query.id, process.hrtime.bigint(), { domain: 'missing.example', recordType: 'A' });
+  assert.equal(parsed.responded, true);
+  assert.equal(parsed.rcodeName, 'NXDOMAIN');
+  assert.equal(parsed.errorCode, 'RCODE_3');
+  assert.equal(parsed.resolutionSucceeded, false);
+});
+
+test('does not count NOERROR with no requested records as successful resolution', () => {
+  const query = makeDnsQuery('empty.example', 'AAAA', { id: 0x6798 });
+  const response = Buffer.from(query.packet);
+  response.writeUInt16BE(0x8180, 2);
+  response.writeUInt16BE(0, 6);
+
+  const parsed = parseDnsResponse(response, query.id, process.hrtime.bigint(), { domain: 'empty.example', recordType: 'AAAA' });
+  assert.equal(parsed.responded, true);
+  assert.equal(parsed.rcode, 0);
+  assert.equal(parsed.answerCount, 0);
+  assert.equal(parsed.resolutionSucceeded, false);
+});
+
+test('rejects a DNS response whose echoed question differs from the query', () => {
+  const query = makeDnsQuery('expected.example', 'A', { id: 0x1111 });
+  const unexpectedQuestion = makeDnsQuery('other.example', 'A', { id: query.id });
+  const response = Buffer.from(unexpectedQuestion.packet);
+  response.writeUInt16BE(0x8180, 2);
+
+  const parsed = parseDnsResponse(response, query.id, process.hrtime.bigint(), { domain: 'expected.example', recordType: 'A' });
+  assert.equal(parsed.responded, false);
+  assert.equal(parsed.errorCode, 'QUESTION_MISMATCH');
+  assert.equal(parsed.resolutionSucceeded, false);
+});
+
 test('detects a truncated UDP DNS response so the caller can retry over TCP', () => {
   const query = makeDnsQuery('example.com', 'A', { id: 0x55aa });
   const response = Buffer.from(query.packet.subarray(0, 12));

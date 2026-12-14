@@ -146,6 +146,8 @@ button:focus-visible, textarea:focus-visible, input:focus-visible + .toggle-trac
 .setting-input-wrap input::placeholder { color: #b1bdce; }
 .setting-input-wrap:has(input[aria-invalid="true"]) { border-color: #e59aa2; background: #fff8f8; box-shadow: 0 0 0 3px rgba(220, 93, 108, .07); }
 .setting-hint { overflow: hidden; color: #a0abba; font-size: 10px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.setting-toggle-line { min-height: 36px; display: flex; align-items: center; gap: 8px; padding: 6px 9px; border: 1px solid #e4eaf2; border-radius: 7px; color: #43536c; background: #fbfcfe; font-size: 10px; font-weight: 620; line-height: 1.25; }
+.setting-toggle-line input { flex: 0 0 auto; width: 15px; height: 15px; margin: 0; accent-color: #5279d6; }
 .settings-footnote { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #eff2f6; color: #97a3b3; font-size: 10px; }
 .settings-footnote-mark { width: 13px; height: 13px; display: grid; place-items: center; border-radius: 50%; color: #369d75; background: #e9f7ef; font-size: 10px; font-weight: 800; }
 .settings-summary { margin-left: auto; color: #7585a1; font-size: 10px; font-weight: 650; white-space: nowrap; }

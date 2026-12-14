@@ -25,8 +25,24 @@ const { median } = require('./lib/statistics');
 const { DNS_RECORD_TYPES, makeDnsQuery, parseDnsResponse, frameDnsTcpQuery } = require('./lib/dns-wire');
 const { isLocalDeviceAddress, isPublicIpv4, maskLocalSystemDnsServers } = require('./lib/network-profile');
 const { getActiveNetworkInterface } = require('./lib/network-interface');
+const {
+  MAX_ADAPTIVE_TIMEOUT_MS,
+  MAX_TRANSIENT_RETRIES,
+  createCacheMissDomain,
+  createDnsQueryRateLimiter,
+  getAdaptiveDnsTimeoutMs,
+  getDnsRetryDelayMs,
+  getRouteFamilyAvailability,
+  increaseAdaptiveDnsTimeoutMs,
+  isFamilyRouteAvailable,
+  isRetryableDnsFailure,
+  nextAdaptiveConcurrency,
+  rememberResolverLatency,
+  summarizeResolverPath,
+} = require('./lib/dns-probe');
 const { getRouterErrorMessage, queryRouterWanProfile } = require('./lib/router-profile');
 
+const dnsQueryRateLimiter = createDnsQueryRateLimiter({ intervalMs: 25 });
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const APP_VERSION = process.env.DNS_PULSE_VERSION || require('./package.json').version;
 const PORT = Number.parseInt(process.env.PORT || '4173', 10);
@@ -42,6 +58,7 @@ const ALLOWED_ATTEMPTS = [1, 3, 5];
 const ALLOWED_TIMEOUTS = [1000, 2000, 3000, 5000];
 const ALLOWED_CONCURRENCY = [1, 4, 8, 16];
 const ALLOWED_MODES = ['both', 'dns', 'ping'];
+const ALLOWED_TRANSPORT_MODES = ['fallback', 'independent'];
 const SECURE_DNS_PROVIDERS = Object.freeze({
   cloudflare: { name: 'Cloudflare', dohUrl: 'https://cloudflare-dns.com/dns-query', dotHostname: 'one.one.one.one' },
   'cloudflare-threat': { name: 'Cloudflare · malware protection', dohUrl: 'https://security.cloudflare-dns.com/dns-query', dotHostname: 'security.cloudflare-dns.com' },
@@ -199,6 +216,9 @@ function normalizeTestSettings(value) {
   const timeoutMs = Number(input.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   const concurrency = Number(input.concurrency ?? 16);
   const mode = String(input.mode ?? 'both');
+  const transportMode = String(input.transportMode ?? 'fallback');
+  const warmup = input.warmup === true;
+  const cacheProbe = input.cacheProbe === true;
 
   if (!Object.hasOwn(DNS_RECORD_TYPES, recordType)) {
     throw badRequest('Выберите поддерживаемый тип DNS-записи.');
@@ -215,8 +235,31 @@ function normalizeTestSettings(value) {
   if (!ALLOWED_MODES.includes(mode)) {
     throw badRequest('Выберите режим DNS, ICMP или DNS + ICMP.');
   }
+  if (!ALLOWED_TRANSPORT_MODES.includes(transportMode)) {
+    throw badRequest('Выберите резервный TCP или независимую проверку UDP и TCP.');
+  }
+  if ((input.warmup != null && typeof input.warmup !== 'boolean')
+    || (input.cacheProbe != null && typeof input.cacheProbe !== 'boolean')) {
+    throw badRequest('Параметры прогрева и проверки кэша должны быть логическими значениями.');
+  }
 
-  return { domain, recordType, attempts, timeoutMs, concurrency, mode };
+  return {
+    domain,
+    recordType,
+    attempts,
+    timeoutMs,
+    adaptiveTimeout: true,
+    concurrency,
+    mode,
+    transportMode,
+    warmup,
+    cacheProbe,
+  };
+}
+
+function publicTestSettings(settings) {
+  const { cacheMissDomain, ...visible } = settings;
+  return visible;
 }
 
 function withTimeout(promise, timeoutMs, message) {
@@ -303,6 +346,7 @@ function dnsFailure(error, errorCode) {
   return {
     tested: true,
     responded: false,
+    resolutionSucceeded: false,
     ms: null,
     rcode: null,
     rcodeName: null,
@@ -326,7 +370,7 @@ function networkErrorDetails(error, transport) {
 }
 
 function queryDns(address, settings) {
-  return new Promise((resolve) => {
+  return dnsQueryRateLimiter().then(() => new Promise((resolve) => {
     const family = net.isIP(address);
     if (!family) {
       resolve(dnsFailure('Не удалось определить адрес DNS-сервера.', 'INVALID_ADDRESS'));
@@ -362,7 +406,7 @@ function queryDns(address, settings) {
       finish(dnsFailure(networkErrorDetails(error, 'udp').error, networkErrorDetails(error, 'udp').errorCode));
     });
     socket.on('message', (message) => {
-      const result = parseDnsResponse(message, query.id, startedAt);
+      const result = parseDnsResponse(message, query.id, startedAt, { domain: settings.domain, recordType: settings.recordType });
       if (result) finish(result);
     });
 
@@ -379,11 +423,11 @@ function queryDns(address, settings) {
       const details = networkErrorDetails(error, 'udp');
       finish(dnsFailure(details.error, details.errorCode));
     }
-  });
+  }));
 }
 
 function queryDnsTcp(address, settings) {
-  return new Promise((resolve) => {
+  return dnsQueryRateLimiter().then(() => new Promise((resolve) => {
     const family = net.isIP(address);
     if (!family) {
       resolve(dnsFailure('Не удалось определить адрес DNS-сервера.', 'INVALID_ADDRESS'));
@@ -436,7 +480,7 @@ function queryDnsTcp(address, settings) {
         if (received.length < 2) return;
         const messageLength = received.readUInt16BE(0);
         if (received.length < messageLength + 2) return;
-        const result = parseDnsResponse(received.subarray(2, messageLength + 2), query.id, startedAt);
+        const result = parseDnsResponse(received.subarray(2, messageLength + 2), query.id, startedAt, { domain: settings.domain, recordType: settings.recordType });
         if (result) finish(result);
       });
       socket.on('error', (error) => {
@@ -447,7 +491,7 @@ function queryDnsTcp(address, settings) {
       const details = networkErrorDetails(error, 'tcp');
       finish(dnsFailure(details.error, details.errorCode));
     }
-  });
+  }));
 }
 
 function getTlsCertificateDetails(socket) {
@@ -677,6 +721,11 @@ async function probeResolverFamily(entry, settings) {
   if (entry.validationError) {
     return { name: entry.name, address: entry.address, family, ip: null, error: entry.validationError, a: null, aaaa: null };
   }
+  if (isFamilyRouteAvailable(settings.routeAvailability, family) === false) {
+    const error = `Для IPv${family} на этом устройстве не обнаружен маршрут по умолчанию; проверка пропущена.`;
+    const skipped = { tested: true, skipped: true, family, responded: false, resolutionSucceeded: false, ms: null, errorCode: 'NO_ROUTE_FOR_FAMILY', error };
+    return { name: entry.name, address: entry.address, family, ip: null, error: null, routeAvailable: false, a: skipped, aaaa: skipped };
+  }
   try {
     const resolverAddress = await resolveAddressForFamily(entry.parsed, family);
     const [a, aaaa] = await Promise.all([
@@ -698,6 +747,12 @@ async function probeResolverFamily(entry, settings) {
   }
 }
 
+async function discoverRouteAvailability(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) return null;
+  const profile = await getActiveNetworkInterface();
+  return getRouteFamilyAvailability(profile);
+}
+
 function makeEntry(value, index) {
   const address = typeof value?.address === 'string' ? value.address.trim() : '';
   const name = typeof value?.name === 'string' && value.name.trim()
@@ -715,12 +770,69 @@ function makeEntry(value, index) {
 
 async function queryDnsRepeated(address, settings, query = queryDns, transport = 'udp') {
   const measurements = [];
-  for (let attempt = 0; attempt < settings.attempts; attempt += 1) {
-    measurements.push(await query(address, settings));
+  const adaptiveTimeout = settings.adaptiveTimeout !== false;
+  let retryCount = 0;
+  let networkQueries = 0;
+  let effectiveTimeoutMs = settings.timeoutMs;
+  let warmup = { attempted: false, responded: false, ms: null, rcode: null, errorCode: null };
+
+  if (transport === 'udp' && settings.warmup) {
+    const result = await query(address, { ...settings, warmup: false, cacheProbe: false, timeoutMs: settings.timeoutMs });
+    networkQueries += 1;
+    warmup = {
+      attempted: true,
+      responded: Boolean(result?.responded),
+      ms: Number.isFinite(result?.ms) ? result.ms : null,
+      rcode: Number.isInteger(result?.rcode) ? result.rcode : null,
+      errorCode: result?.errorCode || null,
+    };
   }
+
+  for (let sample = 0; sample < settings.attempts; sample += 1) {
+    let timeoutMs = getAdaptiveDnsTimeoutMs(address, transport, settings.timeoutMs, adaptiveTimeout);
+    let measurement = null;
+    while (true) {
+      effectiveTimeoutMs = Math.max(effectiveTimeoutMs, timeoutMs);
+      measurement = await query(address, { ...settings, warmup: false, cacheProbe: false, timeoutMs });
+      networkQueries += 1;
+      if (measurement?.responded && Number.isFinite(measurement.ms)) {
+        rememberResolverLatency(address, transport, measurement.ms);
+      }
+      if (!isRetryableDnsFailure(measurement) || retryCount >= MAX_TRANSIENT_RETRIES) break;
+      retryCount += 1;
+      const delayMs = getDnsRetryDelayMs(retryCount);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      timeoutMs = increaseAdaptiveDnsTimeoutMs(timeoutMs, adaptiveTimeout);
+    }
+    measurements.push(measurement || dnsFailure('Нет DNS-ответа.', 'TIMEOUT'));
+  }
+
   const responses = measurements.filter((measurement) => measurement.responded);
   const times = responses.map((measurement) => measurement.ms).filter(Number.isFinite);
-  const successful = responses.find((measurement) => measurement.rcode === 0 && !measurement.truncated);
+  const sortedTimes = [...times].sort((a, b) => a - b);
+  const p95Ms = sortedTimes.length ? sortedTimes[Math.min(sortedTimes.length - 1, Math.ceil(sortedTimes.length * 0.95) - 1)] : null;
+  const isSuccessfulResolution = (measurement) => measurement?.responded === true
+    && !measurement.truncated
+    && measurement.rcode === 0
+    && (measurement.resolutionSucceeded === true
+      || (measurement.resolutionSucceeded == null && Number.isInteger(measurement.answerCount) && measurement.answerCount > 0));
+  const successfulResolution = responses.find(isSuccessfulResolution);
+  const successful = successfulResolution || responses.find((measurement) => measurement.rcode === 0 && !measurement.truncated);
+  const outcomeCounts = {};
+  for (const measurement of measurements) {
+    const outcome = !measurement?.responded
+      ? String(measurement?.errorCode || 'NO_REPLY').toUpperCase()
+      : (measurement.truncated
+        ? 'TRUNCATED'
+        : (measurement.rcode !== 0
+          ? String(measurement.rcodeName || `RCODE_${measurement.rcode}`).toUpperCase()
+          : (isSuccessfulResolution(measurement) ? 'RESOLVED' : 'NOERROR_NO_RECORDS')));
+    outcomeCounts[outcome] = (outcomeCounts[outcome] || 0) + 1;
+  }
+  const outcomeNames = Object.keys(outcomeCounts);
+  const resolutionSucceeded = measurements.length === settings.attempts
+    && measurements.every(isSuccessfulResolution);
+  const mixedResults = outcomeNames.length > 1;
   const lastCompleteResponse = [...responses].reverse().find((measurement) => !measurement.truncated);
   const lastResponse = lastCompleteResponse || responses[responses.length - 1];
   const selectedResponse = successful || lastResponse;
@@ -733,9 +845,13 @@ async function queryDnsRepeated(address, settings, query = queryDns, transport =
   return {
     tested: true,
     responded: responses.length > 0,
+    resolutionSucceeded,
+    mixedResults,
+    replyOutcomes: outcomeCounts,
     ms: median(times),
     minMs: times.length ? Math.min(...times) : null,
     maxMs: times.length ? Math.max(...times) : null,
+    p95Ms,
     jitterMs: times.length > 1 ? Math.max(...times) - Math.min(...times) : null,
     samplesMs: times,
     answerCount: selectedResponse?.answerCount ?? 0,
@@ -744,6 +860,10 @@ async function queryDnsRepeated(address, settings, query = queryDns, transport =
     truncated: Boolean(selectedResponse?.truncated),
     replies: responses.length,
     attempts: settings.attempts,
+    retryCount,
+    networkQueries,
+    effectiveTimeoutMs,
+    warmup,
     transport,
     rcode: successful?.rcode ?? lastResponse?.rcode ?? null,
     rcodeName: successful?.rcodeName ?? lastResponse?.rcodeName ?? null,
@@ -754,18 +874,116 @@ async function queryDnsRepeated(address, settings, query = queryDns, transport =
 
 async function queryDnsWithTcpFallback(address, settings) {
   const udp = await queryDnsRepeated(address, settings, queryDns, 'udp');
+  if (settings.transportMode === 'independent') {
+    const tcp = await queryDnsRepeated(address, { ...settings, warmup: false }, queryDnsTcp, 'tcp');
+    const complete = [udp, tcp].filter((measurement) => measurement.responded && !measurement.truncated);
+    const best = complete.find((measurement) => measurement.rcode === 0)
+      || complete.find((measurement) => measurement.rcode === 3)
+      || complete[0]
+      || (udp.responded ? udp : (tcp.responded ? tcp : udp));
+    const bothComplete = udp.responded && !udp.truncated && tcp.responded && !tcp.truncated;
+    const transportInconsistent = Boolean(
+      udp.responded !== tcp.responded
+      || Boolean(udp.truncated) !== Boolean(tcp.truncated)
+      || (bothComplete && (
+        udp.resolutionSucceeded !== tcp.resolutionSucceeded
+        || udp.rcode !== tcp.rcode
+      ))
+    );
+    return {
+      ...best,
+      responded: Boolean(udp.responded || tcp.responded),
+      resolutionSucceeded: Boolean(best.resolutionSucceeded && !transportInconsistent),
+      mixedResults: Boolean(udp.mixedResults || tcp.mixedResults || best.mixedResults || transportInconsistent),
+      transportInconsistent,
+      transport: best.transport,
+      transportMode: 'independent',
+      transportChecks: { udp, tcp },
+      retryCount: (udp.retryCount || 0) + (tcp.retryCount || 0),
+      networkQueries: (udp.networkQueries || 0) + (tcp.networkQueries || 0),
+      effectiveTimeoutMs: Math.max(udp.effectiveTimeoutMs || 0, tcp.effectiveTimeoutMs || 0),
+      warmup: udp.warmup,
+    };
+  }
   if (udp.responded && !udp.truncated) return udp;
-  const tcp = await queryDnsRepeated(address, settings, queryDnsTcp, 'tcp');
+  const tcp = await queryDnsRepeated(address, { ...settings, warmup: false }, queryDnsTcp, 'tcp');
   const fallbackReason = udp.truncated ? 'TRUNCATED_RESPONSE' : 'NO_UDP_RESPONSE';
+  const summarizeTransport = (measurement) => ({
+    tested: true,
+    responded: Boolean(measurement?.responded),
+    resolutionSucceeded: Boolean(measurement?.resolutionSucceeded),
+    mixedResults: Boolean(measurement?.mixedResults),
+    truncated: Boolean(measurement?.truncated),
+    transport: measurement?.transport || null,
+    ms: Number.isFinite(measurement?.ms) ? measurement.ms : null,
+    minMs: Number.isFinite(measurement?.minMs) ? measurement.minMs : null,
+    maxMs: Number.isFinite(measurement?.maxMs) ? measurement.maxMs : null,
+    p95Ms: Number.isFinite(measurement?.p95Ms) ? measurement.p95Ms : null,
+    samplesMs: Array.isArray(measurement?.samplesMs) ? measurement.samplesMs : [],
+    answers: Array.isArray(measurement?.answers) ? measurement.answers : [],
+    rcode: Number.isInteger(measurement?.rcode) ? measurement.rcode : null,
+    rcodeName: measurement?.rcodeName || null,
+    answerCount: Number.isInteger(measurement?.answerCount) ? measurement.answerCount : null,
+    replies: Number.isInteger(measurement?.replies) ? measurement.replies : null,
+    attempts: Number.isInteger(measurement?.attempts) ? measurement.attempts : null,
+    retryCount: Number.isFinite(measurement?.retryCount) ? measurement.retryCount : 0,
+    networkQueries: Number.isFinite(measurement?.networkQueries) ? measurement.networkQueries : null,
+    effectiveTimeoutMs: Number.isFinite(measurement?.effectiveTimeoutMs) ? measurement.effectiveTimeoutMs : null,
+    replyOutcomes: measurement?.replyOutcomes || null,
+    errorCode: measurement?.errorCode || null,
+    error: measurement?.error || null,
+  });
   if (tcp.responded) {
     return {
       ...tcp,
-      udpFallback: { responded: udp.responded, truncated: udp.truncated, reason: fallbackReason, errorCode: udp.errorCode, error: udp.error },
+      udpFallback: { ...summarizeTransport(udp), reason: fallbackReason },
+      warmup: udp.warmup,
+      retryCount: (udp.retryCount || 0) + (tcp.retryCount || 0),
+      networkQueries: (udp.networkQueries || 0) + (tcp.networkQueries || 0),
+      effectiveTimeoutMs: Math.max(udp.effectiveTimeoutMs || 0, tcp.effectiveTimeoutMs || 0),
     };
   }
   return {
     ...udp,
-    tcpFallback: { responded: false, reason: fallbackReason, errorCode: tcp.errorCode, error: tcp.error },
+    tcpFallback: { ...summarizeTransport(tcp), reason: fallbackReason },
+    warmup: udp.warmup,
+    retryCount: (udp.retryCount || 0) + (tcp.retryCount || 0),
+    networkQueries: (udp.networkQueries || 0) + (tcp.networkQueries || 0),
+    effectiveTimeoutMs: Math.max(udp.effectiveTimeoutMs || 0, tcp.effectiveTimeoutMs || 0),
+  };
+}
+
+function makeRouteUnavailableMetric(kind, family) {
+  const error = `Для IPv${family} на этом устройстве не обнаружен маршрут по умолчанию; проверка пропущена.`;
+  return kind === 'ping'
+    ? { tested: true, skipped: true, family, reachable: false, ms: null, replies: 0, errorCode: 'NO_ROUTE_FOR_FAMILY', error }
+    : { tested: true, skipped: true, family, responded: false, resolutionSucceeded: false, ms: null, replies: 0, errorCode: 'NO_ROUTE_FOR_FAMILY', error };
+}
+
+function summarizeCacheProbe(result) {
+  return {
+    responded: Boolean(result?.responded),
+    resolutionSucceeded: Boolean(result?.resolutionSucceeded),
+    mixedResults: Boolean(result?.mixedResults),
+    transportInconsistent: Boolean(result?.transportInconsistent),
+    replyOutcomes: result?.replyOutcomes || null,
+    ms: Number.isFinite(result?.ms) ? result.ms : null,
+    p95Ms: Number.isFinite(result?.p95Ms) ? result.p95Ms : null,
+    samplesMs: Array.isArray(result?.samplesMs) ? result.samplesMs : [],
+    rcode: Number.isInteger(result?.rcode) ? result.rcode : null,
+    rcodeName: result?.rcodeName || null,
+    answerCount: Number.isInteger(result?.answerCount) ? result.answerCount : null,
+    truncated: Boolean(result?.truncated),
+    transport: result?.transport || null,
+    transportMode: result?.transportMode || null,
+    retryCount: Number.isFinite(result?.retryCount) ? result.retryCount : 0,
+    errorCode: result?.errorCode || null,
+    ...(result?.transportChecks ? {
+      transportChecks: {
+        udp: summarizeCacheProbe(result.transportChecks.udp),
+        tcp: summarizeCacheProbe(result.transportChecks.tcp),
+      },
+    } : {}),
   };
 }
 
@@ -776,7 +994,7 @@ async function probeServer(entry, settings) {
     ip: null,
     family: null,
     ping: { tested: false, reachable: false, ms: null, minMs: null, maxMs: null, replies: 0, attempts: settings.attempts, display: null, error: null },
-    dns: { tested: false, responded: false, ms: null, minMs: null, maxMs: null, samplesMs: [], jitterMs: null, replies: 0, attempts: settings.attempts, transport: null, rcode: null, rcodeName: null, error: null },
+    dns: { tested: false, responded: false, resolutionSucceeded: false, ms: null, minMs: null, maxMs: null, samplesMs: [], jitterMs: null, replies: 0, attempts: settings.attempts, transport: null, rcode: null, rcodeName: null, error: null },
     error: null,
   };
   if (entry.validationError) {
@@ -791,19 +1009,66 @@ async function probeServer(entry, settings) {
   }
 
   const family = net.isIP(ip);
+  const routeAvailable = isFamilyRouteAvailable(settings.routeAvailability, family);
+  if (routeAvailable === false) {
+    return {
+      ...base,
+      ip,
+      family,
+      routeAvailable: false,
+      ping: settings.mode === 'dns' ? base.ping : makeRouteUnavailableMetric('ping', family),
+      dns: settings.mode === 'ping' ? base.dns : makeRouteUnavailableMetric('dns', family),
+    };
+  }
+
   const pingTask = settings.mode === 'dns'
     ? Promise.resolve(base.ping)
     : pingHost(ip, settings);
   const dnsTask = settings.mode === 'ping'
     ? Promise.resolve(base.dns)
     : queryDnsWithTcpFallback(ip, settings);
-  const [ping, dnsResult] = await Promise.all([pingTask, dnsTask]);
-  return { ...base, ip, family, ping, dns: dnsResult };
+  const [ping, initialDnsResult] = await Promise.all([pingTask, dnsTask]);
+  let dnsResult = initialDnsResult;
+  if (settings.cacheProbe && settings.mode !== 'ping') {
+    const missDomain = createCacheMissDomain(settings.domain);
+    if (missDomain) {
+      const cacheMiss = await queryDnsWithTcpFallback(ip, {
+        ...settings,
+        domain: missDomain,
+        attempts: 1,
+        warmup: false,
+        cacheProbe: false,
+      });
+      dnsResult = {
+        ...initialDnsResult,
+        cacheComparison: {
+          domain: missDomain,
+          cacheHit: summarizeCacheProbe(initialDnsResult),
+          cacheMiss: summarizeCacheProbe(cacheMiss),
+        },
+      };
+    } else {
+      dnsResult = {
+        ...initialDnsResult,
+        cacheComparison: { errorCode: 'CACHE_PROBE_NAME_TOO_LONG', cacheHit: summarizeCacheProbe(initialDnsResult), cacheMiss: null },
+      };
+    }
+  }
+  return { ...base, ip, family, routeAvailable: routeAvailable === null ? null : true, ping, dns: dnsResult };
+}
+
+function estimateDnsProbeBudgetMs(settings) {
+  if (settings.mode === 'ping') return 0;
+  const timeoutMs = settings.adaptiveTimeout ? MAX_ADAPTIVE_TIMEOUT_MS : settings.timeoutMs;
+  const warmupCount = settings.warmup ? 1 : 0;
+  const perTransportMs = ((settings.attempts || 1) + MAX_TRANSIENT_RETRIES + warmupCount) * timeoutMs + 700;
+  const comparisonCount = settings.cacheProbe ? 2 : 1;
+  return perTransportMs * 2 * comparisonCount;
 }
 
 async function probeServerSafely(entry, settings) {
   const resolveBudgetMs = entry.parsed?.family ? 0 : RESOLVE_TIMEOUT_MS;
-  const dnsBudgetMs = settings.mode === 'ping' ? 0 : settings.timeoutMs * settings.attempts * 2;
+  const dnsBudgetMs = estimateDnsProbeBudgetMs(settings);
   const pingBudgetMs = settings.mode === 'dns' ? 0 : (settings.timeoutMs * settings.attempts) + 1000;
   const deadlineMs = resolveBudgetMs + Math.max(dnsBudgetMs, pingBudgetMs) + 750;
   try {
@@ -857,6 +1122,35 @@ function writeNdjson(res, event) {
   res.write(`${JSON.stringify(event)}\n`);
 }
 
+async function mapLimitAdaptive(items, maximum, mapper, onResult = () => {}, timeoutMs = DEFAULT_TIMEOUT_MS, mode = 'both') {
+  const maxConcurrency = Math.max(1, Math.min(Math.floor(maximum) || 1, items.length || 1));
+  let concurrency = mode === 'ping' ? maxConcurrency : Math.min(maxConcurrency, 4);
+  let nextIndex = 0;
+  let maxConcurrencyUsed = 0;
+  const results = new Array(items.length);
+  const concurrencyHistory = [];
+  while (nextIndex < items.length) {
+    const startIndex = nextIndex;
+    const batchSize = Math.min(concurrency, items.length - startIndex);
+    const batch = await Promise.all(items.slice(startIndex, startIndex + batchSize).map(async (item, offset) => ({
+      index: startIndex + offset,
+      result: await mapper(item, startIndex + offset),
+    })));
+    for (const entry of batch) {
+      results[entry.index] = entry.result;
+      onResult(entry.result, entry.index);
+    }
+    nextIndex += batch.length;
+    const nextConcurrency = mode === 'ping'
+      ? maxConcurrency
+      : nextAdaptiveConcurrency(concurrency, maxConcurrency, batch.map((entry) => entry.result), timeoutMs);
+    concurrencyHistory.push({ from: startIndex, count: batch.length, used: batch.length, limit: concurrency, next: nextConcurrency });
+    maxConcurrencyUsed = Math.max(maxConcurrencyUsed, batch.length);
+    concurrency = Math.max(1, nextConcurrency);
+  }
+  return { results, concurrencyHistory, maxConcurrencyUsed };
+}
+
 async function streamTestResults(res, entries, settings) {
   res.writeHead(200, {
     'Content-Type': 'application/x-ndjson; charset=utf-8',
@@ -866,15 +1160,20 @@ async function streamTestResults(res, entries, settings) {
   });
   const startedAt = Date.now();
   writeNdjson(res, { type: 'start', total: entries.length });
-  await mapLimit(entries, settings.concurrency, async (entry, index) => {
-    const result = await probeServerSafely(entry, settings);
-    writeNdjson(res, { type: 'result', index, result });
-    return result;
-  });
+  const concurrency = await mapLimitAdaptive(
+    entries,
+    settings.concurrency,
+    (entry) => probeServerSafely(entry, settings),
+    (result, index) => writeNdjson(res, { type: 'result', index, result }),
+    settings.timeoutMs,
+    settings.mode,
+  );
   if (res.destroyed || res.writableEnded) return;
   writeNdjson(res, {
     type: 'done',
-    settings,
+    settings: publicTestSettings(settings),
+    concurrencyHistory: concurrency.concurrencyHistory,
+    maxConcurrencyUsed: concurrency.maxConcurrencyUsed,
     durationMs: Date.now() - startedAt,
     checkedAt: new Date().toISOString(),
   });
@@ -997,11 +1296,25 @@ async function runNetworkDiagnostics(settings) {
     resolveThroughSystemDns(settings.domain, settings.timeoutMs),
     discoverUpstreamResolvers(Math.min(settings.timeoutMs, 2500)),
     Promise.all([...targets.values()].map(async (target) => {
-      const [udp, tcp, ping] = await Promise.all([
+      const identitySettings = {
+        domain: 'whoami.akamai.net',
+        recordType: 'A',
+        attempts: 1,
+        timeoutMs: Math.min(settings.timeoutMs, 2000),
+        adaptiveTimeout: false,
+        transportMode: 'fallback',
+        warmup: false,
+        cacheProbe: false,
+      };
+      const [udp, tcp, ping, identity] = await Promise.all([
         queryDns(target.address, settings),
         queryDnsTcp(target.address, settings),
         pingHost(target.address, settings),
+        queryDns(target.address, identitySettings),
       ]);
+      const identityAddresses = [...new Set((identity.answers || [])
+        .filter((answer) => answer.type === 'A' && isPublicIpv4(answer.data))
+        .map((answer) => answer.data))];
       return {
         address: target.local ? null : target.address,
         local: target.local,
@@ -1009,6 +1322,7 @@ async function runNetworkDiagnostics(settings) {
         udp,
         tcp,
         ping,
+        resolverIdentity: { ...identity, identityAddresses },
       };
     })),
   ]);
@@ -1019,6 +1333,7 @@ async function runNetworkDiagnostics(settings) {
     systemDnsServers,
     systemLookup,
     upstreamResolver,
+    resolverPath: summarizeResolverPath(probes),
     probes,
   };
 }
@@ -1078,11 +1393,13 @@ async function handleApi(req, res, pathname) {
       if (family !== 4 && family !== 6) throw badRequest('Для каждого DNS-сервера укажите семейство IPv4 или IPv6.');
       return { ...makeEntry(server, index), family };
     });
+    const routeAvailability = await discoverRouteAvailability(entries);
+    const testSettings = { ...settings, routeAvailability };
     const startedAt = Date.now();
-    const results = await mapLimit(entries, settings.concurrency, (entry) => probeResolverFamily(entry, settings));
+    const results = await mapLimit(entries, settings.concurrency, (entry) => probeResolverFamily(entry, testSettings));
     json(res, 200, {
       checkedAt: new Date().toISOString(),
-      settings: { domain: settings.domain, timeoutMs: settings.timeoutMs },
+      settings: { domain: settings.domain, timeoutMs: settings.timeoutMs, routeAvailability },
       durationMs: Date.now() - startedAt,
       results,
     });
@@ -1269,13 +1586,29 @@ async function handleApi(req, res, pathname) {
     }
     const settings = normalizeTestSettings(body.settings);
     const entries = body.servers.map(makeEntry);
+    const routeAvailability = await discoverRouteAvailability(entries);
+    const testSettings = { ...settings, routeAvailability };
     if (body.stream === true) {
-      await streamTestResults(res, entries, settings);
+      await streamTestResults(res, entries, testSettings);
       return;
     }
     const startedAt = Date.now();
-    const results = await mapLimit(entries, settings.concurrency, (entry) => probeServerSafely(entry, settings));
-    json(res, 200, { results, settings, durationMs: Date.now() - startedAt, checkedAt: new Date().toISOString() });
+    const concurrency = await mapLimitAdaptive(
+      entries,
+      settings.concurrency,
+      (entry) => probeServerSafely(entry, testSettings),
+      () => {},
+      settings.timeoutMs,
+      settings.mode,
+    );
+    json(res, 200, {
+      results: concurrency.results,
+      settings: publicTestSettings(testSettings),
+      concurrencyHistory: concurrency.concurrencyHistory,
+      maxConcurrencyUsed: concurrency.maxConcurrencyUsed,
+      durationMs: Date.now() - startedAt,
+      checkedAt: new Date().toISOString(),
+    });
     return;
   }
 

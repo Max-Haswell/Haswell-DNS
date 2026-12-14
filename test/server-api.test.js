@@ -65,6 +65,24 @@ test('serves the advanced tools and validates the new API request shapes', async
   });
   assert.equal(family.status, 400);
 
+  const invalidTransportMode = await postJson(baseUrl, '/api/test', {
+    servers: [{ address: '1.1.1.1' }],
+    settings: { transportMode: 'auto' },
+  });
+  assert.equal(invalidTransportMode.status, 400);
+
+  const invalidWarmupSetting = await postJson(baseUrl, '/api/test', {
+    servers: [{ address: '1.1.1.1' }],
+    settings: { warmup: 'yes' },
+  });
+  assert.equal(invalidWarmupSetting.status, 400);
+
+  const invalidCacheProbeSetting = await postJson(baseUrl, '/api/test', {
+    servers: [{ address: '1.1.1.1' }],
+    settings: { cacheProbe: 1 },
+  });
+  assert.equal(invalidCacheProbeSetting.status, 400);
+
   const secureDns = await postJson(baseUrl, '/api/secure-dns-test', { providerIds: [] });
   assert.equal(secureDns.status, 400);
 
