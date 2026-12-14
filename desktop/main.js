@@ -154,7 +154,7 @@ if (!app.requestSingleInstanceLock()) {
             english.click();
             const switchedToEnglish = document.documentElement.lang === 'en' && document.title.includes('DNS Server Tester');
             russian.click();
-            const networkValues = () => ['externalIpValue', 'ispValue', 'systemDnsValue', 'upstreamDnsValue']
+            const networkValues = () => ['externalIpValue', 'ispValue', 'networkInterfaceValue', 'systemDnsValue', 'upstreamDnsValue']
               .map((id) => document.getElementById(id)?.textContent.trim() || '');
             const isDetecting = (value) => value === 'Определяем…' || value === 'Detecting…';
             const networkDeadline = Date.now() + 9000;

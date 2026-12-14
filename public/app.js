@@ -33,6 +33,7 @@ const PROVIDERS = [
   { id: 'dnswatch', name: 'DNS.WATCH', nameRu: 'DNS.WATCH', nameEn: 'DNS.WATCH', short: 'DW', icon: 'dnswatch', addresses: ['84.200.69.80', '84.200.70.40'], addressesV6: ['2001:1608:10:25::1c04:b12f', '2001:1608:10:25::9249:d69b'], dohUrl: 'https://resolver2.dns.watch/dns-query', dotHostname: null },
   { id: 'safesurfer', name: 'Safe Surfer DNS', nameRu: 'Safe Surfer DNS', nameEn: 'Safe Surfer DNS', short: 'SS', icon: 'safesurfer', addresses: ['104.197.28.121', '104.155.237.225'], dohUrl: null, dotHostname: null },
   { id: 'freenom', name: 'Freenom World DNS', nameRu: 'Freenom World DNS', nameEn: 'Freenom World DNS', short: 'FW', icon: 'freenom', addresses: ['80.80.80.80', '80.80.81.81'], dohUrl: null, dotHostname: null },
+  { id: 'rostelecom', name: 'Rostelecom', nameRu: 'Ростелеком', nameEn: 'Rostelecom', short: 'RT', icon: 'dns', addresses: ['46.61.250.140', '46.61.250.141'], dohUrl: null, dotHostname: null },
 ];
 
 const TRANSLATIONS = {
@@ -60,7 +61,19 @@ const TRANSLATIONS = {
     heroTitleFirst: 'Найдите DNS,',
     heroTitleSecond: 'который отвечает быстрее.',
     heroDescription: 'Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.',
-    networkProfileAria: 'Публичный IP, интернет-провайдер и DNS-серверы',
+    speedHeroKicker: 'ТЕСТ СКОРОСТИ',
+    speedTitle: 'Тест скорости интернета',
+    speedHeroSubtitle: 'Проверяем доступные публичные узлы и выбираем сервер с минимальным HTTP-откликом.',
+    speedRun: 'Запустить тест',
+    speedPing: 'Пинг · ICMP',
+    speedPingInitial: 'Проверяется отдельно',
+    speedDownload: 'Загрузка',
+    speedUpload: 'Отдача',
+    speedMbit: 'Мбит/с',
+    speedSelectionHint: 'Сервер будет выбран по отклику из доступных тестовых узлов.',
+    speedHeroNote: 'Выбор по HTTP-отклику; ICMP ping измеряется отдельно и может блокироваться. Тестовый трафик получает оператор сервера.',
+    speedSelectedServer: 'Сервер: {name} · HTTP-отклик выбора {latency} мс',
+    networkProfileAria: 'Публичный IP, интернет-провайдер, локальный интерфейс и DNS-серверы',
     networkProfileTitle: 'Сетевой профиль',
     refreshNetworkProfile: 'Обновить сетевой профиль',
     publicIpLabel: 'Публичный IP',
@@ -69,6 +82,13 @@ const TRANSLATIONS = {
     internetProviderLabel: 'Интернет-провайдер',
     providerDetecting: 'Определяем…',
     networkProfileUnavailable: 'Не определено',
+    networkInterfaceLabel: 'Сетевой интерфейс ПК',
+    networkInterfaceUnavailable: 'Не определён',
+    networkInterfaceEthernet: 'Ethernet',
+    networkInterfaceWifi: 'Wi‑Fi',
+    networkInterfaceCellular: 'Сотовый модем',
+    networkInterfaceOther: 'Другой адаптер',
+    networkInterfaceNote: 'Показан сетевой интерфейс ПК. Драйвер модема иногда сообщает LTE/4G/5G; GPON/XPON WAN, частоты и данные вышки обычно требуют API конкретного роутера или модема.',
     externalProfileNoIpNote: 'Публичный IP и провайдер не получены по HTTPS. Нажмите ↻, чтобы повторить.',
     externalProfileTimeoutNote: 'Сервисы определения IP не ответили вовремя; проверьте интернет, DNS и доступ к HTTPS.',
     externalProfileNetworkNote: 'Не удалось подключиться к сервисам определения IP; возможны фильтрация, DNS или временная недоступность.',
@@ -439,6 +459,7 @@ const TRANSLATIONS = {
     errorGuideOther: 'Показывается исходный системный код. PING_NOT_FOUND / ENOENT означает, что утилита ping не найдена. ICMP/ping проверяет доступность узла, а не DNS.',
     errorGuideAttribution: 'Таймаут может быть вызван устройством/VPN, Wi‑Fi-роутером, сетью 4G/оператора, маршрутом или DNS-сервером. По одному таймауту нельзя достоверно определить, кто именно отбросил пакет.',
     chartDiagnoseAction: 'Открыть диагностику сети',
+    openSecureDnsTest: 'Проверить DoH/DoT',
     providerDetailsKicker: 'СВЕДЕНИЯ О DNS-ПРОВАЙДЕРЕ',
     providerInfoButton: 'Показать DNS и инструкции по шифрованию для {name}',
     providerAddressesLabel: 'Адреса обычного DNS',
@@ -489,7 +510,19 @@ const TRANSLATIONS = {
     heroTitleFirst: 'Find the DNS',
     heroTitleSecond: 'server that responds fastest.',
     heroDescription: 'Measure popular DNS servers, add your own addresses, and compare results in one place.',
-    networkProfileAria: 'Public IP, internet provider, and DNS resolvers',
+    speedHeroKicker: 'SPEED TEST',
+    speedTitle: 'Internet speed test',
+    speedHeroSubtitle: 'We probe available public nodes and choose the server with the lowest HTTP response time.',
+    speedRun: 'Start test',
+    speedPing: 'Ping · ICMP',
+    speedPingInitial: 'Measured separately',
+    speedDownload: 'Download',
+    speedUpload: 'Upload',
+    speedMbit: 'Mbps',
+    speedSelectionHint: 'A test node will be selected by response time from the available servers.',
+    speedHeroNote: 'Server selection uses HTTP response time; ICMP ping is measured separately and may be blocked. The server operator receives test traffic.',
+    speedSelectedServer: 'Server: {name} · HTTP selection response {latency} ms',
+    networkProfileAria: 'Public IP, internet provider, local interface, and DNS resolvers',
     networkProfileTitle: 'Network profile',
     refreshNetworkProfile: 'Refresh network profile',
     publicIpLabel: 'Public IP',
@@ -498,6 +531,13 @@ const TRANSLATIONS = {
     internetProviderLabel: 'Internet provider',
     providerDetecting: 'Detecting…',
     networkProfileUnavailable: 'Not detected',
+    networkInterfaceLabel: 'PC network interface',
+    networkInterfaceUnavailable: 'Not detected',
+    networkInterfaceEthernet: 'Ethernet',
+    networkInterfaceWifi: 'Wi‑Fi',
+    networkInterfaceCellular: 'Cellular modem',
+    networkInterfaceOther: 'Other adapter',
+    networkInterfaceNote: 'This shows the PC adapter. A modem driver may expose LTE/4G/5G; GPON/XPON WAN details, radio frequencies, and cell data usually require a router or modem API.',
     externalProfileNoIpNote: 'Public IP and provider were not returned over HTTPS. Press ↻ to retry.',
     externalProfileTimeoutNote: 'IP lookup services did not respond in time; check connectivity, DNS, and HTTPS access.',
     externalProfileNetworkNote: 'Could not connect to IP lookup services; filtering, DNS, or a temporary outage may be involved.',
@@ -868,6 +908,7 @@ const TRANSLATIONS = {
     errorGuideOther: 'The original system code is shown. PING_NOT_FOUND / ENOENT means the ping utility is missing. ICMP/ping checks host reachability, not DNS.',
     errorGuideAttribution: 'A timeout may involve the device/VPN, Wi‑Fi router, 4G network/operator, route, or DNS server. A timeout alone cannot reliably identify which one dropped the packet.',
     chartDiagnoseAction: 'Open network diagnostics',
+    openSecureDnsTest: 'Check DoH / DoT',
     providerDetailsKicker: 'DNS PROVIDER DETAILS',
     providerInfoButton: 'Show DNS and encryption setup for {name}',
     providerAddressesLabel: 'Standard DNS addresses',
@@ -980,6 +1021,8 @@ const elements = {
   externalIpValue: document.getElementById('externalIpValue'),
   ispValue: document.getElementById('ispValue'),
   externalProfileNote: document.getElementById('externalProfileNote'),
+  networkInterfaceValue: document.getElementById('networkInterfaceValue'),
+  networkInterfaceDetails: document.getElementById('networkInterfaceDetails'),
   systemDnsValue: document.getElementById('systemDnsValue'),
   upstreamDnsValue: document.getElementById('upstreamDnsValue'),
   refreshNetworkProfileButton: document.getElementById('refreshNetworkProfileButton'),
@@ -2266,7 +2309,10 @@ function renderNetworkNotice() {
           : (pingToolAvailable && pingResults.length
             ? t(state.externalIp ? 'networkNoDnsNoPingHttps' : 'networkNoDnsNoPing')
             : t(state.externalIp ? 'networkNoDnsReplyHttps' : 'networkNoDnsReply')))));
-  elements.networkNotice.innerHTML = `<span>${escapeHtml(message)}</span><button type="button" class="network-diagnostics-link" data-open-diagnostics>${escapeHtml(t('chartDiagnoseAction'))}</button>`;
+  const secureDnsAction = bothTransportsFailed
+    ? `<button type="button" class="network-diagnostics-link" data-open-secure-dns>${escapeHtml(t('openSecureDnsTest'))}</button>`
+    : '';
+  elements.networkNotice.innerHTML = `<span>${escapeHtml(message)}</span><div class="network-notice-actions"><button type="button" class="network-diagnostics-link" data-open-diagnostics>${escapeHtml(t('chartDiagnoseAction'))}</button>${secureDnsAction}</div>`;
   elements.networkNotice.hidden = false;
 }
 
@@ -3122,6 +3168,22 @@ function renderNetworkProfile() {
     elements.externalProfileNote.title = externalProfileDetails;
     elements.externalProfileNote.hidden = false;
   }
+
+  const networkInterface = state.networkProfile?.networkInterface;
+  const interfaceLabels = {
+    ethernet: 'networkInterfaceEthernet',
+    wifi: 'networkInterfaceWifi',
+    cellular: 'networkInterfaceCellular',
+    other: 'networkInterfaceOther',
+  };
+  elements.networkInterfaceValue.textContent = !state.networkProfile
+    ? t('providerDetecting')
+    : (networkInterface ? t(interfaceLabels[networkInterface.kind] || 'networkInterfaceOther') : t('networkInterfaceUnavailable'));
+  const networkInterfaceDetails = networkInterface
+    ? [networkInterface.name, networkInterface.description, networkInterface.radioTechnology, networkInterface.linkSpeed].filter(Boolean).join(' · ')
+    : '';
+  elements.networkInterfaceDetails.textContent = networkInterfaceDetails;
+  elements.networkInterfaceDetails.hidden = !networkInterfaceDetails;
 
   if (!state.networkProfile) {
     elements.systemDnsValue.innerHTML = `<span class="network-profile-loading">${escapeHtml(t('providerDetecting'))}</span>`;

@@ -43,6 +43,29 @@
           <div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="heroEyebrow">СЕТЕВАЯ ДИАГНОСТИКА</span></div>
           <h1><span data-i18n="heroTitleFirst">Найдите DNS,</span><br><span data-i18n="heroTitleSecond">который отвечает быстрее.</span></h1>
           <p class="hero-description" data-i18n="heroDescription">Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.</p>
+          <section class="hero-speed-card" aria-labelledby="heroSpeedTitle">
+            <div class="hero-speed-control">
+              <button id="heroSpeedTestButton" class="hero-speed-run" type="button" aria-label="Запустить тест скорости" data-i18n-aria="speedRun">
+                <span class="hero-speed-dial" aria-hidden="true"><span data-speed-button-label>GO</span></span>
+              </button>
+              <small data-i18n="speedRun">Начать тест</small>
+            </div>
+            <div class="hero-speed-main">
+              <div class="hero-speed-heading">
+                <div class="hero-speed-kicker" data-i18n="speedHeroKicker">ТЕСТ СКОРОСТИ</div>
+                <h2 id="heroSpeedTitle" data-i18n="speedTitle">Тест скорости интернета</h2>
+              </div>
+              <p class="hero-speed-subtitle" data-i18n="speedHeroSubtitle">Подбираем доступный сервер с минимальным откликом.</p>
+              <div id="heroSpeedResults" class="hero-speed-results">
+                <article class="hero-speed-metric"><span data-i18n="speedPing">Пинг · ICMP</span><strong>—</strong><small data-i18n="speedPingInitial">Проверяется отдельно</small></article>
+                <article class="hero-speed-metric"><span data-i18n="speedDownload">Загрузка</span><strong>—</strong><small data-i18n="speedMbit">Мбит/с</small></article>
+                <article class="hero-speed-metric"><span data-i18n="speedUpload">Отдача</span><strong>—</strong><small data-i18n="speedMbit">Мбит/с</small></article>
+              </div>
+              <p id="heroSpeedStatus" class="hero-speed-status" role="status" aria-live="polite" data-speed-status data-i18n="speedInitial">Тест не запускался.</p>
+              <p id="heroSpeedServer" class="hero-speed-server" data-speed-server data-i18n="speedSelectionHint">Сервер будет выбран по отклику из доступных тестовых узлов.</p>
+              <small class="hero-speed-note" data-i18n="speedHeroNote">Выбор по HTTP-отклику; ICMP ping измеряется отдельно и может блокироваться. Тестовый трафик получает оператор сервера.</small>
+            </div>
+          </section>
         </div>
         <aside class="ip-card network-card" aria-label="Сетевой профиль" data-i18n-aria="networkProfileAria">
           <div class="ip-card-top">
@@ -61,6 +84,12 @@
             <strong id="ispValue" class="network-profile-value" data-i18n="providerDetecting">Определяем…</strong>
           </div>
           <small id="externalProfileNote" class="network-profile-note" role="status" aria-live="polite" hidden></small>
+          <div class="network-profile-row network-interface-row">
+            <span class="ip-field-label" data-i18n="networkInterfaceLabel">Сетевой интерфейс ПК</span>
+            <strong id="networkInterfaceValue" class="network-profile-value" data-i18n="providerDetecting">Определяем…</strong>
+            <small id="networkInterfaceDetails" class="network-interface-details" hidden></small>
+          </div>
+          <p class="network-interface-note" data-i18n="networkInterfaceNote">Показан сетевой интерфейс ПК. Драйвер модема иногда сообщает LTE/4G/5G; GPON/XPON WAN, частоты и данные вышки обычно требуют API конкретного роутера или модема.</p>
           <div class="network-profile-row">
             <span class="ip-field-label" data-i18n="systemDnsLabel">DNS, настроенные в Windows</span>
             <div id="systemDnsValue" class="network-address-list"><span class="network-profile-loading" data-i18n="providerDetecting">Определяем…</span></div>

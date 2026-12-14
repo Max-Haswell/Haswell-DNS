@@ -40,6 +40,7 @@ test('COMSS resolver catalog includes every previously missing provider without 
     ['dnswatch', ['84.200.69.80', '84.200.70.40']],
     ['safesurfer', ['104.197.28.121', '104.155.237.225']],
     ['freenom', ['80.80.80.80', '80.80.81.81']],
+    ['rostelecom', ['46.61.250.140', '46.61.250.141']],
   ]);
 
   assert.ok(providers.length >= 32, 'The expanded catalog should include the COMSS providers and filtering profiles.');
@@ -63,9 +64,12 @@ test('COMSS resolver catalog includes every previously missing provider without 
 
   for (const [id, expected] of expectedAddresses) {
     const provider = providers.find((item) => item.id === id);
-    assert.ok(provider, `Missing COMSS provider: ${id}`);
+    assert.ok(provider, `Missing DNS provider: ${id}`);
     assert.equal(Array.from(provider.addresses).join('|'), expected.join('|'), `Unexpected resolver addresses for ${id}`);
   }
+  const rostelecom = providers.find((item) => item.id === 'rostelecom');
+  assert.equal(rostelecom.nameRu, 'Ростелеком');
+  assert.equal(rostelecom.nameEn, 'Rostelecom');
   const providerIcons = new Map([
     ['comss-one', 'comss'],
     ['controld', 'controld'],

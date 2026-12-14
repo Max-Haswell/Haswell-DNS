@@ -257,8 +257,13 @@ test('runInternetSpeedTest selects the lowest-latency reachable community node',
     { id: 2, name: 'Tokyo, Japan', server: 'https://tokyo.test/', dlURL: 'backend/garbage.php', ulURL: 'backend/empty.php', pingURL: 'backend/empty.php', getIpURL: 'backend/getIP.php', sponsorName: 'Tokyo operator' },
   ];
   const requestedHosts = new Set();
+  const pingTargets = [];
   const result = await runInternetSpeedTest({
     servers,
+    pingImpl: async (host, settings) => {
+      pingTargets.push({ host, settings });
+      return { tested: true, reachable: true, ms: 12, minMs: 11, maxMs: 13, replies: 3, attempts: 3, lossPercent: 0 };
+    },
     probeServerImpl: async (server) => ({
       ok: true,
       pingMs: server.id === 2 ? 7 : 80,
@@ -279,6 +284,9 @@ test('runInternetSpeedTest selects the lowest-latency reachable community node',
   assert.equal(result.serverName, 'Tokyo, Japan');
   assert.equal(result.serverSponsor, 'Tokyo operator');
   assert.equal(result.serverPingMs, 7);
+  assert.equal(result.icmpPing.ms, 12);
+  assert.equal(result.icmpPing.reachable, true);
+  assert.deepEqual(pingTargets, [{ host: 'tokyo.test', settings: { attempts: 3, timeoutMs: 1000 } }]);
   assert.equal(result.serverSelection, 'lowest-measured-http-latency');
   assert.ok(requestedHosts.has('tokyo.test'));
   assert.equal(requestedHosts.has('far.test'), false);

@@ -16,6 +16,7 @@ const { createPingResult } = require('./lib/ping-output');
 const { median } = require('./lib/statistics');
 const { DNS_RECORD_TYPES, makeDnsQuery, parseDnsResponse, frameDnsTcpQuery } = require('./lib/dns-wire');
 const { isLocalDeviceAddress, isPublicIpv4, maskLocalSystemDnsServers } = require('./lib/network-profile');
+const { getActiveNetworkInterface } = require('./lib/network-interface');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const APP_VERSION = process.env.DNS_PULSE_VERSION || require('./package.json').version;
@@ -1015,11 +1016,15 @@ async function handleApi(req, res, pathname) {
   }
 
   if (pathname === '/api/network-profile' && req.method === 'GET') {
-    const upstreamResolver = await discoverUpstreamResolvers();
+    const [upstreamResolver, networkInterface] = await Promise.all([
+      discoverUpstreamResolvers(),
+      getActiveNetworkInterface(),
+    ]);
     json(res, 200, {
       checkedAt: new Date().toISOString(),
       systemDnsServers: getSystemDnsServers(),
       upstreamResolver,
+      networkInterface,
     });
     return;
   }
@@ -1056,7 +1061,7 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === '/api/speed-test' && req.method === 'POST') {
     await readJson(req);
-    json(res, 200, await runInternetSpeedTest());
+    json(res, 200, await runInternetSpeedTest({ pingImpl: pingHost }));
     return;
   }
 

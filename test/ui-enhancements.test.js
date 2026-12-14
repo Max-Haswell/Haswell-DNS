@@ -10,6 +10,7 @@ const ROOT = path.join(__dirname, '..');
 const APP_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const INDEX_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 const STYLE_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
+const ADVANCED_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'advanced.js'), 'utf8');
 const RELEASE_WORKFLOW_SOURCE = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'windows-release.yml'), 'utf8');
 
 function loadClientChunk(startName, endName, extraGlobals = {}) {
@@ -357,6 +358,28 @@ test('result table keeps server names readable and scrolls instead of collapsing
   assert.match(STYLE_SOURCE, /\.latency-cell \.result-stack-item, \.ip-cell \.result-stack-item \{ white-space: normal; \}/);
   assert.match(STYLE_SOURCE, /@media \(max-width: 1120px\) \{[\s\S]*?\.workspace \{ grid-template-columns: minmax\(0, 1fr\);/);
   assert.match(STYLE_SOURCE, /@media \(max-width: 640px\) \{[\s\S]*?\.results-table \{ min-width: 630px; \}/);
+});
+
+test('the hero contains a Speedtest-style speed-test control with separate ping, download, and upload results', () => {
+  assert.match(INDEX_SOURCE, /id="heroSpeedTestButton"/);
+  assert.match(INDEX_SOURCE, /id="heroSpeedResults"/);
+  assert.match(INDEX_SOURCE, /data-i18n="speedPing"/);
+  assert.match(INDEX_SOURCE, /data-i18n="speedDownload"/);
+  assert.match(INDEX_SOURCE, /data-i18n="speedUpload"/);
+  assert.match(ADVANCED_SOURCE, /document\.getElementById\('heroSpeedTestButton'\)[\s\S]*?runSpeedTest/);
+  assert.match(ADVANCED_SOURCE, /result\.icmpPing/);
+  assert.match(ADVANCED_SOURCE, /speedSelectedServer/);
+  assert.match(STYLE_SOURCE, /\.hero-speed-run \{ position: relative; width: 76px; height: 76px;/);
+  assert.match(STYLE_SOURCE, /@media \(max-width: 640px\) \{[\s\S]*?\.hero-speed-card \{ grid-template-columns: 66px/);
+});
+
+test('the network profile labels the PC adapter separately from modem-dependent WAN and cell data', () => {
+  assert.match(INDEX_SOURCE, /id="networkInterfaceValue"/);
+  assert.match(INDEX_SOURCE, /GPON\/XPON WAN[\s\S]*?данные вышки/);
+  assert.match(APP_SOURCE, /networkInterfaceValue\.textContent/);
+  assert.match(APP_SOURCE, /wifi: 'networkInterfaceWifi'/);
+  assert.match(APP_SOURCE, /data-open-secure-dns/);
+  assert.match(ADVANCED_SOURCE, /data-open-secure-dns/);
 });
 
 test('the CSV cell encoder neutralizes spreadsheet formulas while preserving CSV quoting and numbers', () => {

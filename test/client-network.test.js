@@ -261,6 +261,8 @@ test('external profile status note is connected to lookup results and localized 
     ispValue: makeElement(),
     externalIpValue: makeElement(),
     externalProfileNote: makeElement(),
+    networkInterfaceValue: makeElement(),
+    networkInterfaceDetails: makeElement(),
     systemDnsValue: makeElement(),
     upstreamDnsValue: makeElement(),
     refreshNetworkProfileButton: makeElement(),
@@ -297,6 +299,22 @@ test('external profile status note is connected to lookup results and localized 
   context.renderNetworkProfile();
   assert.equal(elements.externalProfileNote.textContent, 'externalProviderUnavailableNote');
   assert.match(elements.externalProfileNote.title, /PROVIDER_NOT_RETURNED/);
+
+  state.networkProfile = {
+    systemDnsServers: [],
+    upstreamResolver: { addresses: [] },
+    networkInterface: {
+      kind: 'cellular',
+      name: 'WWAN',
+      description: 'Yota LTE modem',
+      radioTechnology: '4G / LTE',
+      linkSpeed: '100 Mbps',
+    },
+  };
+  context.renderNetworkProfile();
+  assert.equal(elements.networkInterfaceValue.textContent, 'networkInterfaceCellular');
+  assert.equal(elements.networkInterfaceDetails.textContent, 'WWAN · Yota LTE modem · 4G / LTE · 100 Mbps');
+  assert.equal(elements.networkInterfaceDetails.hidden, false);
 });
 
 test('ping-only stream updates keep prior DNS data and stable server order', () => {
