@@ -66,6 +66,19 @@ test('COMSS resolver catalog includes every previously missing provider without 
     assert.ok(provider, `Missing COMSS provider: ${id}`);
     assert.equal(Array.from(provider.addresses).join('|'), expected.join('|'), `Unexpected resolver addresses for ${id}`);
   }
+  const providerIcons = new Map([
+    ['comss-one', 'comss'],
+    ['controld', 'controld'],
+    ['controld-uncensored', 'controld'],
+    ['alternate-dns', 'alternate-dns'],
+    ['neustar', 'neustar'],
+    ['dnswatch', 'dnswatch'],
+    ['safesurfer', 'safesurfer'],
+    ['freenom', 'freenom'],
+  ]);
+  for (const [id, icon] of providerIcons) {
+    assert.equal(providers.find((provider) => provider.id === id)?.icon, icon, `Provider ${id} should have a dedicated icon asset.`);
+  }
   const neustar = providers.find((provider) => provider.id === 'neustar');
   assert.match(neustar.nameEn, /VeriSign/i, 'The former VeriSign resolver should be identified as the same Neustar endpoint.');
   assert.ok(addresses.size <= 96, 'The default provider catalog must fit within the main DNS-test API limit.');
@@ -80,6 +93,19 @@ test('standard OpenDNS secure endpoints match Cisco documentation', () => {
   assert.deepEqual(Array.from(provider.addressesV6), ['2620:119:35::35', '2620:119:53::53']);
   assert.equal(provider.dohUrl, 'https://dns.opendns.com/dns-query');
   assert.equal(provider.dotHostname, 'dns.opendns.com');
+});
+
+test('Control D uncensored profile includes the tested DNS-filtering bypass endpoints', () => {
+  const provider = readProviderCatalog().find((item) => item.id === 'controld-uncensored');
+  const secureProvider = readSecureDnsCatalog()['controld-uncensored'];
+  assert.ok(provider, 'The Control D uncensored profile must be available in the provider list.');
+  assert.equal(provider.icon, 'controld');
+  assert.match(provider.nameRu, /обход DNS-блокировок/i);
+  assert.deepEqual(Array.from(provider.addresses), ['76.76.2.5', '76.76.10.5']);
+  assert.equal(provider.dohUrl, 'https://freedns.controld.com/uncensored');
+  assert.equal(provider.dotHostname, 'uncensored.freedns.controld.com');
+  assert.equal(secureProvider.dohUrl, provider.dohUrl);
+  assert.equal(secureProvider.dotHostname, provider.dotHostname);
 });
 
 test('browser and server agree on DoH and DoT endpoints for supported providers', () => {

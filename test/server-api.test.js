@@ -76,6 +76,13 @@ test('serves the advanced tools and validates the new API request shapes', async
   assert.equal(gcoreIcon.status, 200);
   assert.match(await gcoreIcon.text(), /<svg/);
 
+  const providerIconNames = ['comss', 'controld', 'alternate-dns', 'neustar', 'dnswatch', 'safesurfer', 'freenom'];
+  const providerIcons = await Promise.all(providerIconNames.map((name) => fetch(`${baseUrl}/icons/${name}.svg`)));
+  for (const icon of providerIcons) {
+    assert.equal(icon.status, 200);
+    assert.match(await icon.text(), /<svg/);
+  }
+
   const oversizedTest = await postJson(baseUrl, '/api/test', {
     servers: Array.from({ length: 97 }, (_, index) => ({ name: `DNS ${index}`, address: `192.0.2.${(index % 250) + 1}` })),
   });

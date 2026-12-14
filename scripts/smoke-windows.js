@@ -146,6 +146,10 @@ async function main() {
     const providerIcon = await get(port, '/icons/cloudflare.svg');
     const gcoreProviderIcon = await get(port, '/icons/gcore.svg');
     const genericProviderIcon = await get(port, '/icons/dns.svg');
+    const additionalProviderIcons = await Promise.all(
+      ['comss', 'controld', 'alternate-dns', 'neustar', 'dnswatch', 'safesurfer', 'freenom']
+        .map((name) => get(port, `/icons/${name}.svg`)),
+    );
     const networkProfile = await get(port, '/api/network-profile');
     const networkProfileData = networkProfile.statusCode === 200 ? JSON.parse(networkProfile.body) : null;
     const streamedTest = await postJson(port, '/api/test', {
@@ -192,7 +196,8 @@ async function main() {
       gcoreProviderIcon.statusCode !== 200 ||
       !gcoreProviderIcon.body.includes('<svg') ||
       genericProviderIcon.statusCode !== 200 ||
-      !genericProviderIcon.body.includes('<svg')
+      !genericProviderIcon.body.includes('<svg') ||
+      additionalProviderIcons.some((icon) => icon.statusCode !== 200 || !icon.body.includes('<svg'))
     ) {
       throw new Error(`Desktop smoke checks failed: API ${info.statusCode}, page ${page.statusCode}, stylesheet ${styles.statusCode}, script ${script.statusCode}.`);
     }

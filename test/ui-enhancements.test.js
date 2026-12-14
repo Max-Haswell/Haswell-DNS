@@ -9,6 +9,7 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const APP_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 const INDEX_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+const STYLE_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
 
 function loadClientChunk(startName, endName, extraGlobals = {}) {
   const findFunction = (name, from = 0) => {
@@ -197,14 +198,60 @@ test('manual cancellation aborts the request and rejects promptly even when the 
   watch.cleanup();
 });
 
-test('copy actions use the clipboard API when available', async () => {
+test('copy actions include DNS addresses and encrypted resolver endpoints', async () => {
   let copied = '';
-  const context = loadClientChunk('copyTextToClipboard', 'copyDnsAddress', {
+  const toasts = [];
+  const context = loadClientChunk('copyTextToClipboard', 'copyBestDnsAddress', {
     navigator: { clipboard: { writeText: async (value) => { copied = value; } } },
+    showToast: (message) => toasts.push(message),
+    t: (key) => key,
   });
 
   await context.copyTextToClipboard('1.1.1.1');
   assert.equal(copied, '1.1.1.1');
+  await context.copyDnsEndpoint('https://freedns.controld.com/uncensored');
+  assert.equal(copied, 'https://freedns.controld.com/uncensored');
+  assert.deepEqual(toasts, ['dnsEndpointCopied']);
+});
+
+test('Control D provider details show copyable DoH/DoT endpoints and a DNS-only filtering caveat', () => {
+  const providerDialogTitle = { textContent: '' };
+  const providerDialogBody = { innerHTML: '' };
+  const providerDialog = { open: false, showModal() { this.open = true; } };
+  const context = loadClientChunk('openProviderDetails', 'markSettingsChanged', {
+    state: { providerDialogProviderId: null, providerDialogCustomAddress: '' },
+    elements: { providerDialogTitle, providerDialogBody, providerDialog },
+    getProviderName: (provider) => provider.nameRu,
+    escapeHtml: (value) => String(value),
+    t: (key, values = {}) => {
+      const text = {
+        copyDnsEndpoint: 'Copy secure DNS endpoint {endpoint}',
+        controlDUncensoredNote: 'May help with DNS-only filtering, not all DPI or IP blocks.',
+      }[key] || key;
+      return text.replace(/\{(\w+)\}/g, (_, name) => String(values[name] || ''));
+    },
+  });
+  context.openProviderDetails({
+    id: 'controld-uncensored',
+    name: 'Control D · uncensored',
+    nameRu: 'Control D · обход DNS-блокировок',
+    addresses: ['76.76.2.5', '76.76.10.5'],
+    dohUrl: 'https://freedns.controld.com/uncensored',
+    dotHostname: 'uncensored.freedns.controld.com',
+  });
+
+  assert.match(providerDialogBody.innerHTML, /data-copy-endpoint="https:\/\/freedns\.controld\.com\/uncensored"/);
+  assert.match(providerDialogBody.innerHTML, /data-copy-endpoint="uncensored\.freedns\.controld\.com"/);
+  assert.match(providerDialogBody.innerHTML, /DNS-only filtering, not all DPI or IP blocks/);
+  assert.equal(providerDialog.open, true);
+});
+
+test('mobile provider cards use one readable column and do not clamp server addresses', () => {
+  assert.match(STYLE_SOURCE, /@media \(max-width: 640px\) \{[\s\S]*?\.provider-grid \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  const addressStyles = STYLE_SOURCE.match(/\.provider-copy small\.provider-addresses \{([^}]+)\}/)?.[1] || '';
+  assert.match(addressStyles, /display: block/);
+  assert.match(addressStyles, /overflow: visible/);
+  assert.doesNotMatch(addressStyles, /line-clamp/);
 });
 
 test('the CSV cell encoder neutralizes spreadsheet formulas while preserving CSV quoting and numbers', () => {

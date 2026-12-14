@@ -18,21 +18,21 @@ const PROVIDERS = [
   { id: 'cleanbrowsing-family', name: 'CleanBrowsing · family', nameRu: 'CleanBrowsing · семейный фильтр', nameEn: 'CleanBrowsing · family filter', short: 'CB', icon: 'cleanbrowsing', addresses: ['185.228.168.168', '185.228.169.168'], addressesV6: ['2a0d:2a00:1::', '2a0d:2a00:2::'], dohUrl: 'https://doh.cleanbrowsing.org/doh/family-filter/', dotHostname: 'family-filter-dns.cleanbrowsing.org' },
   { id: 'cleanbrowsing-adult', name: 'CleanBrowsing · adult', nameRu: 'CleanBrowsing · фильтр контента для взрослых', nameEn: 'CleanBrowsing · adult filter', short: 'CB', icon: 'cleanbrowsing', addresses: ['185.228.168.10', '185.228.169.11'], addressesV6: ['2a0d:2a00:1::1', '2a0d:2a00:2::1'], dohUrl: 'https://doh.cleanbrowsing.org/doh/adult-filter/', dotHostname: 'adult-filter-dns.cleanbrowsing.org' },
   { id: 'comodo', name: 'Comodo', short: 'CS', icon: 'comodo', addresses: ['8.26.56.26', '8.20.247.20'], dohUrl: null, dotHostname: null },
-  { id: 'comss-one', name: 'Comss.one DNS', nameRu: 'Comss.one DNS', nameEn: 'Comss.one DNS', short: 'CO', icon: 'dns', addresses: ['dns.comss.one'], dohUrl: 'https://dns.comss.one/dns-query', dotHostname: 'dns.comss.one' },
+  { id: 'comss-one', name: 'Comss.one DNS', nameRu: 'Comss.one DNS', nameEn: 'Comss.one DNS', short: 'CO', icon: 'comss', addresses: ['dns.comss.one'], dohUrl: 'https://dns.comss.one/dns-query', dotHostname: 'dns.comss.one' },
   { id: 'gcore', name: 'Gcore Public DNS', nameRu: 'Gcore Public DNS', nameEn: 'Gcore Public DNS', short: 'GC', icon: 'gcore', addresses: ['95.85.95.85', '2.56.220.2'], addressesV6: ['2a03:90c0:999d::1', '2a03:90c0:9992::1'], dohUrl: null, dotHostname: null },
-  { id: 'controld', name: 'Control D · unfiltered', nameRu: 'Control D · без фильтрации', nameEn: 'Control D · unfiltered', short: 'CD', icon: 'dns', addresses: ['76.76.2.0', '76.76.10.0'], addressesV6: ['2606:1a40::', '2606:1a40:1::'], dohUrl: 'https://freedns.controld.com/p0', dotHostname: 'p0.freedns.controld.com' },
-  { id: 'controld-malware', name: 'Control D · malware', nameRu: 'Control D · блокировка вредоносных сайтов', nameEn: 'Control D · malware blocking', short: 'CD', icon: 'dns', addresses: ['76.76.2.1', '76.76.10.1'], addressesV6: ['2606:1a40::1', '2606:1a40:1::1'], dohUrl: 'https://freedns.controld.com/p1', dotHostname: 'p1.freedns.controld.com' },
-  { id: 'controld-ads', name: 'Control D · Ads & Tracking', nameRu: 'Control D · реклама и трекеры', nameEn: 'Control D · Ads & Tracking', short: 'CD', icon: 'dns', addresses: ['76.76.2.2', '76.76.10.2'], addressesV6: ['2606:1a40::2', '2606:1a40:1::2'], dohUrl: 'https://freedns.controld.com/p2', dotHostname: 'p2.freedns.controld.com' },
-  { id: 'controld-social', name: 'Control D · social filter', nameRu: 'Control D · фильтр соцсетей', nameEn: 'Control D · social filter', short: 'CD', icon: 'dns', addresses: ['76.76.2.3', '76.76.10.3'], addressesV6: ['2606:1a40::3', '2606:1a40:1::3'], dohUrl: 'https://freedns.controld.com/p3', dotHostname: 'p3.freedns.controld.com' },
-  { id: 'controld-family', name: 'Control D · family', nameRu: 'Control D · родительский контроль', nameEn: 'Control D · family filter', short: 'CD', icon: 'dns', addresses: ['76.76.2.4', '76.76.10.4'], addressesV6: ['2606:1a40::4', '2606:1a40:1::4'], dohUrl: 'https://freedns.controld.com/family', dotHostname: 'family.freedns.controld.com' },
-  { id: 'controld-uncensored', name: 'Control D · uncensored', nameRu: 'Control D · обход DNS-блокировок', nameEn: 'Control D · uncensored', short: 'CD', icon: 'dns', addresses: ['76.76.2.5', '76.76.10.5'], addressesV6: ['2606:1a40::5', '2606:1a40:1::5'], dohUrl: 'https://freedns.controld.com/uncensored', dotHostname: 'uncensored.freedns.controld.com' },
-  { id: 'alternate-dns', name: 'Alternate DNS', nameRu: 'Alternate DNS', nameEn: 'Alternate DNS', short: 'AD', icon: 'dns', addresses: ['44.222.89.164', '76.223.122.150'], dohUrl: null, dotHostname: null },
-  { id: 'neustar', name: 'Neustar UltraDNS · standard (formerly VeriSign)', nameRu: 'Neustar UltraDNS · стандартный (ранее VeriSign)', nameEn: 'Neustar UltraDNS · standard (formerly VeriSign)', short: 'NU', icon: 'dns', addresses: ['64.6.64.6', '64.6.65.6'], addressesV6: ['2620:74:1b::1:1', '2620:74:1c::2:2'], dohUrl: null, dotHostname: null },
-  { id: 'neustar-threat', name: 'Neustar UltraDNS · threat protection', nameRu: 'Neustar UltraDNS · защита от угроз', nameEn: 'Neustar UltraDNS · threat protection', short: 'NU', icon: 'dns', addresses: ['156.154.70.2', '156.154.71.2'], addressesV6: ['2610:a1:1018::2', '2610:a1:1019::2'], dohUrl: null, dotHostname: null },
-  { id: 'neustar-family', name: 'Neustar UltraDNS · family', nameRu: 'Neustar UltraDNS · семейная защита', nameEn: 'Neustar UltraDNS · family protection', short: 'NU', icon: 'dns', addresses: ['156.154.70.3', '156.154.71.3'], addressesV6: ['2610:a1:1018::3', '2610:a1:1019::3'], dohUrl: null, dotHostname: null },
-  { id: 'dnswatch', name: 'DNS.WATCH', nameRu: 'DNS.WATCH', nameEn: 'DNS.WATCH', short: 'DW', icon: 'dns', addresses: ['84.200.69.80', '84.200.70.40'], addressesV6: ['2001:1608:10:25::1c04:b12f', '2001:1608:10:25::9249:d69b'], dohUrl: 'https://resolver2.dns.watch/dns-query', dotHostname: null },
-  { id: 'safesurfer', name: 'Safe Surfer DNS', nameRu: 'Safe Surfer DNS', nameEn: 'Safe Surfer DNS', short: 'SS', icon: 'dns', addresses: ['104.197.28.121', '104.155.237.225'], dohUrl: null, dotHostname: null },
-  { id: 'freenom', name: 'Freenom World DNS', nameRu: 'Freenom World DNS', nameEn: 'Freenom World DNS', short: 'FW', icon: 'dns', addresses: ['80.80.80.80', '80.80.81.81'], dohUrl: null, dotHostname: null },
+  { id: 'controld', name: 'Control D · unfiltered', nameRu: 'Control D · без фильтрации', nameEn: 'Control D · unfiltered', short: 'CD', icon: 'controld', addresses: ['76.76.2.0', '76.76.10.0'], addressesV6: ['2606:1a40::', '2606:1a40:1::'], dohUrl: 'https://freedns.controld.com/p0', dotHostname: 'p0.freedns.controld.com' },
+  { id: 'controld-uncensored', name: 'Control D · uncensored', nameRu: 'Control D · обход DNS-блокировок', nameEn: 'Control D · uncensored', short: 'CD', icon: 'controld', addresses: ['76.76.2.5', '76.76.10.5'], addressesV6: ['2606:1a40::5', '2606:1a40:1::5'], dohUrl: 'https://freedns.controld.com/uncensored', dotHostname: 'uncensored.freedns.controld.com' },
+  { id: 'controld-malware', name: 'Control D · malware', nameRu: 'Control D · блокировка вредоносных сайтов', nameEn: 'Control D · malware blocking', short: 'CD', icon: 'controld', addresses: ['76.76.2.1', '76.76.10.1'], addressesV6: ['2606:1a40::1', '2606:1a40:1::1'], dohUrl: 'https://freedns.controld.com/p1', dotHostname: 'p1.freedns.controld.com' },
+  { id: 'controld-ads', name: 'Control D · Ads & Tracking', nameRu: 'Control D · реклама и трекеры', nameEn: 'Control D · Ads & Tracking', short: 'CD', icon: 'controld', addresses: ['76.76.2.2', '76.76.10.2'], addressesV6: ['2606:1a40::2', '2606:1a40:1::2'], dohUrl: 'https://freedns.controld.com/p2', dotHostname: 'p2.freedns.controld.com' },
+  { id: 'controld-social', name: 'Control D · social filter', nameRu: 'Control D · фильтр соцсетей', nameEn: 'Control D · social filter', short: 'CD', icon: 'controld', addresses: ['76.76.2.3', '76.76.10.3'], addressesV6: ['2606:1a40::3', '2606:1a40:1::3'], dohUrl: 'https://freedns.controld.com/p3', dotHostname: 'p3.freedns.controld.com' },
+  { id: 'controld-family', name: 'Control D · family', nameRu: 'Control D · родительский контроль', nameEn: 'Control D · family filter', short: 'CD', icon: 'controld', addresses: ['76.76.2.4', '76.76.10.4'], addressesV6: ['2606:1a40::4', '2606:1a40:1::4'], dohUrl: 'https://freedns.controld.com/family', dotHostname: 'family.freedns.controld.com' },
+  { id: 'alternate-dns', name: 'Alternate DNS', nameRu: 'Alternate DNS', nameEn: 'Alternate DNS', short: 'AD', icon: 'alternate-dns', addresses: ['44.222.89.164', '76.223.122.150'], dohUrl: null, dotHostname: null },
+  { id: 'neustar', name: 'Neustar UltraDNS · standard (formerly VeriSign)', nameRu: 'Neustar UltraDNS · стандартный (ранее VeriSign)', nameEn: 'Neustar UltraDNS · standard (formerly VeriSign)', short: 'NU', icon: 'neustar', addresses: ['64.6.64.6', '64.6.65.6'], addressesV6: ['2620:74:1b::1:1', '2620:74:1c::2:2'], dohUrl: null, dotHostname: null },
+  { id: 'neustar-threat', name: 'Neustar UltraDNS · threat protection', nameRu: 'Neustar UltraDNS · защита от угроз', nameEn: 'Neustar UltraDNS · threat protection', short: 'NU', icon: 'neustar', addresses: ['156.154.70.2', '156.154.71.2'], addressesV6: ['2610:a1:1018::2', '2610:a1:1019::2'], dohUrl: null, dotHostname: null },
+  { id: 'neustar-family', name: 'Neustar UltraDNS · family', nameRu: 'Neustar UltraDNS · семейная защита', nameEn: 'Neustar UltraDNS · family protection', short: 'NU', icon: 'neustar', addresses: ['156.154.70.3', '156.154.71.3'], addressesV6: ['2610:a1:1018::3', '2610:a1:1019::3'], dohUrl: null, dotHostname: null },
+  { id: 'dnswatch', name: 'DNS.WATCH', nameRu: 'DNS.WATCH', nameEn: 'DNS.WATCH', short: 'DW', icon: 'dnswatch', addresses: ['84.200.69.80', '84.200.70.40'], addressesV6: ['2001:1608:10:25::1c04:b12f', '2001:1608:10:25::9249:d69b'], dohUrl: 'https://resolver2.dns.watch/dns-query', dotHostname: null },
+  { id: 'safesurfer', name: 'Safe Surfer DNS', nameRu: 'Safe Surfer DNS', nameEn: 'Safe Surfer DNS', short: 'SS', icon: 'safesurfer', addresses: ['104.197.28.121', '104.155.237.225'], dohUrl: null, dotHostname: null },
+  { id: 'freenom', name: 'Freenom World DNS', nameRu: 'Freenom World DNS', nameEn: 'Freenom World DNS', short: 'FW', icon: 'freenom', addresses: ['80.80.80.80', '80.80.81.81'], dohUrl: null, dotHostname: null },
 ];
 
 const TRANSLATIONS = {
@@ -419,6 +419,10 @@ const TRANSLATIONS = {
     androidSetupWithDot: 'Настройки → Сеть и Интернет → Частный DNS → Имя хоста поставщика. Введите {hostname}. Это включает DoT; системная настройка Android Private DNS не использует DoH.',
     androidSetupNoDot: 'Для Android Private DNS требуется имя DoT-провайдера. Подтверждённое имя не указано; проверьте актуальную документацию поставщика.',
     encryptionNote: 'Защищённые DNS-адреса могут отличаться от IP обычного DNS. Простая замена IP не включает шифрование.',
+    controlDUncensoredNote: 'Профиль Control D без фильтрации может помочь при блокировках только на уровне DNS. DoH/DoT шифруют DNS-запрос, но это не VPN и не гарантия обхода DPI, блокировки IP или самого DNS-сервера. DNS Pulse проверяет доступность и не меняет системный DNS.',
+    copyDnsEndpoint: 'Скопировать адрес DoH/DoT {endpoint}',
+    dnsEndpointCopied: 'Адрес DoH/DoT скопирован.',
+    dnsEndpointCopyFailed: 'Не удалось скопировать адрес DoH/DoT.',
     customProviderDetails: 'Для пользовательского IP нельзя надёжно определить поддержку DoH/DoT. Уточните у поставщика точный hostname или URL; не угадывайте его.',
     closeDialog: 'Закрыть',
     groupExpand: 'Показать результаты каждого IP',
@@ -809,6 +813,10 @@ const TRANSLATIONS = {
     androidSetupWithDot: 'Settings → Network & Internet → Private DNS → Private DNS provider hostname. Enter {hostname}. This enables DoT; Android Private DNS does not use DoH.',
     androidSetupNoDot: 'Android Private DNS requires a DoT provider hostname. No verified hostname is listed; check the provider’s current documentation.',
     encryptionNote: 'Secure DNS endpoints may differ from the IPs used for standard DNS. Replacing an IP alone does not enable encryption.',
+    controlDUncensoredNote: 'Control D’s uncensored profile may help with DNS-only filtering. DoH/DoT encrypt DNS queries, but they are not a VPN and cannot guarantee bypassing DPI, IP blocks, or blocks on the resolver endpoint. DNS Pulse checks reachability; it does not change system DNS.',
+    copyDnsEndpoint: 'Copy DoH/DoT endpoint {endpoint}',
+    dnsEndpointCopied: 'DoH/DoT endpoint copied.',
+    dnsEndpointCopyFailed: 'Could not copy the DoH/DoT endpoint.',
     customProviderDetails: 'DoH/DoT support cannot be reliably determined from a custom IP. Ask the provider for its exact hostname or URL; do not guess.',
     closeDialog: 'Close',
     groupExpand: 'Show per-IP results',
@@ -1436,7 +1444,12 @@ function openProviderDetails(provider, customAddress = '') {
   const addresses = provider?.addresses || (customAddress ? [customAddress] : []);
   const dohUrl = provider?.dohUrl || '';
   const dotHostname = provider?.dotHostname || '';
-  const encryptedEndpoint = (label, value) => `<div class="provider-protocol-row"><span>${escapeHtml(label)}</span><code>${value ? escapeHtml(value) : escapeHtml(t('endpointNotCatalogued'))}</code></div>`;
+  const encryptedEndpoint = (label, value) => {
+    const content = value
+      ? `<span class="provider-endpoint-value"><code>${escapeHtml(value)}</code><button class="provider-endpoint-copy" type="button" data-copy-endpoint="${escapeHtml(value)}" aria-label="${escapeHtml(t('copyDnsEndpoint', { endpoint: value }))}" title="${escapeHtml(t('copyDnsEndpoint', { endpoint: value }))}">⧉</button></span>`
+      : `<code>${escapeHtml(t('endpointNotCatalogued'))}</code>`;
+    return `<div class="provider-protocol-row"><span>${escapeHtml(label)}</span>${content}</div>`;
+  };
   const addressList = addresses.length
     ? addresses.map((address) => {
       const copyLabel = t('copyDnsAddress', { address });
@@ -1461,6 +1474,7 @@ function openProviderDetails(provider, customAddress = '') {
       ${encryptedEndpoint(t('dohLabel'), dohUrl)}
       ${encryptedEndpoint(t('dotLabel'), dotHostname)}
       <p class="provider-info-muted">${escapeHtml(t(provider ? 'encryptionNote' : 'customProviderDetails'))}</p>
+      ${provider?.id === 'controld-uncensored' ? `<p class="provider-circumvention-note">${escapeHtml(t('controlDUncensoredNote'))}</p>` : ''}
     </section>
     <div class="provider-setup-grid">
       <section class="provider-setup-card"><h3>${escapeHtml(t('windowsSetupTitle'))}</h3><p>${escapeHtml(windowsInstructions)}</p></section>
@@ -2409,6 +2423,15 @@ async function copyTextToClipboard(value) {
   if (!copied) throw new Error('Clipboard unavailable.');
 }
 
+async function copyDnsEndpoint(endpoint) {
+  try {
+    await copyTextToClipboard(endpoint);
+    showToast(t('dnsEndpointCopied'));
+  } catch {
+    showToast(t('dnsEndpointCopyFailed'), true);
+  }
+}
+
 async function copyDnsAddress(address) {
   try {
     await copyTextToClipboard(address);
@@ -3175,6 +3198,11 @@ function bindEvents() {
   elements.exportButton.addEventListener('click', downloadCsv);
   elements.copyBestDnsButton.addEventListener('click', copyBestDnsAddress);
   elements.providerDialogBody.addEventListener('click', (event) => {
+    const endpointButton = event.target.closest('[data-copy-endpoint]');
+    if (endpointButton) {
+      copyDnsEndpoint(endpointButton.dataset.copyEndpoint);
+      return;
+    }
     const copyButton = event.target.closest('[data-copy-address]');
     if (copyButton) copyDnsAddress(copyButton.dataset.copyAddress);
   });
