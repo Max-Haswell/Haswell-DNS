@@ -346,6 +346,19 @@ test('provider names use the tile width while favorite and info actions stack wi
   assert.match(APP_SOURCE, /<div class="provider-actions">[\s\S]*?data-provider-favorite=/);
 });
 
+test('result table keeps server names readable and scrolls instead of collapsing columns', () => {
+  const tableStyles = STYLE_SOURCE.match(/^\.results-table \{([^}]+)\}/m)?.[1] || '';
+  assert.match(tableStyles, /min-width: 700px/);
+  assert.match(tableStyles, /table-layout: fixed/);
+  assert.match(INDEX_SOURCE, /<table class="results-table">/);
+  assert.match(STYLE_SOURCE, /\.table-scroll \{[^}]*overflow-x: auto;/);
+  assert.match(STYLE_SOURCE, /\.results-table th:nth-child\(1\), \.results-table td:nth-child\(1\) \{ width: 27%; \}/);
+  assert.match(STYLE_SOURCE, /\.server-name-copy \{ min-width: 0; flex: 1 1 0;/);
+  assert.match(STYLE_SOURCE, /\.latency-cell \.result-stack-item, \.ip-cell \.result-stack-item \{ white-space: normal; \}/);
+  assert.match(STYLE_SOURCE, /@media \(max-width: 1120px\) \{[\s\S]*?\.workspace \{ grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(STYLE_SOURCE, /@media \(max-width: 640px\) \{[\s\S]*?\.results-table \{ min-width: 630px; \}/);
+});
+
 test('the CSV cell encoder neutralizes spreadsheet formulas while preserving CSV quoting and numbers', () => {
   const context = loadClientChunk('escapeCsvCell', 'downloadCsv');
   assert.equal(context.escapeCsvCell('=HYPERLINK("x";"y")'), '"\'=HYPERLINK(""x"";""y"")"');

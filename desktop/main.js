@@ -129,7 +129,9 @@ if (!app.requestSingleInstanceLock()) {
             const providerLabel = window.DNSPulse?.getInternetProviderLabel;
             const internetProviderParsingWorks = typeof providerLabel === 'function' &&
               providerLabel({ connection: { isp: 'Example ISP' } }) === 'Example ISP' &&
+              providerLabel({ isp: 'Example ISP' }) === 'Example ISP' &&
               providerLabel({ org: 'AS64500 Example Network' }) === 'Example Network' &&
+              providerLabel({ as: 'AS64502 Example Transit' }) === 'Example Transit' &&
               providerLabel({ company: { name: 'Example Company' } }) === 'Example Company' &&
               providerLabel({ connection: { isp: 'unknown', org: 'AS64501 Fallback Carrier' } }) === 'Fallback Carrier' &&
               providerLabel({ org: 'unknown' }) === null;
@@ -155,7 +157,7 @@ if (!app.requestSingleInstanceLock()) {
             const networkValues = () => ['externalIpValue', 'ispValue', 'systemDnsValue', 'upstreamDnsValue']
               .map((id) => document.getElementById(id)?.textContent.trim() || '');
             const isDetecting = (value) => value === 'Определяем…' || value === 'Detecting…';
-            const networkDeadline = Date.now() + 7000;
+            const networkDeadline = Date.now() + 9000;
             while (networkValues().some(isDetecting) && Date.now() < networkDeadline) {
               await new Promise((resolve) => setTimeout(resolve, 100));
             }

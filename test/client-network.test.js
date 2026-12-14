@@ -120,6 +120,8 @@ test('ISP labels are normalized across common public IP lookup response shapes',
   assert.equal(getInternetProviderLabel({ connection: { isp: 'Example ISP' } }), 'Example ISP');
   assert.equal(getInternetProviderLabel({ org: 'AS64500 Example Network' }), 'Example Network');
   assert.equal(getInternetProviderLabel({ company: { name: 'Example Company' } }), 'Example Company');
+  assert.equal(getInternetProviderLabel({ isp: 'Example ISP' }), 'Example ISP');
+  assert.equal(getInternetProviderLabel({ as: 'AS64502 Example Transit' }), 'Example Transit');
   assert.equal(getInternetProviderLabel({ connection: { isp: 'unknown', org: 'AS64501 Fallback Carrier' } }), 'Fallback Carrier');
   assert.equal(getInternetProviderLabel({ org: 'unknown' }), null);
 });
@@ -175,9 +177,45 @@ test('external IP lookups try independent sources concurrently and prefer provid
   assert.equal(state.externalProfileError, null);
 });
 
-test('external IP fallback preserves a found address and explains missing ISP data', async () => {
+test('secondary ISP sources identify the provider when primary profiles return only an IP', async () => {
   const state = {
     profileRequestId: 6,
+    externalIpChecked: false,
+    externalIp: null,
+    externalProfileError: null,
+    internetProvider: null,
+    results: [],
+  };
+  const requested = [];
+  const profiles = new Map([
+    ['https://ipapi.co/json/', { ip: '8.8.8.8' }],
+    ['https://ipwho.is/', { ip: '8.8.8.8' }],
+    ['https://ipinfo.io/json', { ip: '8.8.8.8' }],
+    ['https://api.ipapi.is/', { ip: '8.8.8.8', isp: 'Example ISP' }],
+  ]);
+  const context = loadClientContext('requestJson', 'refreshNetworkProfile', {
+    state,
+    isPublicIpAddress: (address) => address === '8.8.8.8',
+    renderNetworkProfile: () => {},
+    renderNetworkNotice: () => {},
+    fetch: async (url) => {
+      requested.push(url);
+      return { ok: true, status: 200, json: async () => profiles.get(url) };
+    },
+  });
+
+  await context.loadExternalNetworkInfo(6);
+
+  assert.equal(requested.length, 4);
+  assert.equal(state.externalIp, '8.8.8.8');
+  assert.equal(state.internetProvider, 'Example ISP');
+  assert.equal(state.externalProfileError, null);
+  assert.equal(state.externalIpChecked, true);
+});
+
+test('IP-only fallback preserves a found address and explains missing ISP data', async () => {
+  const state = {
+    profileRequestId: 7,
     externalIpChecked: false,
     externalIp: null,
     externalProfileError: null,
@@ -192,18 +230,20 @@ test('external IP fallback preserves a found address and explains missing ISP da
     renderNetworkNotice: () => {},
     fetch: async (url) => {
       requested.push(url);
-      if (url === 'https://ipapi.co/json/' || url === 'https://ipwho.is/') throw new TypeError('Failed to fetch');
-      return { ok: true, status: 200, json: async () => ({ ip: '8.8.8.8' }) };
+      if (url === 'https://api.ipify.org?format=json' || url === 'https://api64.ipify.org?format=json') {
+        return { ok: true, status: 200, json: async () => ({ ip: '8.8.8.8' }) };
+      }
+      throw new TypeError('Failed to fetch');
     },
   });
 
-  await context.loadExternalNetworkInfo(6);
+  await context.loadExternalNetworkInfo(7);
 
-  assert.equal(requested.length, 4);
+  assert.equal(requested.length, 6);
   assert.equal(state.externalIp, '8.8.8.8');
   assert.equal(state.internetProvider, null);
   assert.equal(state.externalProfileError.code, 'ISP_UNAVAILABLE');
-  assert.deepEqual(Array.from(state.externalProfileError.attempts, (attempt) => attempt.errorCode), ['NETWORK_ERROR', 'NETWORK_ERROR']);
+  assert.deepEqual(Array.from(state.externalProfileError.attempts, (attempt) => attempt.errorCode), ['NETWORK_ERROR', 'NETWORK_ERROR', 'NETWORK_ERROR', 'NETWORK_ERROR']);
   assert.equal(state.externalIpChecked, true);
 });
 

@@ -73,7 +73,7 @@ const TRANSLATIONS = {
     externalProfileTimeoutNote: 'Сервисы определения IP не ответили вовремя; проверьте интернет, DNS и доступ к HTTPS.',
     externalProfileNetworkNote: 'Не удалось подключиться к сервисам определения IP; возможны фильтрация, DNS или временная недоступность.',
     externalProfileInvalidNote: 'Сервисы ответили, но не вернули корректный публичный IP.',
-    externalProviderUnavailableNote: 'IP найден, но сервисы не вернули название провайдера. VPN или мобильный NAT могут скрывать его.',
+    externalProviderUnavailableNote: 'IP найден, но источники не вернули название провайдера. Это может быть ограничением базы или сетевого пути, а не отсутствием интернета.',
     systemDnsLabel: 'DNS в настройках Windows',
     systemDnsEmpty: 'Не найдены в настройках ОС',
     upstreamDnsLabel: 'Внешний DNS-резолвер',
@@ -502,7 +502,7 @@ const TRANSLATIONS = {
     externalProfileTimeoutNote: 'IP lookup services did not respond in time; check connectivity, DNS, and HTTPS access.',
     externalProfileNetworkNote: 'Could not connect to IP lookup services; filtering, DNS, or a temporary outage may be involved.',
     externalProfileInvalidNote: 'The services responded but did not return a valid public IP.',
-    externalProviderUnavailableNote: 'IP was found, but the services did not identify the provider. A VPN or mobile NAT may hide it.',
+    externalProviderUnavailableNote: 'IP was found, but the lookup sources did not identify the provider. This may reflect a database or network-path limitation, not a lack of internet access.',
     systemDnsLabel: 'DNS configured in Windows',
     systemDnsEmpty: 'No DNS servers found in OS settings',
     upstreamDnsLabel: 'External recursive resolver',
@@ -3248,7 +3248,7 @@ function getInternetProviderLabel(profile) {
   const connection = profile?.connection && typeof profile.connection === 'object' ? profile.connection : {};
   const company = profile?.company && typeof profile.company === 'object' ? profile.company : {};
   const asn = profile?.asn && typeof profile.asn === 'object' ? profile.asn : {};
-  for (const candidate of [connection.isp, connection.org, profile?.org, company.name, asn.name, asn.org]) {
+  for (const candidate of [connection.isp, profile?.isp, connection.org, profile?.org, company.name, asn.name, asn.org, profile?.as]) {
     if (typeof candidate !== 'string' || !candidate.trim()) continue;
     const cleaned = candidate.trim().replace(/^AS\s*\d+\s*/i, '').replace(/\s*\(AS\s*\d+\)$/i, '').trim();
     if (cleaned && !/^(?:unknown|n\/a|not available|none|-)$/i.test(cleaned)) return cleaned;
@@ -3287,19 +3287,29 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
   renderNetworkProfile();
   let totalTimer;
   try {
-    const providerSources = [
+    const primaryProviderSources = [
       { id: 'ipapi.co', url: 'https://ipapi.co/json/', kind: 'provider' },
       { id: 'ipwho.is', url: 'https://ipwho.is/', kind: 'provider' },
+    ];
+    const secondaryProviderSources = [
+      { id: 'ipinfo.io', url: 'https://ipinfo.io/json', kind: 'provider' },
+      { id: 'api.ipapi.is', url: 'https://api.ipapi.is/', kind: 'provider' },
     ];
     const ipSources = [
       { id: 'api.ipify.org', url: 'https://api.ipify.org?format=json', kind: 'ip' },
       { id: 'api64.ipify.org', url: 'https://api64.ipify.org?format=json', kind: 'ip' },
     ];
     const lookup = (async () => {
-      const providerResults = await Promise.all(providerSources.map(lookupExternalNetworkSource));
-      const providerCandidate = providerResults.find((result) => result.address && result.providerName)
-        || providerResults.find((result) => result.address);
+      const primaryResults = await Promise.all(primaryProviderSources.map(lookupExternalNetworkSource));
+      const primaryEnriched = primaryResults.find((result) => result.address && result.providerName);
+      if (primaryEnriched) return { candidate: primaryEnriched, providerResults: primaryResults, results: primaryResults };
+
+      const secondaryResults = await Promise.all(secondaryProviderSources.map(lookupExternalNetworkSource));
+      const providerResults = [...primaryResults, ...secondaryResults];
+      const enrichedCandidate = providerResults.find((result) => result.address && result.providerName);
+      const providerCandidate = enrichedCandidate || providerResults.find((result) => result.address);
       if (providerCandidate) return { candidate: providerCandidate, providerResults, results: providerResults };
+
       const ipResults = await Promise.all(ipSources.map(lookupExternalNetworkSource));
       return {
         candidate: ipResults.find((result) => result.address) || null,
@@ -3308,7 +3318,7 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
       };
     })();
     const deadline = new Promise((_, reject) => {
-      totalTimer = setTimeout(() => reject(Object.assign(new Error('Public profile lookup timed out.'), { code: 'LOOKUP_TIMEOUT' })), 4800);
+      totalTimer = setTimeout(() => reject(Object.assign(new Error('Public profile lookup timed out.'), { code: 'LOOKUP_TIMEOUT' })), 7000);
     });
     const { candidate, providerResults, results } = await Promise.race([lookup, deadline]);
     if (!candidate) {
@@ -3356,7 +3366,7 @@ async function refreshNetworkProfile() {
   state.internetProvider = null;
   renderNetworkProfile();
   const requestId = ++state.profileRequestId;
-  armNetworkProfileDeadline(requestId, 6000);
+  armNetworkProfileDeadline(requestId, 7500);
   try {
     await Promise.allSettled([loadNetworkProfile(requestId), loadExternalNetworkInfo(requestId)]);
   } finally {
