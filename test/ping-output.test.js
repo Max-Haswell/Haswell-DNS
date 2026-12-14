@@ -69,6 +69,41 @@ test('uses a successful ping exit code when the output code page is unknown', ()
   assert.equal(result.attempts, 3);
 });
 
+test('preserves packet-level loss order and reports p95 and mean jitter for ping series', () => {
+  const output = Buffer.from([
+    '64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=10.0 ms',
+    'Request timed out.',
+    '64 bytes from 1.1.1.1: icmp_seq=3 ttl=57 time=30.0 ms',
+  ].join('\n'));
+  const result = createPingResult(null, output, 3, 'linux');
+
+  assert.equal(result.replies, 2);
+  assert.ok(result.p95Ms > 28 && result.p95Ms < 30);
+  assert.equal(result.meanJitterMs, 20);
+  assert.deepEqual(result.packetSamples.map(({ sequence, received }) => ({ sequence, received })), [
+    { sequence: 1, received: true },
+    { sequence: 2, received: false },
+    { sequence: 3, received: true },
+  ]);
+});
+
+test('parses macOS request-timeout lines as ordered packet losses', () => {
+  const output = Buffer.from([
+    '64 bytes from 1.1.1.1: icmp_seq=0 ttl=57 time=10.1 ms',
+    'Request timeout for icmp_seq 1',
+    '64 bytes from 1.1.1.1: icmp_seq=2 ttl=57 time=20.1 ms',
+  ].join('\n'));
+  const result = createPingResult(null, output, 3, 'darwin');
+
+  assert.equal(result.replies, 2);
+  assert.ok(Math.abs(result.lossPercent - (100 / 3)) < 0.0001);
+  assert.deepEqual(result.packetSamples.map(({ sequence, received }) => ({ sequence, received })), [
+    { sequence: 0, received: true },
+    { sequence: 1, received: false },
+    { sequence: 2, received: true },
+  ]);
+});
+
 test('does not treat a failed ping process as a reply', () => {
   const error = Object.assign(new Error('ping exited with status 1'), { code: 1 });
   const result = createPingResult(error, Buffer.from('Request timed out.\r\n'), 1, 'win32');

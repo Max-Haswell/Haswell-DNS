@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const { quantile } = require('../lib/statistics');
 
 const ROOT = path.join(__dirname, '..');
 const APP_SOURCE = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
@@ -780,7 +781,7 @@ test('speed selectors label loading, empty and error states and never treat fail
 });
 
 test('the speed panel exposes persisted test settings, repeat plans, comparisons, and client context', () => {
-  for (const option of ['ipFamily', 'streamCount', 'maxDataMb', 'repeatCount']) {
+  for (const option of ['ipFamily', 'streamCount', 'maxDataMb', 'repeatCount', 'speedMode']) {
     assert.match(ADVANCED_SOURCE, new RegExp(`data-speed-option=\\"${option}\\"`));
   }
   for (const action of ['streams', 'families', 'servers']) {
@@ -794,6 +795,37 @@ test('the speed panel exposes persisted test settings, repeat plans, comparisons
   assert.match(ADVANCED_SOURCE, /shouldPinServer/);
   assert.match(ADVANCED_SOURCE, /speedServersPromise/);
   assert.match(ADVANCED_SOURCE, /maxEventLoopLagMs = Math\.max/);
+  assert.match(ADVANCED_SOURCE, /id="speedFullDuplex"/);
+  assert.match(ADVANCED_SOURCE, /id="speedCustomServerUrl"/);
+  assert.match(ADVANCED_SOURCE, /speedFamilyCommonServer/);
+  assert.match(ADVANCED_SOURCE, /speedScheduleEnabled/);
+  assert.match(ADVANCED_SOURCE, /renderSpeedTimeOfDayChart/);
+  assert.match(ADVANCED_SOURCE, /speedConnectionTimings/);
+  assert.match(ADVANCED_SOURCE, /speedServerCustom/);
+  assert.match(ADVANCED_SOURCE, /const isCustom = result\.serverSelection === 'custom'/);
+  assert.match(ADVANCED_SOURCE, /const diagnosticNote = tr\(isFallback \? 'speedDiagnosticFallback' : \(isCustom \? 'speedDiagnosticCustom'/);
+  assert.match(APP_SOURCE, /speedDiagnosticCustom/);
+});
+
+test('Ping Lab exposes continuous ICMP/TCP probes, dual-stack, MTU, route and alert export controls', () => {
+  for (const id of ['pingDuration', 'pingFamily', 'pingPacketSize', 'pingSourceAddress', 'pingCheckRateLimit', 'pingCheckMtu', 'pingIncludeTrace', 'pingAlertP95', 'pingAlertLoss', 'pingLabEvents']) {
+    assert.match(ADVANCED_SOURCE, new RegExp(`id=\\"${id}\\"`));
+  }
+  for (const key of ['pingLossStreak', 'pingRouteChanged', 'pingTraceCaveat', 'pingAlertHigh', 'pingAlertRecovered']) {
+    assert.equal((ADVANCED_SOURCE.match(new RegExp(`\\b${key}:`, 'g')) || []).length, 2, `${key} should have RU and EN text`);
+  }
+  assert.match(ADVANCED_SOURCE, /targets: selected/);
+  assert.match(ADVANCED_SOURCE, /includeMtuSweep/);
+  assert.match(ADVANCED_SOURCE, /function escapePingEventCsvCell/);
+  assert.match(ADVANCED_SOURCE, /function describePingLabRoute/);
+  const comparisonStart = ADVANCED_SOURCE.indexOf('  async function runSpeedComparison(');
+  const comparisonEnd = ADVANCED_SOURCE.indexOf('  function renderMonitor(', comparisonStart);
+  assert.ok(comparisonStart >= 0 && comparisonEnd > comparisonStart);
+  const comparisonSource = ADVANCED_SOURCE.slice(comparisonStart, comparisonEnd);
+  assert.match(comparisonSource, /\/api\/speed-test\/catalog/);
+  assert.doesNotMatch(comparisonSource, /loadSpeedTestServers/);
+  assert.match(ADVANCED_SOURCE, /speedComparisonTrafficBudget/);
+  assert.match(ADVANCED_SOURCE, /totalTrafficBudgetBytes/);
 });
 
 test('browser speed diagnostics preserve initial visibility and ignore hidden-tab time when measuring event-loop lag', () => {
@@ -840,6 +872,69 @@ test('browser speed diagnostics preserve initial visibility and ignore hidden-ta
   assert.equal(afterBackgroundInterval.maxEventLoopLagMs, 0);
 });
 
+test('Ping Lab target catalog includes the selected DNS node even after the system-target list', () => {
+  const start = ADVANCED_SOURCE.indexOf('  function getPingLabCatalog(');
+  const end = ADVANCED_SOURCE.indexOf('  function renderPingTargets(', start);
+  assert.ok(start >= 0 && end > start);
+  const selectedResolvers = Array.from({ length: 96 }, (_, index) => ({ name: `Selected ${index}`, address: `192.0.2.${index + 1}` }));
+  const context = vm.createContext({
+    state: { pingLab: { catalog: Array.from({ length: 12 }, (_, index) => ({ address: `198.51.100.${index + 1}`, kind: 'reference' })) } },
+    app: { getSelectedServers: () => selectedResolvers },
+  });
+  vm.runInContext(ADVANCED_SOURCE.slice(start, end), context, { filename: 'public/advanced.js' });
+  const targets = context.getPingLabCatalog();
+  assert.equal(targets.length, 108);
+  assert.ok(targets.some((target) => target.address === '192.0.2.96' && target.kind === 'selected-resolver'));
+});
+
+test('Ping Lab alerts use the rolling 60-sample P95/loss window and report recovery', () => {
+  const start = ADVANCED_SOURCE.indexOf('  function evaluatePingLabAlert(');
+  const end = ADVANCED_SOURCE.indexOf('  function handlePingLabSample(', start);
+  assert.ok(start >= 0 && end > start);
+  const state = { pingLab: { alertP95Ms: 50, alertLossPercent: 10, alertStates: {} } };
+  const events = [];
+  const percentile = (values, p) => quantile(values, p / 100);
+  const context = vm.createContext({
+    state,
+    percentile,
+    number: (value) => String(value),
+    tr: (key) => key,
+    makePingLabEvent: (...event) => events.push(event),
+  });
+  vm.runInContext(ADVANCED_SOURCE.slice(start, end), context, { filename: 'public/advanced.js' });
+  const highLatency = Array.from({ length: 60 }, (_, index) => ({ received: true, ms: index < 50 ? 20 : 120 }));
+  context.evaluatePingLabAlert('gateway-auto', 'Gateway', highLatency);
+  context.evaluatePingLabAlert('gateway-auto', 'Gateway', highLatency);
+  assert.equal(events.length, 1, 'A continuing alert should not create duplicate transitions.');
+  assert.equal(events[0][1], 'pingAlertHigh');
+  context.evaluatePingLabAlert('gateway-auto', 'Gateway', Array.from({ length: 60 }, () => ({ received: true, ms: 20 })));
+  assert.equal(events.length, 2);
+  assert.equal(events[1][1], 'pingAlertRecovered');
+
+  state.pingLab.alertStates = {};
+  const highLoss = Array.from({ length: 60 }, (_, index) => ({ received: index >= 7, ms: index >= 7 ? 20 : null }));
+  context.evaluatePingLabAlert('gateway-auto', 'Gateway', highLoss);
+  assert.equal(events.length, 3);
+  assert.ok(events[2][2].includes('11.666'));
+  state.pingLab.alertStates = {};
+  context.evaluatePingLabAlert('gateway-auto', 'Gateway', [
+    ...Array.from({ length: 5 }, () => ({ received: true, ms: 500 })),
+    ...Array.from({ length: 60 }, () => ({ received: true, ms: 20 })),
+  ]);
+  assert.equal(events.length, 3, 'Samples older than the rolling 60-point window must not trigger an alert.');
+});
+
+test('Ping Lab CSV cells neutralize spreadsheet formulas and encode quotes', () => {
+  const start = ADVANCED_SOURCE.indexOf('  function escapePingEventCsvCell(');
+  const end = ADVANCED_SOURCE.indexOf('  function exportPingLabEvents(', start);
+  assert.ok(start >= 0 && end > start);
+  const context = vm.createContext({});
+  vm.runInContext(ADVANCED_SOURCE.slice(start, end), context, { filename: 'public/advanced.js' });
+  assert.equal(context.escapePingEventCsvCell('=HYPERLINK("x")'), '"\'=HYPERLINK(""x"")"');
+  assert.equal(context.escapePingEventCsvCell('  @SUM(1,2)'), '"\'  @SUM(1,2)"');
+  assert.equal(context.escapePingEventCsvCell('DNS, resolver'), '"DNS, resolver"');
+});
+
 test('speed repeats aggregate medians, ranges, payloads, and diagnostics without inheriting failed-transfer errors', () => {
   const median = (values) => {
     const sorted = values.filter(Number.isFinite).slice().sort((a, b) => a - b);
@@ -847,10 +942,11 @@ test('speed repeats aggregate medians, ranges, payloads, and diagnostics without
     const middle = Math.floor(sorted.length / 2);
     return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
   };
-  const start = ADVANCED_SOURCE.indexOf('  function aggregateSpeedResults(');
+  const start = ADVANCED_SOURCE.indexOf('  function confidenceInterval95(');
   const end = ADVANCED_SOURCE.indexOf('  function makeSpeedTestBody(', start);
   assert.ok(start >= 0 && end > start);
-  const context = vm.createContext({ median });
+  const percentile = (values, p) => quantile(values, p / 100);
+  const context = vm.createContext({ median, percentile, state: { speedDataLimitMb: 25 } });
   vm.runInContext(ADVANCED_SOURCE.slice(start, end), context, { filename: 'public/advanced.js' });
   const passes = [
     { latencyMs: 30, downloadMbps: null, uploadMbps: 10, downloadBytes: 0, uploadBytes: 50, totalDataBytes: 100, dataLimitBytes: 25, icmpPing: { ms: 4, reachable: true }, serverCpuPercent: 10, clientDiagnostics: { hiddenDuring: false, maxEventLoopLagMs: 20 }, download: { ok: false, error: 'NETWORK_ERROR', bytes: 0, completedStreams: 0, streams: 1, targetBytes: 100 }, upload: { ok: true, error: null, bytes: 50, completedStreams: 1, streams: 1, targetBytes: 50 }, latency: { underDownloadLoad: { ms: 60 }, underUploadLoad: { ms: 70 }, afterLoad: { ms: 40 } } },
@@ -860,14 +956,26 @@ test('speed repeats aggregate medians, ranges, payloads, and diagnostics without
   const result = context.aggregateSpeedResults(passes);
 
   assert.equal(result.downloadMbps, 30);
-  assert.deepEqual(JSON.parse(JSON.stringify(result.repeatRange.download)), { min: 20, max: 40, median: 30 });
+  const downloadRange = JSON.parse(JSON.stringify(result.repeatRange.download));
+  downloadRange.ci95.low = Number(downloadRange.ci95.low.toFixed(1));
+  downloadRange.ci95.high = Number(downloadRange.ci95.high.toFixed(1));
+  assert.deepEqual(downloadRange, {
+    min: 20,
+    max: 40,
+    median: 30,
+    p10: 22,
+    p90: 38,
+    ci95: { low: 10.4, high: 49.6, n: 2, method: 'normal-approximation' },
+    sampleCount: 2,
+  });
   assert.equal(result.download.error, 'PARTIAL_TRANSFER');
   assert.equal(result.uploadMbps, 20);
   assert.equal(result.latencyMs, 50);
   assert.equal(result.downloadBytes, 500);
   assert.equal(result.uploadBytes, 300);
   assert.equal(result.totalDataBytes, 950);
-  assert.equal(result.dataLimitBytes, 75);
+  assert.equal(result.dataLimitBytes, 25_000_000);
+  assert.ok(result.totalDataBytes <= result.dataLimitBytes);
   assert.equal(result.serverCpuPercent, 30);
   assert.equal(result.clientDiagnostics.hiddenDuring, true);
   assert.equal(result.clientDiagnostics.maxEventLoopLagMs, 220);

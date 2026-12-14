@@ -58,12 +58,58 @@ test('serves the advanced tools and validates the new API request shapes', async
   assert.match(await home.text(), /advanced\.js/);
   assert.equal(advanced.status, 200);
   assert.match(advanced.headers.get('content-type'), /javascript/);
-  assert.match(await advanced.text(), /DNS over TLS|DoH \/ DoT|DoH/);
+  const advancedSource = await advanced.text();
+  assert.match(advancedSource, /DNS over TLS|DoH \/ DoT|DoH/);
+  assert.match(advancedSource, /domainLabTitle/);
+  assert.match(advancedSource, /domain-tools\/audit/);
+  assert.match(advancedSource, /domain-export-package/);
 
   const family = await postJson(baseUrl, '/api/address-family-test', {
     servers: [{ address: '1.1.1.1', family: 5 }],
   });
   assert.equal(family.status, 400);
+
+  const [networkRoutes, dnsEnvironment, pingTargets, speedServerCatalog] = await Promise.all([
+    fetch(`${baseUrl}/api/network-routes`),
+    fetch(`${baseUrl}/api/dns-environment`),
+    fetch(`${baseUrl}/api/ping-lab/targets`),
+    fetch(`${baseUrl}/api/speed-test/catalog`),
+  ]);
+  assert.equal(networkRoutes.status, 200);
+  const routeProfile = await networkRoutes.json();
+  assert.equal(typeof routeProfile.checkedAt, 'string');
+  assert.ok(routeProfile.routes === null || typeof routeProfile.routes === 'object');
+  assert.equal(dnsEnvironment.status, 200);
+  const environment = await dnsEnvironment.json();
+  assert.ok(Array.isArray(environment.configuredDnsServers));
+  assert.ok(Array.isArray(environment.localAddresses));
+  assert.equal(typeof environment.vpnLikelyActive, 'boolean');
+  assert.match(environment.limitation, /browser-specific secure-DNS/i);
+  assert.equal(pingTargets.status, 200);
+  const pingCatalog = await pingTargets.json();
+  assert.ok(Array.isArray(pingCatalog.targets));
+  assert.ok(pingCatalog.targets.some((target) => target.address === '1.1.1.1'));
+  assert.ok(Array.isArray(pingCatalog.localAddresses));
+  assert.equal(speedServerCatalog.status, 200);
+  const speedCatalog = await speedServerCatalog.json();
+  assert.ok(Array.isArray(speedCatalog.servers));
+  assert.ok(speedCatalog.servers.length >= 2);
+  assert.ok(speedCatalog.servers.every((server) => typeof server.id === 'string'));
+
+  const invalidPingDuration = await postJson(baseUrl, '/api/ping-lab', {
+    targets: ['1.1.1.1'], durationSec: 10,
+  });
+  assert.equal(invalidPingDuration.status, 400);
+  const invalidPingFamily = await postJson(baseUrl, '/api/ping-lab', {
+    targets: ['1.1.1.1'], family: 'ipv5',
+  });
+  assert.equal(invalidPingFamily.status, 400);
+  if (pingCatalog.localAddresses.length) {
+    const invalidPingCompareBinding = await postJson(baseUrl, '/api/ping-lab', {
+      targets: ['one.one.one.one'], family: 'compare', sourceAddress: pingCatalog.localAddresses[0].address,
+    });
+    assert.equal(invalidPingCompareBinding.status, 400);
+  }
 
   const invalidTransportMode = await postJson(baseUrl, '/api/test', {
     servers: [{ address: '1.1.1.1' }],
@@ -116,11 +162,38 @@ test('serves the advanced tools and validates the new API request shapes', async
 
   const invalidSpeedOptions = await postJson(baseUrl, '/api/speed-test/stream', { streamCount: 3, maxDataMb: 80 });
   assert.equal(invalidSpeedOptions.status, 400);
+  const invalidSpeedMode = await postJson(baseUrl, '/api/speed-test/stream', { speedMode: 'turbo' });
+  assert.equal(invalidSpeedMode.status, 400);
+  const invalidSpeedBudget = await postJson(baseUrl, '/api/speed-test/stream', { maxDataMb: 25, budgetBytes: 4_999_999 });
+  assert.equal(invalidSpeedBudget.status, 400);
+  const invalidCustomSpeedServer = await postJson(baseUrl, '/api/speed-test/stream', { customServerUrl: 'http://speed.example.test/' });
+  assert.equal(invalidCustomSpeedServer.status, 400);
+  const invalidFullDuplex = await postJson(baseUrl, '/api/speed-test/stream', { fullDuplex: 'yes' });
+  assert.equal(invalidFullDuplex.status, 400);
 
   const invalidRouterHost = await postJson(baseUrl, '/api/router-profile', {
     host: '8.8.8.8', protocol: 'http', port: 49000, username: 'admin', password: 'secret',
   });
   assert.equal(invalidRouterHost.status, 400);
+
+  const invalidDomainAudit = await postJson(baseUrl, '/api/domain-tools/audit', { domain: 'localhost' });
+  assert.equal(invalidDomainAudit.status, 400);
+  const invalidDomainAuditType = await postJson(baseUrl, '/api/domain-tools/audit', { domain: 'example.com', recordType: 'AXFR' });
+  assert.equal(invalidDomainAuditType.status, 400);
+  const invalidDomainResolverGroup = await postJson(baseUrl, '/api/domain-tools/audit', { domain: 'example.com', lanResolvers: ['hostname.example'] });
+  assert.equal(invalidDomainResolverGroup.status, 400);
+  const invalidDomainSelector = await postJson(baseUrl, '/api/domain-tools/audit', { domain: 'example.com', dkimSelector: 'bad.selector' });
+  assert.equal(invalidDomainSelector.status, 400);
+  const invalidDomainTimeout = await postJson(baseUrl, '/api/domain-tools/audit', { domain: 'example.com', timeoutMs: 20_000 });
+  assert.equal(invalidDomainTimeout.status, 400);
+  const invalidDnsSnapshot = await postJson(baseUrl, '/api/domain-tools/snapshot', { domain: 'example.com', types: ['AXFR'] });
+  assert.equal(invalidDnsSnapshot.status, 400);
+  const invalidFailover = await postJson(baseUrl, '/api/domain-tools/failover', { domain: 'example.com', resolvers: ['not-an-ip'] });
+  assert.equal(invalidFailover.status, 400);
+  const invalidFailoverType = await postJson(baseUrl, '/api/domain-tools/failover', { domain: 'example.com', resolvers: ['1.1.1.1'], recordType: 'AXFR' });
+  assert.equal(invalidFailoverType.status, 400);
+  const unconfirmedAxfr = await postJson(baseUrl, '/api/domain-tools/axfr', { domain: 'example.com' });
+  assert.equal(unconfirmedAxfr.status, 400);
 
   const resolverIcon = await fetch(`${baseUrl}/icons/dns.svg`);
   assert.equal(resolverIcon.status, 200);

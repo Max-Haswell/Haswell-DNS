@@ -335,3 +335,56 @@ test('keeps the truncated UDP result and reports the failed TCP retry', async ()
   assert.equal(result.tcpFallback.responded, false);
   assert.equal(result.tcpFallback.errorCode, 'ECONNREFUSED');
 });
+
+function loadTlsCertificateDetails() {
+  const start = SERVER_SOURCE.indexOf('function getTlsCertificateDetails(');
+  const end = SERVER_SOURCE.indexOf('\nfunction inspectTlsCertificate(', start);
+  assert.notEqual(start, -1, 'Missing getTlsCertificateDetails');
+  assert.notEqual(end, -1, 'Missing inspectTlsCertificate after certificate helper');
+  const context = vm.createContext({ tls: require('node:tls'), Date });
+  vm.runInContext(SERVER_SOURCE.slice(start, end), context, { filename: 'server.js' });
+  return context.getTlsCertificateDetails;
+}
+
+test('TLS certificate diagnostics include SAN, trust chain, issuer, dates, and hostname mismatch', () => {
+  const getTlsCertificateDetails = loadTlsCertificateDetails();
+  const root = {
+    subject: { CN: 'Example Root CA' },
+    issuer: { CN: 'Example Root CA' },
+    valid_from: new Date(Date.now() - 86_400_000).toUTCString(),
+    valid_to: new Date(Date.now() + 365 * 86_400_000).toUTCString(),
+    fingerprint256: 'AA:BB:CC:DD',
+  };
+  root.issuerCertificate = root;
+  const leaf = {
+    subject: { CN: 'resolver.example.com' },
+    issuer: { CN: 'Example Root CA' },
+    subjectaltname: 'DNS:resolver.example.com, DNS:*.example.net',
+    valid_from: new Date(Date.now() - 86_400_000).toUTCString(),
+    valid_to: new Date(Date.now() + 30 * 86_400_000).toUTCString(),
+    fingerprint256: '11:22:33:44',
+    issuerCertificate: root,
+  };
+  const details = getTlsCertificateDetails({
+    authorized: true,
+    authorizationError: null,
+    getPeerCertificate: () => leaf,
+  }, 'resolver.example.com');
+  assert.equal(details.valid, true);
+  assert.equal(details.hostnameValid, true);
+  assert.equal(details.chainValid, true);
+  assert.equal(details.chainLength, 2);
+  assert.deepEqual(Array.from(details.subjectAltNames), ['DNS:resolver.example.com', 'DNS:*.example.net']);
+  assert.equal(details.issuer, 'Example Root CA');
+  assert.equal(details.fingerprint256, '11:22:33:44');
+
+  const mismatch = getTlsCertificateDetails({
+    authorized: false,
+    authorizationError: 'ERR_TLS_CERT_ALTNAME_INVALID',
+    getPeerCertificate: () => leaf,
+  }, 'wrong.example.org');
+  assert.equal(mismatch.valid, false);
+  assert.equal(mismatch.hostnameValid, false);
+  assert.equal(mismatch.chainValid, true);
+  assert.equal(mismatch.hostnameError, 'ERR_TLS_CERT_ALTNAME_INVALID');
+});

@@ -159,6 +159,7 @@ async function main() {
       servers: [{ name: 'Timeout smoke test', address: '192.0.2.1' }],
       settings: { domain: 'example.com', recordType: 'A', timeoutMs: 1000, attempts: 1, concurrency: 1, mode: 'dns' },
     }, 20_000);
+    const unconfirmedAxfr = await postJson(port, '/api/domain-tools/axfr', { domain: 'example.com' });
     const streamedEvents = streamedTest.body.trim().split(/\r?\n/).map((line) => JSON.parse(line));
     const infoData = info.statusCode === 200 ? JSON.parse(info.body) : null;
 
@@ -191,6 +192,13 @@ async function main() {
       advancedScript.statusCode !== 200 ||
       !advancedScript.body.includes('historyDnsChart') ||
       !advancedScript.body.includes('/api/secure-dns-test') ||
+      !advancedScript.body.includes('domainLabTitle') ||
+      !advancedScript.body.includes('/api/domain-tools/audit') ||
+      !advancedScript.body.includes('/api/domain-tools/failover') ||
+      !advancedScript.body.includes('/api/domain-tools/axfr') ||
+      !advancedScript.body.includes('domainAxfrConfirmed') ||
+      !styles.body.includes('.advanced-domain-grid') ||
+      unconfirmedAxfr.statusCode !== 400 ||
       appIcon.statusCode !== 200 ||
       !appIcon.body.includes('<svg') ||
       providerIcon.statusCode !== 200 ||
@@ -224,7 +232,7 @@ async function main() {
       throw new Error(`DNS test did not stream a complete bounded result: HTTP ${streamedTest.statusCode}; events ${streamTypes.join(',') || '(none)'}.`);
     }
 
-    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, resolved every network-profile loading state, completed its first automatic DNS test, loaded provider icons, streamed a DNS timeout result, and served the versioned local API successfully.');
+    console.log('Portable Windows desktop app opened its embedded UI, switched RU/EN, resolved every network-profile loading state, completed its first automatic DNS test, loaded provider icons, streamed a DNS timeout result, enforced the AXFR consent gate, and served the versioned local API successfully.');
   } finally {
     await stopChild(child);
     try {
