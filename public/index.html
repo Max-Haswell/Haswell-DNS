@@ -21,6 +21,11 @@
         <span id="appVersion" class="brand-version" title="Версия приложения" data-i18n-title="versionTitle">v…</span>
         <span class="brand-author">Автор: Max_Haswell</span>
       </a>
+      <div class="update-controls" role="group" aria-label="Проверка обновлений" data-i18n-aria="updateControlsLabel">
+        <span id="updateStatus" class="update-status" role="status" aria-live="polite" data-i18n="updateCheckStarting">Проверяем обновления…</span>
+        <button id="checkUpdatesButton" class="update-check-button" type="button" title="Проверить обновления" aria-label="Проверить обновления" data-i18n-title="checkForUpdates" data-i18n-aria="checkForUpdates">↻</button>
+        <button id="openReleasesButton" class="update-release-button" type="button" data-i18n="openUpdateRelease" hidden>Открыть релиз</button>
+      </div>
       <div class="topbar-right">
         <span class="local-badge"><span class="badge-dot"></span><span data-i18n="localDiagnostic">Локальная диагностика</span></span>
         <span class="topbar-divider" aria-hidden="true"></span>

@@ -124,6 +124,8 @@ async function main() {
     if (!marker.defaultConcurrencyWorks) throw new Error('The fresh desktop profile did not select the faster 16-server default.');
     if (!marker.versionVisible) throw new Error(`The app version is not shown in the desktop UI (API expected ${marker.expectedVersion || 'none'}, UI displayed ${marker.displayedVersion || 'empty'}).`);
     if (!marker.externalIpVisible) throw new Error('The public IP field is missing from the desktop UI.');
+    if (!marker.updateControlsVisible) throw new Error('The desktop update-check status and manual controls are missing.');
+    if (!marker.updateBridgeAvailable) throw new Error('The secure preload bridge for update checking and release links is missing.');
     if (!marker.providerGroupingWorks) throw new Error('DNS addresses from one provider are not grouped together.');
     if (!marker.brandIconLoaded) throw new Error('The DNS Pulse app icon did not load in the desktop UI.');
     if (!marker.brandAuthorVisible) throw new Error('The exact Max_Haswell author credit is missing from the desktop header.');

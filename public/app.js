@@ -41,6 +41,16 @@ const TRANSLATIONS = {
     metaDescription: 'Проверка ICMP ping и скорости ответа DNS-серверов.',
     brandLabel: 'DNS Pulse — главная',
     versionTitle: 'Версия приложения',
+    updateControlsLabel: 'Проверка обновлений',
+    updateCheckStarting: 'Проверяем обновления…',
+    updateCheckInProgress: 'Проверяем…',
+    updateCheckCurrent: 'Установлена последняя версия',
+    updateCheckAvailable: 'Доступно обновление: v{version}',
+    updateCheckFailed: 'Не удалось проверить обновления',
+    updateDesktopOnly: 'Проверка доступна в настольном приложении',
+    checkForUpdates: 'Проверить обновления',
+    openUpdateRelease: 'Открыть релиз v{version}',
+    updateOpenFailed: 'Не удалось открыть страницу релиза.',
     localDiagnostic: 'Локальная диагностика',
     privacyCaption: 'DNS, ICMP и проверка внешнего IP · без аналитики',
     languageLabel: 'Язык интерфейса',
@@ -435,6 +445,16 @@ const TRANSLATIONS = {
     metaDescription: 'Test ICMP ping and DNS server response times.',
     brandLabel: 'DNS Pulse — home',
     versionTitle: 'Application version',
+    updateControlsLabel: 'Update checks',
+    updateCheckStarting: 'Checking for updates…',
+    updateCheckInProgress: 'Checking…',
+    updateCheckCurrent: 'You have the latest version',
+    updateCheckAvailable: 'Update available: v{version}',
+    updateCheckFailed: 'Could not check for updates',
+    updateDesktopOnly: 'Update checks are available in the desktop app',
+    checkForUpdates: 'Check for updates',
+    openUpdateRelease: 'Open v{version} release',
+    updateOpenFailed: 'Could not open the release page.',
     localDiagnostic: 'Local diagnostics',
     privacyCaption: 'DNS, ICMP and public IP lookup · no analytics',
     languageLabel: 'Interface language',
@@ -859,6 +879,10 @@ const state = {
   lastTestDuration: '',
   lastCheckedAt: null,
   appInfo: null,
+  updateCheckStatus: 'starting',
+  updateCheckPromise: null,
+  latestReleaseVersion: '',
+  updateAnnouncedVersion: '',
   networkProfile: null,
   diagnostics: null,
   diagnosticsError: null,
@@ -899,6 +923,9 @@ const elements = {
   scanStatus: document.getElementById('scanStatus'),
   scanDuration: document.getElementById('scanDuration'),
   appVersion: document.getElementById('appVersion'),
+  updateStatus: document.getElementById('updateStatus'),
+  checkUpdatesButton: document.getElementById('checkUpdatesButton'),
+  openReleasesButton: document.getElementById('openReleasesButton'),
   externalIpValue: document.getElementById('externalIpValue'),
   ispValue: document.getElementById('ispValue'),
   systemDnsValue: document.getElementById('systemDnsValue'),
@@ -1021,6 +1048,82 @@ function renderAppVersion() {
   updateDocumentTitle();
 }
 
+function renderUpdateStatus() {
+  const translations = {
+    starting: 'updateCheckStarting',
+    checking: 'updateCheckInProgress',
+    current: 'updateCheckCurrent',
+    available: 'updateCheckAvailable',
+    failed: 'updateCheckFailed',
+    desktopOnly: 'updateDesktopOnly',
+  };
+  const status = state.updateCheckStatus;
+  const hasUpdate = Boolean(state.latestReleaseVersion) && ['checking', 'available', 'failed'].includes(status);
+  elements.updateStatus.textContent = t(translations[status] || 'updateCheckFailed', {
+    version: state.latestReleaseVersion,
+  });
+  elements.updateStatus.classList.toggle('is-available', hasUpdate);
+  elements.updateStatus.classList.toggle('is-error', status === 'failed');
+  elements.checkUpdatesButton.disabled = status === 'checking' || status === 'desktopOnly';
+  elements.checkUpdatesButton.hidden = status === 'desktopOnly';
+  elements.openReleasesButton.hidden = !hasUpdate;
+  elements.openReleasesButton.textContent = hasUpdate
+    ? t('openUpdateRelease', { version: state.latestReleaseVersion })
+    : t('openUpdateRelease', { version: '' });
+}
+
+function checkForAppUpdates() {
+  if (state.updateCheckPromise) return state.updateCheckPromise;
+  const bridge = window.dnsPulseUpdates;
+  if (typeof bridge?.checkForUpdates !== 'function') {
+    state.updateCheckStatus = 'desktopOnly';
+    renderUpdateStatus();
+    return Promise.resolve(null);
+  }
+
+  state.updateCheckStatus = 'checking';
+  renderUpdateStatus();
+  const request = Promise.resolve()
+    .then(() => bridge.checkForUpdates())
+    .then((result) => {
+      const version = typeof result?.latestVersion === 'string' ? result.latestVersion : '';
+      if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)
+        || typeof result.updateAvailable !== 'boolean') {
+        throw new Error('The update service returned an invalid release version.');
+      }
+      state.latestReleaseVersion = result.updateAvailable ? version : '';
+      state.updateCheckStatus = result.updateAvailable ? 'available' : 'current';
+      if (result.updateAvailable && state.updateAnnouncedVersion !== version) {
+        state.updateAnnouncedVersion = version;
+        showToast(t('updateCheckAvailable', { version }));
+      }
+      return result;
+    })
+    .catch(() => {
+      state.updateCheckStatus = 'failed';
+      return null;
+    })
+    .finally(() => {
+      if (state.updateCheckPromise === request) state.updateCheckPromise = null;
+      renderUpdateStatus();
+    });
+  state.updateCheckPromise = request;
+  renderUpdateStatus();
+  return request;
+}
+
+async function openAppRelease() {
+  try {
+    const bridge = window.dnsPulseUpdates;
+    if (!state.latestReleaseVersion || typeof bridge?.openRelease !== 'function') {
+      throw new Error('No release link is available.');
+    }
+    await bridge.openRelease(state.latestReleaseVersion);
+  } catch {
+    showToast(t('updateOpenFailed'), true);
+  }
+}
+
 function renderExternalIp() {
   elements.externalIpValue.removeAttribute('title');
   elements.externalIpValue.textContent = state.externalIpChecked
@@ -1047,6 +1150,7 @@ function applyStaticTranslations() {
     element.setAttribute('aria-label', t(element.dataset.i18nAria));
   });
   renderAppVersion();
+  renderUpdateStatus();
   updateSortControls();
   renderNetworkProfile();
   elements.languageRuButton.classList.toggle('is-active', state.language === 'ru');
@@ -3256,6 +3360,8 @@ function bindEvents() {
   });
   elements.languageRuButton.addEventListener('click', () => setLanguage('ru'));
   elements.languageEnButton.addEventListener('click', () => setLanguage('en'));
+  elements.checkUpdatesButton.addEventListener('click', () => checkForAppUpdates());
+  elements.openReleasesButton.addEventListener('click', () => openAppRelease());
 }
 
 function applyServerProfile(profile) {
@@ -3342,6 +3448,7 @@ function start() {
     bindEvents();
     updateSelectedCount();
     configureAutoRun();
+    checkForAppUpdates();
     const pendingCustomServers = state.customServers.filter((server) => server.resolving);
     if (pendingCustomServers.length) resolveCustomServers(pendingCustomServers);
     const profileRequestId = ++state.profileRequestId;

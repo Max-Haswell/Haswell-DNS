@@ -2,7 +2,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow, dialog } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, shell, net } = require('electron');
+const { checkForUpdates } = require('./update-check');
+const { registerUpdateIpc } = require('./update-ipc');
 
 const smokeFile = process.env.DNS_PULSE_SMOKE_FILE || '';
 const isSmokeTest = Boolean(smokeFile);
@@ -20,6 +22,17 @@ app.setAppUserModelId('com.maxhaswell.dnspulse');
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  registerUpdateIpc({
+    ipcMain,
+    app,
+    shell,
+    getMainWindow: () => mainWindow,
+    getServer: () => server,
+    checkForUpdates: (version) => checkForUpdates(version, {
+      fetchImpl: (url, options) => net.fetch(url, options),
+    }),
+  });
+
   app.on('second-instance', () => {
     if (!mainWindow) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
@@ -65,6 +78,7 @@ if (!app.requestSingleInstanceLock()) {
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
+        preload: path.join(__dirname, 'preload.js'),
         backgroundThrottling: !isSmokeTest,
       },
     });
@@ -91,6 +105,12 @@ if (!app.requestSingleInstanceLock()) {
             const concurrency = document.getElementById('concurrency');
             const appVersion = document.getElementById('appVersion');
             const externalIp = document.getElementById('externalIpValue');
+            const updateStatus = document.getElementById('updateStatus');
+            const checkUpdatesButton = document.getElementById('checkUpdatesButton');
+            const openReleasesButton = document.getElementById('openReleasesButton');
+            const updateBridge = window.dnsPulseUpdates;
+            const updateControlsVisible = Boolean(updateStatus?.textContent && checkUpdatesButton && openReleasesButton);
+            const updateBridgeAvailable = typeof updateBridge?.checkForUpdates === 'function' && typeof updateBridge?.openRelease === 'function';
             const brandIcon = document.querySelector('.brand-mark');
             const brandAuthor = document.querySelector('.brand-author');
             const pingSortButton = document.querySelector('[data-sort-key="ping"]');
@@ -113,7 +133,7 @@ if (!app.requestSingleInstanceLock()) {
               providerLabel({ company: { name: 'Example Company' } }) === 'Example Company' &&
               providerLabel({ connection: { isp: 'unknown', org: 'AS64501 Fallback Carrier' } }) === 'Fallback Carrier' &&
               providerLabel({ org: 'unknown' }) === null;
-            if (!english || !russian || !concurrency || !appVersion || !externalIp) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, providerGroupingWorks: false, brandIconLoaded: false, brandAuthorVisible: false, headerSortWorks: false, providerIconsLoaded: false, providerIconFailures, internetProviderParsingWorks, expectedProviderGroups, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
+            if (!english || !russian || !concurrency || !appVersion || !externalIp || !updateStatus || !checkUpdatesButton || !openReleasesButton) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, updateControlsVisible, updateBridgeAvailable, providerGroupingWorks: false, brandIconLoaded: false, brandAuthorVisible: false, headerSortWorks: false, providerIconsLoaded: false, providerIconFailures, internetProviderParsingWorks, expectedProviderGroups, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
             const infoResponse = await fetch('/api/info');
             const info = infoResponse.ok ? await infoResponse.json() : null;
             const expectedVersion = typeof info?.version === 'string' ? 'v' + info.version : '';
@@ -174,6 +194,8 @@ if (!app.requestSingleInstanceLock()) {
               expectedVersion,
               displayedVersion: appVersion.textContent,
               externalIpVisible: externalIp.textContent.length > 0,
+              updateControlsVisible,
+              updateBridgeAvailable,
               providerGroupingWorks: groups.length === 2 && cloudflareGroup?.results.length === 2,
               brandIconLoaded: brandIcon instanceof HTMLImageElement && brandIcon.complete && brandIcon.naturalWidth > 0,
               brandAuthorVisible: brandAuthor?.textContent.trim() === 'Автор: Max_Haswell',
@@ -198,6 +220,8 @@ if (!app.requestSingleInstanceLock()) {
             expectedVersion: smokeChecks.expectedVersion,
             displayedVersion: smokeChecks.displayedVersion,
             externalIpVisible: smokeChecks.externalIpVisible === true,
+            updateControlsVisible: smokeChecks.updateControlsVisible === true,
+            updateBridgeAvailable: smokeChecks.updateBridgeAvailable === true,
             providerGroupingWorks: smokeChecks.providerGroupingWorks === true,
             brandIconLoaded: smokeChecks.brandIconLoaded === true,
             brandAuthorVisible: smokeChecks.brandAuthorVisible === true,
