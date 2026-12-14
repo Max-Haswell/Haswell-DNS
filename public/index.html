@@ -75,7 +75,6 @@
               <small class="hero-speed-note" data-i18n="speedHeroNote">Выбор по HTTP-отклику; ICMP ping измеряется отдельно и может блокироваться. Тестовый трафик получает оператор сервера.</small>
             </div>
           </section>
-          <div class="speed-live-panel hero-speed-live" data-speed-live aria-live="off"></div>
         </div>
         <div class="hero-sidebar">
         <aside class="ip-card network-card" aria-label="Сетевой профиль" data-i18n-aria="networkProfileAria">
@@ -195,16 +194,6 @@
               <option value="ping" data-i18n="modePing">Только ICMP ping</option>
             </select>
             <span class="setting-hint" data-i18n="modeHint">Можно отключить ICMP</span>
-          </label>
-          <label class="setting-field" for="concurrency">
-            <span class="setting-label" data-i18n="fieldConcurrency">Параллельно серверов</span>
-            <select id="concurrency" class="setting-select">
-              <option value="1" data-i18n="concurrencyOne">1 · последовательно</option>
-              <option value="4" data-i18n="concurrencyFour">4 сервера</option>
-              <option value="8" data-i18n="concurrencyEight">8 серверов</option>
-              <option value="16" selected data-i18n="concurrencySixteen">16 серверов</option>
-            </select>
-            <span class="setting-hint" data-i18n="concurrencyHint">Нагрузка и скорость скана</span>
           </label>
           <label class="setting-field" for="dnsTransportMode">
             <span class="setting-label" data-i18n="fieldDnsTransport">Проверка DNS-транспорта</span>

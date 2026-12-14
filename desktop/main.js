@@ -102,7 +102,7 @@ if (!app.requestSingleInstanceLock()) {
           const smokeChecks = await mainWindow.webContents.executeJavaScript(`(async () => {
             const english = document.getElementById('languageEnButton');
             const russian = document.getElementById('languageRuButton');
-            const concurrency = document.getElementById('concurrency');
+            const allServersParallelWorks = !document.getElementById('concurrency') && window.DNSPulse?.getSettings?.().concurrency === 96;
             const appVersion = document.getElementById('appVersion');
             const externalIp = document.getElementById('externalIpValue');
             const updateStatus = document.getElementById('updateStatus');
@@ -135,7 +135,7 @@ if (!app.requestSingleInstanceLock()) {
               providerLabel({ company: { name: 'Example Company' } }) === 'Example Company' &&
               providerLabel({ connection: { isp: 'unknown', org: 'AS64501 Fallback Carrier' } }) === 'Fallback Carrier' &&
               providerLabel({ org: 'unknown' }) === null;
-            if (!english || !russian || !concurrency || !appVersion || !externalIp || !updateStatus || !checkUpdatesButton || !openReleasesButton) return { languageSwitchWorks: false, defaultConcurrencyWorks: false, versionVisible: false, externalIpVisible: false, updateControlsVisible, updateBridgeAvailable, providerGroupingWorks: false, brandIconLoaded: false, brandAuthorVisible: false, headerSortWorks: false, providerIconsLoaded: false, providerIconFailures, internetProviderParsingWorks, expectedProviderGroups, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
+            if (!english || !russian || !allServersParallelWorks || !appVersion || !externalIp || !updateStatus || !checkUpdatesButton || !openReleasesButton) return { languageSwitchWorks: false, allServersParallelWorks: false, versionVisible: false, externalIpVisible: false, updateControlsVisible, updateBridgeAvailable, providerGroupingWorks: false, brandIconLoaded: false, brandAuthorVisible: false, headerSortWorks: false, providerIconsLoaded: false, providerIconFailures, internetProviderParsingWorks, expectedProviderGroups, networkLookupsFinished: false, initialTestFinished: false, initialTestResultGroups: 0 };
             const infoResponse = await fetch('/api/info');
             const info = infoResponse.ok ? await infoResponse.json() : null;
             const expectedVersion = typeof info?.version === 'string' ? 'v' + info.version : '';
@@ -191,7 +191,7 @@ if (!app.requestSingleInstanceLock()) {
             }
             return {
               languageSwitchWorks: switchedToEnglish && document.documentElement.lang === 'ru',
-              defaultConcurrencyWorks: concurrency.value === '16',
+              allServersParallelWorks,
               versionVisible: Boolean(expectedVersion) && appVersion.textContent === expectedVersion,
               expectedVersion,
               displayedVersion: appVersion.textContent,
@@ -217,7 +217,7 @@ if (!app.requestSingleInstanceLock()) {
           fs.writeFileSync(smokeFile, JSON.stringify({
             loaded: true,
             languageSwitchWorks: smokeChecks.languageSwitchWorks === true,
-            defaultConcurrencyWorks: smokeChecks.defaultConcurrencyWorks === true,
+            allServersParallelWorks: smokeChecks.allServersParallelWorks === true,
             versionVisible: smokeChecks.versionVisible === true,
             expectedVersion: smokeChecks.expectedVersion,
             displayedVersion: smokeChecks.displayedVersion,

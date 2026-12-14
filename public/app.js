@@ -226,7 +226,7 @@ const TRANSLATIONS = {
     intervalOneTwenty: 'Каждые 2 минуты',
     intervalThreeHundred: 'Каждые 5 минут',
     intervalHint: 'Интервал повторного теста',
-    settingsNote: 'Параметры применяются при следующем запуске теста и сохраняются на устройстве.',
+    settingsNote: 'Параметры сохраняются на устройстве; все выбранные DNS-серверы проверяются параллельно (до 96 за запуск).',
     summaryDomainMissing: 'домен не задан',
     modeBothShort: 'DNS + ICMP',
     modeDnsShort: 'только DNS',
@@ -237,7 +237,7 @@ const TRANSLATIONS = {
     transportIndependentShort: 'UDP + TCP',
     warmupShort: 'прогрев',
     cacheProbeShort: 'кэш + рекурсия',
-    summarySettings: '{record} · {domain} · {attempts} · {timeout} с · {mode} · {transport} · {concurrency} параллельно{warmup}{cache}{interval}',
+    summarySettings: '{record} · {domain} · {attempts} · {timeout} с · {mode} · {transport} · все выбранные параллельно{warmup}{cache}{interval}',
     workspaceAria: 'Проверка DNS-серверов',
     serverListKicker: 'ВЫБОР ЦЕЛЕВЫХ DNS-СЕРВЕРОВ',
     serversTitle: 'Серверы для проверки',
@@ -405,7 +405,8 @@ const TRANSLATIONS = {
     networkNoDnsReplyHttps: 'Внешний IP определился через HTTPS, но DNS по UDP/53 и TCP/53 не ответил. Возможно, сеть, VPN или брандмауэр блокирует прямые DNS-запросы; проверьте системный DNS в диагностике.',
     groupNoResponse: 'Нет ответа · {responded}/{total}',
     groupResponses: 'Ответили {responded}/{total}',
-    groupWaiting: 'В очереди · {checked}/{total}',
+    groupWaiting: 'Ожидает запуска · {checked}/{total}',
+    groupRunning: 'Проверяется · {checked}/{total}',
     groupProgress: 'Проверено {checked}/{total} · ответов {responded}',
     scanError: 'Ошибка проверки',
     dnsRespondedOutcome: 'DNS ответили: {count}',
@@ -799,7 +800,7 @@ const TRANSLATIONS = {
     intervalOneTwenty: 'Every 2 minutes',
     intervalThreeHundred: 'Every 5 minutes',
     intervalHint: 'Time between automatic tests',
-    settingsNote: 'Settings apply to the next test and are saved on this device.',
+    settingsNote: 'Settings are saved on this device; all selected DNS servers are checked in parallel (up to 96 per run).',
     summaryDomainMissing: 'no domain set',
     modeBothShort: 'DNS + ICMP',
     modeDnsShort: 'DNS only',
@@ -810,7 +811,7 @@ const TRANSLATIONS = {
     transportIndependentShort: 'UDP + TCP',
     warmupShort: 'warm-up',
     cacheProbeShort: 'cache + recursion',
-    summarySettings: '{record} · {domain} · {attempts} · {timeout}s · {mode} · {transport} · {concurrency} at once{warmup}{cache}{interval}',
+    summarySettings: '{record} · {domain} · {attempts} · {timeout}s · {mode} · {transport} · all selected in parallel{warmup}{cache}{interval}',
     workspaceAria: 'DNS server testing',
     serverListKicker: 'DNS SERVER SELECTION',
     serversTitle: 'Servers to test',
@@ -978,7 +979,8 @@ const TRANSLATIONS = {
     networkNoDnsReplyHttps: 'The public IP lookup succeeded over HTTPS, but DNS over UDP/53 and TCP/53 did not respond. The network, VPN, or firewall may be blocking direct DNS; check system DNS in diagnostics.',
     groupNoResponse: 'No response · {responded}/{total}',
     groupResponses: 'Responded {responded}/{total}',
-    groupWaiting: 'Queued · {checked}/{total}',
+    groupWaiting: 'Waiting to start · {checked}/{total}',
+    groupRunning: 'Checking · {checked}/{total}',
     groupProgress: 'Checked {checked}/{total} · replies {responded}',
     scanError: 'Test error',
     dnsRespondedOutcome: 'DNS responses: {count}',
@@ -1187,13 +1189,15 @@ const TRANSLATIONS = {
 
 const LANGUAGE_STORAGE_KEY = 'dns-pulse-language-v1';
 
+const MAX_PARALLEL_SERVERS = 96;
+
 const DEFAULT_SETTINGS = {
   domain: 'example.com',
   recordType: 'A',
   attempts: 1,
   timeoutMs: 2000,
   mode: 'both',
-  concurrency: 16,
+  concurrency: MAX_PARALLEL_SERVERS,
   transportMode: 'fallback',
   warmup: true,
   cacheProbe: false,
@@ -1351,7 +1355,6 @@ const elements = {
   attempts: document.getElementById('attempts'),
   timeoutMs: document.getElementById('timeoutMs'),
   testMode: document.getElementById('testMode'),
-  concurrency: document.getElementById('concurrency'),
   dnsTransportMode: document.getElementById('dnsTransportMode'),
   warmupDns: document.getElementById('warmupDns'),
   cacheProbe: document.getElementById('cacheProbe'),
@@ -1605,7 +1608,7 @@ function readSettings() {
     attempts: Number(elements.attempts.value),
     timeoutMs: Number(elements.timeoutMs.value),
     mode: elements.testMode.value,
-    concurrency: Number(elements.concurrency.value),
+    concurrency: MAX_PARALLEL_SERVERS,
     transportMode: elements.dnsTransportMode.value,
     warmup: elements.warmupDns.checked,
     cacheProbe: elements.cacheProbe.checked,
@@ -1641,7 +1644,6 @@ function restoreSettings() {
       [elements.attempts, 'attempts'],
       [elements.timeoutMs, 'timeoutMs'],
       [elements.testMode, 'mode'],
-      [elements.concurrency, 'concurrency'],
       [elements.dnsTransportMode, 'transportMode'],
       [elements.autoInterval, 'intervalSeconds'],
     ];
@@ -1670,7 +1672,6 @@ function updateSettingsSummary() {
     timeout: settings.timeoutMs / 1000,
     mode: getModeLabel(settings.mode),
     transport: t(settings.transportMode === 'independent' ? 'transportIndependentShort' : 'transportFallbackShort'),
-    concurrency: settings.concurrency,
     warmup: settings.warmup ? ` · ${t('warmupShort')}` : '',
     cache: settings.cacheProbe ? ` · ${t('cacheProbeShort')}` : '',
     interval,
@@ -2512,7 +2513,7 @@ function getGroupedStatus(results) {
       ? 'status-offline'
       : (statuses.every((status) => status.className === 'status-online') ? 'status-online' : 'status-partial'));
   const label = pending === results.length
-    ? t('groupWaiting', { checked, total: results.length })
+    ? t(state.isTesting ? 'groupRunning' : 'groupWaiting', { checked, total: results.length })
     : (pending > 0
       ? t('groupProgress', { checked, total: results.length, responded })
       : (responded === 0
@@ -4530,7 +4531,7 @@ function bindEvents() {
     button.addEventListener('click', () => setResultFilter(button.dataset.resultFilter));
   });
   elements.autoRunToggle.addEventListener('change', () => saveSettings({ resetAutoTimer: true }));
-  const settingInputs = [elements.recordType, elements.attempts, elements.timeoutMs, elements.testMode, elements.concurrency, elements.dnsTransportMode, elements.warmupDns, elements.cacheProbe];
+  const settingInputs = [elements.recordType, elements.attempts, elements.timeoutMs, elements.testMode, elements.dnsTransportMode, elements.warmupDns, elements.cacheProbe];
   settingInputs.forEach((input) => input.addEventListener('change', () => saveSettings()));
   elements.autoInterval.addEventListener('change', () => saveSettings({ resetAutoTimer: true }));
   elements.queryDomain.addEventListener('input', () => {
@@ -4546,7 +4547,6 @@ function bindEvents() {
     elements.attempts.value = String(DEFAULT_SETTINGS.attempts);
     elements.timeoutMs.value = String(DEFAULT_SETTINGS.timeoutMs);
     elements.testMode.value = DEFAULT_SETTINGS.mode;
-    elements.concurrency.value = String(DEFAULT_SETTINGS.concurrency);
     elements.dnsTransportMode.value = DEFAULT_SETTINGS.transportMode;
     elements.warmupDns.checked = DEFAULT_SETTINGS.warmup;
     elements.cacheProbe.checked = DEFAULT_SETTINGS.cacheProbe;
@@ -4671,7 +4671,6 @@ function applySettingsProfile(settings) {
     [elements.attempts, settings.attempts],
     [elements.timeoutMs, settings.timeoutMs],
     [elements.testMode, settings.mode],
-    [elements.concurrency, settings.concurrency],
     [elements.dnsTransportMode, settings.transportMode],
     [elements.autoInterval, settings.intervalSeconds],
   ];

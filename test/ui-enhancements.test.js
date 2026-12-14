@@ -40,23 +40,26 @@ function loadClientChunk(startName, endName, extraGlobals = {}) {
   return context;
 }
 
-test('DNS precision controls are present and included in API settings signatures', () => {
+test('DNS tests run all selected servers in parallel without a concurrency selector', () => {
   assert.match(INDEX_SOURCE, /id="dnsTransportMode"/);
   assert.match(INDEX_SOURCE, /value="independent"/);
   assert.match(INDEX_SOURCE, /id="warmupDns"/);
   assert.match(INDEX_SOURCE, /id="cacheProbe"/);
+  assert.doesNotMatch(INDEX_SOURCE, /id="concurrency"/);
+  assert.match(APP_SOURCE, /const MAX_PARALLEL_SERVERS = 96/);
   assert.match(APP_SOURCE, /transportMode: 'fallback'/);
   assert.match(APP_SOURCE, /warmup: true/);
   assert.match(APP_SOURCE, /cacheProbe: false/);
+  assert.match(APP_SOURCE, /all selected DNS servers are checked in parallel/);
 
   const context = loadClientChunk('readSettings', 'getTestSignature', {
+    MAX_PARALLEL_SERVERS: 96,
     elements: {
       queryDomain: { value: 'example.test' },
       recordType: { value: 'AAAA' },
       attempts: { value: '3' },
       timeoutMs: { value: '2000' },
       testMode: { value: 'both' },
-      concurrency: { value: '8' },
       dnsTransportMode: { value: 'independent' },
       warmupDns: { checked: false },
       cacheProbe: { checked: true },
@@ -71,7 +74,7 @@ test('DNS precision controls are present and included in API settings signatures
     attempts: 3,
     timeoutMs: 2000,
     mode: 'both',
-    concurrency: 8,
+    concurrency: 96,
     transportMode: 'independent',
     warmup: false,
     cacheProbe: true,
@@ -299,11 +302,13 @@ test('DNS availability filters separate healthy replies from failed, truncated a
   assert.equal(context.filterResultRows(results, 'all').length, results.length);
 });
 
-test('group result statuses distinguish queued and partial rows from completed no-response results', () => {
+test('group result statuses distinguish actively checked and waiting rows from completed no-response results', () => {
   const context = loadClientChunk('getGroupedStatus', 'metricDetailText', {
+    state: { isTesting: true },
     resultStatus: (result) => ({ className: result.statusClass || 'status-pending', label: result.statusLabel || 'Pending' }),
     t: (key, values = {}) => ({
-      groupWaiting: 'Queued · {checked}/{total}',
+      groupWaiting: 'Waiting to start · {checked}/{total}',
+      groupRunning: 'Checking · {checked}/{total}',
       groupProgress: 'Checked {checked}/{total} · replies {responded}',
       groupNoResponse: 'No response · {responded}/{total}',
       groupResponses: 'Responded {responded}/{total}',
@@ -315,9 +320,12 @@ test('group result statuses distinguish queued and partial rows from completed n
   ];
   assert.deepEqual(JSON.parse(JSON.stringify(context.getGroupedStatus(pending))), {
     className: 'status-pending',
-    label: 'Queued · 0/2',
+    label: 'Checking · 0/2',
     title: '192.0.2.1: Pending\n192.0.2.2: Pending',
   });
+  context.state.isTesting = false;
+  assert.equal(context.getGroupedStatus(pending).label, 'Waiting to start · 0/2');
+  context.state.isTesting = true;
 
   const partial = [
     { address: '192.0.2.1', dns: { tested: true, responded: false }, ping: { tested: true, reachable: false }, statusClass: 'status-offline' },
@@ -725,7 +733,9 @@ test('the hero contains a Speedtest-style speed-test control with separate ping,
   assert.match(INDEX_SOURCE, /data-speed-location/);
   assert.match(INDEX_SOURCE, /data-speed-nearest/);
   assert.match(INDEX_SOURCE, /class="hero-sidebar"/);
-  assert.match(INDEX_SOURCE, /<div class="hero-copy">[\s\S]*?<section class="hero-speed-card"[\s\S]*?<\/section>\s*<div class="speed-live-panel hero-speed-live" data-speed-live aria-live="off"><\/div>\s*<\/div>\s*<div class="hero-sidebar">/);
+  assert.match(INDEX_SOURCE, /<div class="hero-copy">[\s\S]*?<section class="hero-speed-card"[\s\S]*?<\/section>\s*<\/div>\s*<div class="hero-sidebar">/);
+  assert.doesNotMatch(INDEX_SOURCE, /hero-speed-live/);
+  assert.match(INDEX_SOURCE, /id="heroSpeedStatus"[^>]*role="status"/);
   assert.doesNotMatch(ADVANCED_SOURCE, /data-action="speed-test"/);
   assert.doesNotMatch(ADVANCED_SOURCE, /action === 'speed-test'/);
   assert.match(ADVANCED_SOURCE, /speedSettingsTitle/);
@@ -751,7 +761,7 @@ test('the hero contains a Speedtest-style speed-test control with separate ping,
   assert.match(ADVANCED_SOURCE, /speedManualHint/);
   assert.match(STYLE_SOURCE, /\.hero-speed-run \{ position: relative; width: 76px; height: 76px;/);
   assert.match(STYLE_SOURCE, /\.speed-live-panel:empty \{ display: none; \}/);
-  assert.match(STYLE_SOURCE, /\.hero-copy > \.hero-speed-live \{[^}]*margin: 12px 0 0;/);
+  assert.doesNotMatch(STYLE_SOURCE, /\.hero-copy > \.hero-speed-live/);
   assert.match(STYLE_SOURCE, /@media \(max-width: 640px\) \{[\s\S]*?\.hero-speed-card \{ grid-template-columns: 66px/);
 });
 

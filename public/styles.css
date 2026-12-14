@@ -77,7 +77,6 @@ button:focus-visible, textarea:focus-visible, input:focus-visible + .toggle-trac
 .hero-copy { grid-column: 1; min-width: 0; }
 .hero-sidebar { grid-column: 2; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .hero-sidebar .network-card { width: 100%; flex: 0 0 auto; }
-.hero-copy > .hero-speed-live { min-width: 0; margin: 12px 0 0; }
 .speed-live-panel:empty { display: none; }
 .hero-description { max-width: 625px; margin: 0; color: #7d8ba0; font-size: 13px; line-height: 1.65; }
 .hero-speed-card { width: 100%; max-width: none; display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: start; gap: 13px; margin-top: 17px; padding: 12px 14px; border: 1px solid #dfe9f8; border-radius: 13px; background: linear-gradient(125deg, #fff, #f4f8ff); box-shadow: 0 7px 20px rgba(50, 91, 158, .055); }

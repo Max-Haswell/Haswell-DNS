@@ -115,6 +115,65 @@ test('adaptive scan batches obey the configured parallel-server ceiling', async 
   assert.ok(result.concurrencyHistory.length >= 3);
 });
 
+test('a scan can launch every selected server in one parallel wave', async () => {
+  const mapLimitAdaptive = loadMapLimitAdaptive();
+  const entries = Array.from({ length: 24 }, (_, item) => item);
+  let active = 0;
+  let maximumActive = 0;
+  const result = await mapLimitAdaptive(
+    entries,
+    96,
+    async (item) => {
+      active += 1;
+      maximumActive = Math.max(maximumActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      active -= 1;
+      return { item, dns: { tested: true, responded: true, ms: 10 } };
+    },
+    () => {},
+    1000,
+    'both',
+  );
+
+  assert.equal(maximumActive, entries.length);
+  assert.equal(result.maxConcurrencyUsed, entries.length);
+  assert.equal(result.concurrencyHistory.length, 1);
+});
+
+test('parallel resolver results stream as each server completes instead of waiting for the slowest batch member', async () => {
+  const mapLimitAdaptive = loadMapLimitAdaptive();
+  let finishSlow;
+  let markFastVisible;
+  const slowGate = new Promise((resolve) => { finishSlow = resolve; });
+  const fastVisible = new Promise((resolve) => { markFastVisible = resolve; });
+  const completed = [];
+  const run = mapLimitAdaptive(
+    ['slow', 'fast'],
+    2,
+    async (item) => {
+      if (item === 'slow') await slowGate;
+      else await new Promise((resolve) => setTimeout(resolve, 5));
+      return { item, dns: { tested: true, responded: true, ms: 10 } };
+    },
+    (_result, index) => {
+      completed.push(index);
+      if (index === 1) markFastVisible();
+    },
+    1000,
+    'dns',
+  );
+  const fastWasStreamedEarly = await Promise.race([
+    fastVisible.then(() => true),
+    new Promise((resolve) => setTimeout(() => resolve(false), 100)),
+  ]);
+  finishSlow();
+  const result = await run;
+
+  assert.equal(fastWasStreamedEarly, true);
+  assert.deepEqual(completed, [1, 0]);
+  assert.deepEqual(Array.from(result.results, (entry) => entry.item), ['slow', 'fast']);
+});
+
 test('TCP DNS timeouts distinguish an unfinished connection from a missing DNS response', async () => {
   const connectTimeout = await runQueryDnsTcpTimeout(false);
   const responseTimeout = await runQueryDnsTcpTimeout(true);

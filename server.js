@@ -61,7 +61,7 @@ const RESOLVE_TIMEOUT_MS = 3000;
 const DEFAULT_TIMEOUT_MS = 2000;
 const ALLOWED_ATTEMPTS = [1, 3, 5];
 const ALLOWED_TIMEOUTS = [1000, 2000, 3000, 5000];
-const ALLOWED_CONCURRENCY = [1, 4, 8, 16];
+const ALLOWED_CONCURRENCY = [1, 4, 8, 16, MAX_SERVERS];
 const ALLOWED_MODES = ['both', 'dns', 'ping'];
 const ALLOWED_TRANSPORT_MODES = ['fallback', 'independent'];
 const SECURE_DNS_PROVIDERS = Object.freeze({
@@ -219,7 +219,7 @@ function normalizeTestSettings(value) {
   const recordType = String(input.recordType ?? 'A').toUpperCase();
   const attempts = Number(input.attempts ?? 1);
   const timeoutMs = Number(input.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  const concurrency = Number(input.concurrency ?? 16);
+  const concurrency = Number(input.concurrency ?? MAX_SERVERS);
   const mode = String(input.mode ?? 'both');
   const transportMode = String(input.transportMode ?? 'fallback');
   const warmup = input.warmup === true;
@@ -235,7 +235,7 @@ function normalizeTestSettings(value) {
     throw badRequest('Таймаут должен быть 1, 2, 3 или 5 секунд.');
   }
   if (!ALLOWED_CONCURRENCY.includes(concurrency)) {
-    throw badRequest('Параллельность должна быть 1, 4, 8 или 16 серверов.');
+    throw badRequest(`Параллельность должна быть 1, 4, 8, 16 или ${MAX_SERVERS} серверов.`);
   }
   if (!ALLOWED_MODES.includes(mode)) {
     throw badRequest('Выберите режим DNS, ICMP или DNS + ICMP.');
@@ -1504,7 +1504,7 @@ function writeNdjson(res, event) {
 
 async function mapLimitAdaptive(items, maximum, mapper, onResult = () => {}, timeoutMs = DEFAULT_TIMEOUT_MS, mode = 'both') {
   const maxConcurrency = Math.max(1, Math.min(Math.floor(maximum) || 1, items.length || 1));
-  let concurrency = mode === 'ping' ? maxConcurrency : Math.min(maxConcurrency, 4);
+  let concurrency = maxConcurrency;
   let nextIndex = 0;
   let maxConcurrencyUsed = 0;
   const results = new Array(items.length);
@@ -1512,14 +1512,13 @@ async function mapLimitAdaptive(items, maximum, mapper, onResult = () => {}, tim
   while (nextIndex < items.length) {
     const startIndex = nextIndex;
     const batchSize = Math.min(concurrency, items.length - startIndex);
-    const batch = await Promise.all(items.slice(startIndex, startIndex + batchSize).map(async (item, offset) => ({
-      index: startIndex + offset,
-      result: await mapper(item, startIndex + offset),
-    })));
-    for (const entry of batch) {
-      results[entry.index] = entry.result;
-      onResult(entry.result, entry.index);
-    }
+    const batch = await Promise.all(items.slice(startIndex, startIndex + batchSize).map(async (item, offset) => {
+      const index = startIndex + offset;
+      const result = await mapper(item, index);
+      results[index] = result;
+      onResult(result, index);
+      return { index, result };
+    }));
     nextIndex += batch.length;
     const nextConcurrency = mode === 'ping'
       ? maxConcurrency

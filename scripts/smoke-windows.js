@@ -121,7 +121,7 @@ async function main() {
       throw new Error(`Desktop window did not load within ${STARTUP_TIMEOUT_MS} ms. Process output: ${output || '(empty)'}`);
     }
     if (!marker.languageSwitchWorks) throw new Error('Russian/English language switching failed inside the desktop window.');
-    if (!marker.defaultConcurrencyWorks) throw new Error('The fresh desktop profile did not select the faster 16-server default.');
+    if (!marker.allServersParallelWorks) throw new Error('The desktop UI did not send all selected DNS servers in parallel.');
     if (!marker.versionVisible) throw new Error(`The app version is not shown in the desktop UI (API expected ${marker.expectedVersion || 'none'}, UI displayed ${marker.displayedVersion || 'empty'}).`);
     if (!marker.externalIpVisible) throw new Error('The public IP field is missing from the desktop UI.');
     if (!marker.updateControlsVisible) throw new Error('The desktop update-check status and manual controls are missing.');
