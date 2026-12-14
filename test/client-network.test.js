@@ -126,6 +126,45 @@ test('ISP labels are normalized across common public IP lookup response shapes',
   assert.equal(getInternetProviderLabel({ org: 'unknown' }), null);
 });
 
+test('IP geolocation parsing accepts common provider shapes and validates coordinates', () => {
+  const parseIpGeolocation = loadClientFunction('parseIpGeolocation', 'lookupExternalNetworkSource');
+  const ipapi = JSON.parse(JSON.stringify(parseIpGeolocation({
+    city: 'Nakhodka',
+    region: 'Primorsky Krai',
+    country_name: 'Russia',
+    country_code: 'ru',
+    latitude: 42.82,
+    longitude: 132.88,
+  })));
+  const ipinfo = JSON.parse(JSON.stringify(parseIpGeolocation({
+    city: 'Nakhodka',
+    region: 'Primorsky Krai',
+    country: 'RU',
+    loc: '42.82,132.88',
+  })));
+  const nested = JSON.parse(JSON.stringify(parseIpGeolocation({
+    location: { city: 'Nakhodka', state: 'Primorsky Krai', country: 'Russia', latitude: 42.82, longitude: 132.88 },
+  })));
+  const invalidCoordinates = JSON.parse(JSON.stringify(parseIpGeolocation({
+    city: 'Example City',
+    latitude: 91,
+    longitude: 181,
+  })));
+
+  assert.deepEqual(ipapi, {
+    city: 'Nakhodka', region: 'Primorsky Krai', country: 'Russia', countryCode: 'RU', latitude: 42.82, longitude: 132.88,
+  });
+  assert.deepEqual(ipinfo, {
+    city: 'Nakhodka', region: 'Primorsky Krai', country: null, countryCode: 'RU', latitude: 42.82, longitude: 132.88,
+  });
+  assert.equal(nested.city, 'Nakhodka');
+  assert.equal(nested.region, 'Primorsky Krai');
+  assert.equal(nested.country, 'Russia');
+  assert.equal(nested.latitude, 42.82);
+  assert.equal(invalidCoordinates.latitude, null);
+  assert.equal(invalidCoordinates.longitude, null);
+});
+
 test('public IP validation accepts routable IPv4/IPv6 and rejects malformed or reserved responses', () => {
   const context = loadClientContext('isPrivateNetworkAddress', 'getExternalProfileErrorMessage');
 
@@ -152,8 +191,10 @@ test('external IP lookups try independent sources concurrently and prefer provid
     results: [],
   };
   const payloads = new Map([
-    ['https://ipapi.co/json/', { ip: '8.8.8.8' }],
-    ['https://ipwho.is/', { ip: '1.1.1.1', connection: { isp: 'Example ISP' } }],
+    ['https://ipapi.co/json/', {
+      ip: '8.8.8.8', city: 'Mountain View', region: 'California', country_name: 'United States', country_code: 'US', latitude: 37.386, longitude: -122.0838,
+    }],
+    ['https://ipwho.is/', { ip: '8.8.8.8', connection: { isp: 'Example ISP' } }],
     ['https://api.ipify.org?format=json', { ip: '1.1.1.1' }],
     ['https://api64.ipify.org?format=json', { ip: '1.1.1.1' }],
   ]);
@@ -171,8 +212,11 @@ test('external IP lookups try independent sources concurrently and prefer provid
   await context.loadExternalNetworkInfo(5);
 
   assert.deepEqual(requested.sort(), ['https://ipapi.co/json/', 'https://ipwho.is/'].sort());
-  assert.equal(state.externalIp, '1.1.1.1');
+  assert.equal(state.externalIp, '8.8.8.8');
   assert.equal(state.internetProvider, 'Example ISP');
+  assert.deepEqual(JSON.parse(JSON.stringify(state.approximateLocation)), {
+    city: 'Mountain View', region: 'California', country: 'United States', countryCode: 'US', latitude: 37.386, longitude: -122.0838,
+  });
   assert.equal(state.externalIpChecked, true);
   assert.equal(state.externalProfileError, null);
 });

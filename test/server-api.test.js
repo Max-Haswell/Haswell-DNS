@@ -68,6 +68,16 @@ test('serves the advanced tools and validates the new API request shapes', async
   const secureDns = await postJson(baseUrl, '/api/secure-dns-test', { providerIds: [] });
   assert.equal(secureDns.status, 400);
 
+  const invalidSpeedLocation = await postJson(baseUrl, '/api/speed-test/servers', {
+    location: { latitude: 91, longitude: 132.88 },
+  });
+  assert.equal(invalidSpeedLocation.status, 400);
+
+  const invalidSpeedServer = await postJson(baseUrl, '/api/speed-test', {
+    selectedServerId: 'https://example.test/',
+  });
+  assert.equal(invalidSpeedServer.status, 400);
+
   const resolverIcon = await fetch(`${baseUrl}/icons/dns.svg`);
   assert.equal(resolverIcon.status, 200);
   assert.match(await resolverIcon.text(), /<svg/);

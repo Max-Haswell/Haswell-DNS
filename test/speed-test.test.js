@@ -13,10 +13,14 @@ const {
   SERVER_PING_SAMPLE_COUNT,
   UPLOAD_STREAMS,
   buildServerUrl,
+  calculateDistanceKm,
   chooseTransferSize,
   estimateTransferMbps,
+  getAvailableSpeedTestServers,
   measureHttpBatch,
   measureHttpTransfer,
+  normalizeSelectedSpeedServerId,
+  normalizeSpeedTestLocation,
   probeSpeedTestServer,
   runInternetSpeedTest,
   selectNearestSpeedTestServers,
@@ -184,6 +188,13 @@ test('bundled LibreSpeed entries include the full public-server schema, includin
   for (const server of DEFAULT_SPEED_TEST_SERVERS) {
     assert.doesNotThrow(() => validateSpeedTestServer(server), server.name);
     assert.equal(typeof server.getIpURL, 'string');
+    assert.equal(typeof server.city, 'string');
+    assert.equal(typeof server.cityRu, 'string');
+    assert.equal(typeof server.country, 'string');
+    assert.equal(typeof server.countryRu, 'string');
+    assert.equal(typeof server.countryCode, 'string');
+    assert.ok(Number.isFinite(server.latitude) && server.latitude >= -90 && server.latitude <= 90);
+    assert.ok(Number.isFinite(server.longitude) && server.longitude >= -180 && server.longitude <= 180);
   }
 });
 
@@ -250,6 +261,104 @@ test('selectNearestSpeedTestServers orders reachable nodes by measured latency w
   assert.equal(ordered.some((result) => result.server.id === 'node-4'), false);
 });
 
+test('IP-based location estimates order available nodes geographically without changing automatic latency selection', async () => {
+  const nakhodka = { latitude: 42.82, longitude: 132.88 };
+  const tokyo = { latitude: 35.6762, longitude: 139.6503 };
+  const singapore = { latitude: 1.3521, longitude: 103.8198 };
+  const tokyoDistance = calculateDistanceKm(nakhodka, tokyo);
+  assert.ok(tokyoDistance > 900 && tokyoDistance < 1100);
+  assert.equal(normalizeSpeedTestLocation({ latitude: null, longitude: 0 }), null);
+  assert.equal(normalizeSpeedTestLocation({ latitude: 91, longitude: 0 }), null);
+
+  const servers = [
+    { id: 1, name: 'Singapore node', city: 'Singapore', country: 'Singapore', latitude: singapore.latitude, longitude: singapore.longitude },
+    { id: 2, name: 'Tokyo node', city: 'Tokyo', country: 'Japan', latitude: tokyo.latitude, longitude: tokyo.longitude },
+  ];
+  const probeServerImpl = async (server) => ({
+    ok: true,
+    pingMs: server.id === 1 ? 10 : 80,
+    samplesMs: [server.id === 1 ? 10 : 80],
+    server,
+  });
+  const available = await getAvailableSpeedTestServers({ servers, location: nakhodka, probeServerImpl });
+  const automatic = await selectNearestSpeedTestServers(servers, { location: nakhodka, probeServerImpl });
+
+  assert.deepEqual(available.map((server) => server.id), ['2', '1']);
+  assert.equal(available[0].available, true);
+  assert.ok(Math.abs(available[0].distanceKm - tokyoDistance) < 0.1);
+  assert.equal(available[0].httpLatencyMs, 80);
+  assert.deepEqual(automatic.map((probe) => probe.server.id), [1, 2]);
+});
+
+test('manual speed test probes and uses only the selected bundled server', async () => {
+  let clock = 0n;
+  const servers = [
+    { id: 1, name: 'Far node', city: 'Helsinki', country: 'Finland', latitude: 60.1699, longitude: 24.9384, server: 'https://far.test/', dlURL: 'backend/garbage.php', ulURL: 'backend/empty.php', pingURL: 'backend/empty.php', getIpURL: 'backend/getIP.php', sponsorName: 'Far operator' },
+    { id: 2, name: 'Tokyo node', city: 'Tokyo', cityRu: 'Токио', country: 'Japan', countryRu: 'Япония', latitude: 35.6762, longitude: 139.6503, server: 'https://tokyo.test/', dlURL: 'backend/garbage.php', ulURL: 'backend/empty.php', pingURL: 'backend/empty.php', getIpURL: 'backend/getIP.php', sponsorName: 'Tokyo operator' },
+  ];
+  const probed = [];
+  const requestedHosts = new Set();
+  const result = await runInternetSpeedTest({
+    servers,
+    selectedServerId: '2',
+    location: { latitude: 42.82, longitude: 132.88 },
+    probeServerImpl: async (server) => {
+      probed.push(server.id);
+      return { ok: true, pingMs: 17, samplesMs: [17, 18, 16], server };
+    },
+    nowNs: () => { const current = clock; clock += 1_000_000_000n; return current; },
+    randomBytes: (size) => Buffer.alloc(size),
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(url);
+      requestedHosts.add(parsed.hostname);
+      if (init.method === 'POST') return fakeResponse();
+      const chunks = Number(parsed.searchParams.get('ckSize')) || 1;
+      return fakeResponse({ byteLength: chunks * LIBRESPEED_CHUNK_BYTES });
+    },
+  });
+
+  assert.deepEqual(probed, [2]);
+  assert.deepEqual([...requestedHosts], ['tokyo.test']);
+  assert.equal(result.serverId, '2');
+  assert.equal(result.serverName, 'Tokyo node');
+  assert.equal(result.serverSelection, 'manual');
+  assert.ok(result.serverDistanceKm > 900 && result.serverDistanceKm < 1100);
+});
+
+test('manual selection does not silently fall back when the chosen node fails calibration', async () => {
+  const server = {
+    id: 3,
+    name: 'Offline node',
+    server: 'https://offline.test/',
+    dlURL: 'backend/garbage.php',
+    ulURL: 'backend/empty.php',
+    pingURL: 'backend/empty.php',
+    getIpURL: 'backend/getIP.php',
+    sponsorName: 'Test operator',
+  };
+  const requestedHosts = [];
+  await assert.rejects(runInternetSpeedTest({
+    servers: [server],
+    selectedServerId: '3',
+    probeServerImpl: async (candidate) => ({ ok: true, pingMs: 15, samplesMs: [14, 15, 16], server: candidate }),
+    randomBytes: (size) => Buffer.alloc(size),
+    fetchImpl: async (url) => {
+      requestedHosts.push(new URL(url).hostname);
+      return fakeResponse({ status: 503 });
+    },
+  }), (error) => error.status === 503 && error.code === 'SPEED_TEST_SERVER_CALIBRATION_FAILED');
+
+  assert.ok(requestedHosts.length > 0);
+  assert.ok(requestedHosts.every((host) => host === 'offline.test'));
+});
+
+test('normalizeSelectedSpeedServerId only accepts IDs from the bundled catalog', () => {
+  assert.equal(normalizeSelectedSpeedServerId(null), null);
+  assert.equal(normalizeSelectedSpeedServerId('auto'), null);
+  assert.equal(normalizeSelectedSpeedServerId(String(DEFAULT_SPEED_TEST_SERVERS[0].id)), String(DEFAULT_SPEED_TEST_SERVERS[0].id));
+  assert.throws(() => normalizeSelectedSpeedServerId('https://example.test/'), /INVALID_SPEED_TEST_SERVER_ID/);
+});
+
 test('runInternetSpeedTest selects the lowest-latency reachable community node', async () => {
   let clock = 0n;
   const servers = [
@@ -287,11 +396,11 @@ test('runInternetSpeedTest selects the lowest-latency reachable community node',
   assert.equal(result.icmpPing.ms, 12);
   assert.equal(result.icmpPing.reachable, true);
   assert.deepEqual(pingTargets, [{ host: 'tokyo.test', settings: { attempts: 3, timeoutMs: 1000 } }]);
-  assert.equal(result.serverSelection, 'lowest-measured-http-latency');
+  assert.equal(result.serverSelection, 'automatic');
   assert.ok(requestedHosts.has('tokyo.test'));
   assert.equal(requestedHosts.has('far.test'), false);
   assert.equal(requestedHosts.has('speed.cloudflare.com'), false);
-  assert.match(result.note, /community list/i);
+  assert.match(result.note, /bundled LibreSpeed list/i);
 });
 
 test('runInternetSpeedTest falls back to Cloudflare only after community calibration fails', async () => {

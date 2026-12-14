@@ -363,12 +363,21 @@ test('result table keeps server names readable and scrolls instead of collapsing
 test('the hero contains a Speedtest-style speed-test control with separate ping, download, and upload results', () => {
   assert.match(INDEX_SOURCE, /id="heroSpeedTestButton"/);
   assert.match(INDEX_SOURCE, /id="heroSpeedResults"/);
+  assert.match(INDEX_SOURCE, /id="heroSpeedServerSelect" data-speed-server-select/);
+  assert.match(INDEX_SOURCE, /data-speed-location/);
+  assert.match(INDEX_SOURCE, /data-speed-nearest/);
   assert.match(INDEX_SOURCE, /data-i18n="speedPing"/);
   assert.match(INDEX_SOURCE, /data-i18n="speedDownload"/);
   assert.match(INDEX_SOURCE, /data-i18n="speedUpload"/);
   assert.match(ADVANCED_SOURCE, /document\.getElementById\('heroSpeedTestButton'\)[\s\S]*?runSpeedTest/);
   assert.match(ADVANCED_SOURCE, /result\.icmpPing/);
   assert.match(ADVANCED_SOURCE, /speedSelectedServer/);
+  assert.match(APP_SOURCE, /speedSelectedServer: 'Сервер:/);
+  assert.match(ADVANCED_SOURCE, /app\.t\?\.\(key\)/);
+  assert.match(ADVANCED_SOURCE, /data-speed-server-select/);
+  assert.match(ADVANCED_SOURCE, /\/api\/speed-test\/servers/);
+  assert.match(ADVANCED_SOURCE, /selectedServerId:/);
+  assert.match(ADVANCED_SOURCE, /speedManualHint/);
   assert.match(STYLE_SOURCE, /\.hero-speed-run \{ position: relative; width: 76px; height: 76px;/);
   assert.match(STYLE_SOURCE, /@media \(max-width: 640px\) \{[\s\S]*?\.hero-speed-card \{ grid-template-columns: 66px/);
 });

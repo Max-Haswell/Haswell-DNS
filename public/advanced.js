@@ -8,6 +8,7 @@
     history: 'dns-pulse-history-v1',
     profiles: 'dns-pulse-server-profiles-v1',
     monitor: 'dns-pulse-monitor-v1',
+    speedServer: 'dns-pulse-speed-server-v1',
   };
   const HISTORY_LIMIT = 60;
   const SPEED_HISTORY_LIMIT = 30;
@@ -36,7 +37,7 @@
       dnssecTitle: 'Проверка DNSSEC домена', dnssecDescription: 'Проверяем домен через Cloudflare DoH с флагом DNSSEC и сверяем результат на подписанном и заведомо ошибочном контрольных доменах. Это проверяет валидацию резолвера, а не заменяет аудит DNS-зоны.', dnssecRun: 'Проверить DNSSEC', dnssecLoading: 'Проверяем домен и контрольные записи…', dnssecInitial: 'DNSSEC пока не проверялся.', dnssecResolverValidates: 'Контрольные проверки показывают, что резолвер валидирует DNSSEC.', dnssecResolverNotValidated: 'Контрольные проверки не подтвердили валидацию DNSSEC.', dnssecSelectedDomain: 'Выбранный домен', dnssecSignedControl: 'Подписанный контроль', dnssecBogusControl: 'Ошибочный контроль', dnssecAdFlag: 'Флаг AD', dnssecRejected: 'Отклонён резолвером', dnssecNotRejected: 'Не отклонён или нет ответа', dnssecRcode: 'Ответ: {rcode}', yes: 'да', no: 'нет',
       familyTitle: 'Отдельные тесты IPv4 и IPv6', familyDescription: 'Проверяем доступность DNS-резолвера отдельно через IPv4 и IPv6. По каждому пути отправляются запросы A и AAAA: тип ответа не зависит от семейства IP, по которому доступен резолвер.', familyRun: 'Сравнить IPv4 / IPv6 и A / AAAA', familyLoading: 'Проверяем адреса резолверов и записи…', familyInitial: 'Запустите сравнение, чтобы увидеть A- и AAAA-ответы по каждому IP-пути.', familyV4Title: 'Путь к DNS-резолверам по IPv4', familyV6Title: 'Путь к DNS-резолверам по IPv6', resolverColumn: 'DNS-резолвер', aRecordsColumn: 'A · IPv4-записи', aaaaRecordsColumn: 'AAAA · IPv6-записи', noFamilyServers: 'Нет выбранных адресов для этого семейства IP.', noRecords: 'NOERROR · записей нет', noDnsReply: 'DNS-ответ не получен',
       traceTitle: 'Трассировка маршрута', traceDescription: 'Показывает сетевые узлы по пути до выбранного DNS-резолвера. Звёздочки означают, что узел не ответил на трассировочный запрос; они не доказывают потерю обычного DNS-трафика.', traceTarget: 'DNS-резолвер', traceRun: 'Построить маршрут', traceLoading: 'Трассируем маршрут…', traceInitial: 'Выберите адрес и запустите трассировку.', traceUnavailable: 'Утилита трассировки недоступна.', traceResolveFailed: 'Не удалось разрешить имя цели в IP-адрес.', traceResolved: 'Целевой IP: {address}',
-      speedTitle: 'Тест скорости интернета', speedDescription: 'Тест запускается на компьютере с DNS Pulse: приложение проверяет публичные узлы сообщества LibreSpeed и выбирает доступный узел с наименьшей медианной HTTP-задержкой. Отдельно измеряет ICMP ping, если сервер отвечает, затем — загрузку и отдачу параллельными потоками. Если узлы недоступны, используется резервный Cloudflare.', speedRun: 'Запустить тест скорости', speedLoading: 'Проверяем доступность публичных узлов, затем измеряем ping, HTTP-отклик и скорость. Медленный маршрут или таймауты могут увеличить тест примерно до 2,5 минут…', speedInitial: 'Тест не запускался.', speedPing: 'ICMP ping', speedPingNoReply: 'ICMP-ответ не получен; сервер может блокировать ping.', speedLatency: 'HTTP-отклик', speedDownload: 'Скорость загрузки', speedUpload: 'Скорость отдачи', speedMbit: 'Мбит/с', speedFailure: 'Ошибка измерения: {error}', speedTestComplete: 'Измерение завершено · {time}', speedServer: 'Тестовый узел', speedServerDetails: 'Оператор: {sponsor} · HTTP-отклик при выборе {latency} мс', speedServerCommunity: 'Выбран доступный узел с наименьшей медианной HTTP-задержкой.', speedServerFallback: 'Резервный узел Cloudflare с автоматической маршрутизацией.', speedTestNote: 'DNS Pulse проверяет до 12 публичных узлов и выбирает доступный по минимальному HTTP-отклику. ICMP ping измеряется отдельно и может быть заблокирован. Трафик теста, включая случайные данные отдачи, получает оператор выбранного узла; Cloudflare — резерв. Объём до 362 МБ за запуск.', speedData: 'Передано {bytes} · потоки {completed}/{streams}',
+      speedTitle: 'Тест скорости интернета', speedDescription: 'Тест запускается на компьютере с DNS Pulse. В режиме «Автоматически» он проверяет публичные узлы LibreSpeed и выбирает доступный с наименьшей медианной HTTP-задержкой; узел можно выбрать вручную. ICMP ping измеряется отдельно. Скорость зависит от маршрута и нагрузки сервера; Cloudflare используется как резерв только в автоматическом режиме.', speedRun: 'Запустить тест скорости', speedLoading: 'Проверяем выбранный узел или доступность публичных узлов, затем измеряем ping, HTTP-отклик и скорость. Медленный маршрут или таймауты могут увеличить тест примерно до 2,5 минут…', speedInitial: 'Тест не запускался.', speedPing: 'ICMP ping', speedPingNoReply: 'ICMP-ответ не получен; сервер может блокировать ping.', speedLatency: 'HTTP-отклик', speedDownload: 'Скорость загрузки', speedUpload: 'Скорость отдачи', speedMbit: 'Мбит/с', speedFailure: 'Ошибка измерения: {error}', speedTestComplete: 'Измерение завершено · {time}', speedServer: 'Тестовый узел', speedServerDetails: 'Оператор: {sponsor} · HTTP-отклик {latency} мс', speedServerCommunity: 'Автоматически выбран доступный узел с минимальной медианной HTTP-задержкой.', speedServerManual: 'Узел выбран вручную; доступность проверена перед тестом.', speedServerDistance: 'Оценка по прямой между IP-геолокацией и опубликованным городом узла: {distance} км.', speedServerFallback: 'Резервный узел Cloudflare с автоматической маршрутизацией.', speedTestNote: 'Автоматический режим проверяет до 12 публичных узлов и выбирает доступный по минимальному HTTP-отклику; ручной режим использует выбранный узел. ICMP ping измеряется отдельно и может блокироваться. Трафик теста, включая случайные данные отдачи, получает оператор выбранного узла; Cloudflare — резерв автоматического режима. Объём до 362 МБ за запуск.', speedData: 'Передано {bytes} · потоки {completed}/{streams}',
       profilesTitle: 'Сохранённые профили DNS', profilesDescription: 'Сохраняются выбранные DNS-адреса и параметры теста. Экспортируйте JSON для переноса на другое устройство.', profileName: 'Название профиля', profileNamePlaceholder: 'Например: Домашняя сеть', saveProfile: 'Сохранить профиль', exportProfiles: 'Экспорт JSON', importProfiles: 'Импорт JSON', noProfiles: 'Профилей пока нет.', loadProfile: 'Применить', deleteProfile: 'Удалить', profileSaved: 'Профиль сохранён.', profileLoaded: 'Профиль применён.', profileDeleted: 'Профиль удалён.', profileImportSuccess: 'Импортировано профилей: {count}.', profileExportEmpty: 'Нет профилей для экспорта.', profileInvalid: 'Файл не похож на профиль DNS Pulse или содержит некорректные данные.', profileTooLarge: 'Размер JSON-файла превышает 200 КБ.', profileStorageError: 'Не удалось сохранить данные в локальном хранилище.', profileServersRequired: 'Выберите хотя бы один DNS-сервер перед сохранением профиля.',
       monitorTitle: 'Фоновый мониторинг и уведомления', monitorDescription: 'Пока DNS Pulse открыт, приложение повторяет проверки по расписанию и уведомляет при переходе через порог задержки или доступности.', monitorEnabled: 'Включить мониторинг', monitorInterval: 'Интервал проверок', monitorLatencyLimit: 'Порог DNS RTT p50, мс', monitorAvailabilityLimit: 'Минимум ответивших DNS-серверов, %', monitorNotifyPermission: 'Разрешить уведомления', monitorStatusOff: 'Мониторинг выключен.', monitorStatusOn: 'Мониторинг активен · {interval}.', monitorPermissionGranted: 'Уведомления разрешены.', monitorPermissionDenied: 'Уведомления запрещены браузером; измените разрешение в настройках.', monitorPermissionDefault: 'Разрешение запрашивается только после нажатия кнопки.', monitorUnsupported: 'Этот браузер не поддерживает системные уведомления.', monitorAlertTitle: 'DNS Pulse: проблема DNS', monitorAlertAvailability: 'Успешный DNS-ответ получили от {responded} из {total} серверов ({percent}%).', monitorAlertLatency: 'DNS RTT p50 выше порога: {latency} мс.', monitorRecovered: 'Показатели DNS вернулись в заданные пределы.',
       reportTitle: 'Предпросмотр отчёта поддержки', reportDescription: 'Сначала запустите диагностику. В окне предпросмотра можно включить публичный IP, DNS-адреса и домен по отдельности; по умолчанию чувствительные поля скрыты.', openReport: 'Запустить диагностику и открыть предпросмотр', reportPrivacy: 'Отчёт не отправляется автоматически. Проверьте его и удалите нежелательные сведения перед передачей.',
@@ -60,7 +61,7 @@
       dnssecTitle: 'DNSSEC check for a domain', dnssecDescription: 'Queries the domain through Cloudflare DoH with DNSSEC enabled and compares signed and known-bogus control names. This checks resolver validation; it is not a full DNS-zone audit.', dnssecRun: 'Check DNSSEC', dnssecLoading: 'Checking the domain and control records…', dnssecInitial: 'DNSSEC has not been checked yet.', dnssecResolverValidates: 'Control checks indicate that the resolver validates DNSSEC.', dnssecResolverNotValidated: 'Control checks did not confirm DNSSEC validation.', dnssecSelectedDomain: 'Selected domain', dnssecSignedControl: 'Signed control', dnssecBogusControl: 'Bogus control', dnssecAdFlag: 'AD flag', dnssecRejected: 'Rejected by resolver', dnssecNotRejected: 'Not rejected or no reply', dnssecRcode: 'Response: {rcode}', yes: 'yes', no: 'no',
       familyTitle: 'Separate IPv4 and IPv6 tests', familyDescription: 'Checks access to DNS resolvers separately over IPv4 and IPv6. Each path sends A and AAAA queries: the answer type is independent of the IP family used to reach the resolver.', familyRun: 'Compare IPv4 / IPv6 and A / AAAA', familyLoading: 'Checking resolver addresses and records…', familyInitial: 'Run the comparison to see A and AAAA answers for each IP path.', familyV4Title: 'DNS resolver path over IPv4', familyV6Title: 'DNS resolver path over IPv6', resolverColumn: 'DNS resolver', aRecordsColumn: 'A · IPv4 records', aaaaRecordsColumn: 'AAAA · IPv6 records', noFamilyServers: 'No selected addresses for this IP family.', noRecords: 'NOERROR · no records', noDnsReply: 'No DNS reply',
       traceTitle: 'Route trace to a resolver', traceDescription: 'Shows network hops on the path to the selected DNS resolver. Asterisks mean a hop did not answer a trace probe; they do not prove DNS traffic is lost.', traceTarget: 'DNS resolver', traceRun: 'Trace route', traceLoading: 'Tracing route…', traceInitial: 'Choose an address and start the trace.', traceUnavailable: 'Traceroute utility is unavailable.', traceResolveFailed: 'Could not resolve the target hostname to an IP address.', traceResolved: 'Resolved target IP: {address}',
-      speedTitle: 'Internet speed test', speedDescription: 'The test runs on the computer hosting DNS Pulse. It probes public LibreSpeed community nodes, selects the reachable node with the lowest median HTTP response time, measures ICMP ping separately when the server responds, then tests download and upload with parallel streams. Cloudflare is the fallback if no listed node is available.', speedRun: 'Run speed test', speedLoading: 'Checking public nodes, then measuring ping, HTTP response time, and throughput. Slow routes or timeouts may take about 2.5 minutes…', speedInitial: 'No speed test has run yet.', speedPing: 'ICMP ping', speedPingNoReply: 'No ICMP reply; the server may block ping.', speedLatency: 'HTTP response time', speedDownload: 'Download speed', speedUpload: 'Upload speed', speedMbit: 'Mbps', speedFailure: 'Measurement failed: {error}', speedTestComplete: 'Measurement complete · {time}', speedServer: 'Test server', speedServerDetails: 'Operator: {sponsor} · selection HTTP response time: {latency} ms', speedServerCommunity: 'Selected the reachable node with the lowest median HTTP response time.', speedServerFallback: 'Cloudflare fallback with automatic network routing.', speedTestNote: 'DNS Pulse probes up to 12 public nodes and chooses the reachable one with the lowest HTTP response time. ICMP ping is measured separately and may be blocked. The selected operator receives test traffic, including random upload data; Cloudflare is only a fallback. Adaptive test payload: up to 362 MB.', speedData: 'Transferred {bytes} · streams {completed}/{streams}',
+      speedTitle: 'Internet speed test', speedDescription: 'The test runs on the computer hosting DNS Pulse. Automatic mode probes public LibreSpeed nodes and selects the reachable one with the lowest median HTTP response time; you can also choose a node manually. ICMP ping is measured separately. Throughput depends on the route and server load; Cloudflare is a fallback in automatic mode only.', speedRun: 'Run speed test', speedLoading: 'Checking the selected node or probing public nodes, then measuring ping, HTTP response time, and throughput. Slow routes or timeouts may take about 2.5 minutes…', speedInitial: 'No speed test has run yet.', speedPing: 'ICMP ping', speedPingNoReply: 'No ICMP reply; the server may block ping.', speedLatency: 'HTTP response time', speedDownload: 'Download speed', speedUpload: 'Upload speed', speedMbit: 'Mbps', speedFailure: 'Measurement failed: {error}', speedTestComplete: 'Measurement complete · {time}', speedServer: 'Test server', speedServerDetails: 'Operator: {sponsor} · HTTP response: {latency} ms', speedServerCommunity: 'Automatically selected reachable node with the lowest median HTTP response time.', speedServerManual: 'Manually selected; availability was checked before the test.', speedServerDistance: 'Straight-line estimate between IP geolocation and the node’s published city: {distance} km.', speedServerFallback: 'Cloudflare fallback with automatic network routing.', speedTestNote: 'Automatic mode probes up to 12 public nodes and selects the reachable one with the lowest HTTP response time; manual mode uses the selected node. ICMP ping is measured separately and may be blocked. The selected operator receives test traffic, including random upload data; Cloudflare is only an automatic-mode fallback. Adaptive test payload: up to 362 MB.', speedData: 'Transferred {bytes} · streams {completed}/{streams}',
       profilesTitle: 'Saved DNS profiles', profilesDescription: 'Saves selected DNS addresses and test settings. Export JSON to move a profile to another device.', profileName: 'Profile name', profileNamePlaceholder: 'For example: Home network', saveProfile: 'Save profile', exportProfiles: 'Export JSON', importProfiles: 'Import JSON', noProfiles: 'No saved profiles yet.', loadProfile: 'Apply', deleteProfile: 'Delete', profileSaved: 'Profile saved.', profileLoaded: 'Profile applied.', profileDeleted: 'Profile deleted.', profileImportSuccess: 'Imported profiles: {count}.', profileExportEmpty: 'There are no profiles to export.', profileInvalid: 'This file is not a DNS Pulse profile or contains invalid data.', profileTooLarge: 'The JSON file exceeds 200 KB.', profileStorageError: 'Could not save data to local storage.', profileServersRequired: 'Select at least one DNS server before saving a profile.',
       monitorTitle: 'Background monitoring and alerts', monitorDescription: 'While DNS Pulse is open, scheduled checks continue and notify you when latency or availability crosses a threshold.', monitorEnabled: 'Enable monitoring', monitorInterval: 'Check interval', monitorLatencyLimit: 'DNS RTT p50 threshold, ms', monitorAvailabilityLimit: 'Minimum responding DNS servers, %', monitorNotifyPermission: 'Allow notifications', monitorStatusOff: 'Monitoring is off.', monitorStatusOn: 'Monitoring is active · {interval}.', monitorPermissionGranted: 'Notifications are allowed.', monitorPermissionDenied: 'Notifications are blocked by the browser; change permission in settings.', monitorPermissionDefault: 'Permission is requested only after clicking the button.', monitorUnsupported: 'This browser does not support system notifications.', monitorAlertTitle: 'DNS Pulse: DNS issue', monitorAlertAvailability: '{responded} of {total} DNS servers returned a valid response ({percent}%).', monitorAlertLatency: 'DNS RTT p50 is above the threshold: {latency} ms.', monitorRecovered: 'DNS metrics returned within the configured thresholds.',
       reportTitle: 'Support report preview', reportDescription: 'Run diagnostics first. In the preview you can include the public IP, DNS addresses, and queried domain separately; sensitive fields are off by default.', openReport: 'Run diagnostics and open preview', reportPrivacy: 'The report is not sent automatically. Review it and remove anything you do not want to share.',
@@ -78,7 +79,7 @@
   })[character]);
   const tr = (key, values = {}) => {
     const language = app.getLanguage() === 'en' ? 'en' : 'ru';
-    const template = TEXT[language]?.[key] ?? TEXT.ru[key] ?? key;
+    const template = TEXT[language]?.[key] ?? TEXT.ru[key] ?? app.t?.(key) ?? key;
     return String(template).replace(/\{([a-zA-Z0-9_]+)\}/g, (_, name) => String(values[name] ?? ''));
   };
   const locale = () => (app.getLanguage() === 'en' ? 'en-US' : 'ru-RU');
@@ -138,6 +139,12 @@
     routeResult: null,
     speedResult: null,
     speedTestRunning: false,
+    selectedSpeedServerId: 'auto',
+    speedServers: [],
+    speedServersLoading: false,
+    speedServersCheckedAt: null,
+    speedServersError: false,
+    speedServerRequestId: 0,
     pendingReportPreview: false,
     lastRunSummary: null,
   };
@@ -170,6 +177,10 @@
     state.profiles = Array.isArray(rawProfiles)
       ? rawProfiles.map((profile) => normalizeProfile(profile)).filter(Boolean).slice(0, PROFILE_LIMIT)
       : [];
+    const savedSpeedServerId = readStorage(STORAGE.speedServer, 'auto');
+    state.selectedSpeedServerId = typeof savedSpeedServerId === 'string' && savedSpeedServerId.length <= 64
+      ? (savedSpeedServerId || 'auto')
+      : 'auto';
     const monitor = readStorage(STORAGE.monitor, null);
     if (monitor && typeof monitor === 'object') {
       state.monitor = {
@@ -187,6 +198,10 @@
 
   function clamp(value, min, max, fallback) {
     return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+  }
+
+  function saveSpeedServerPreference() {
+    return writeStorage(STORAGE.speedServer, state.selectedSpeedServerId);
   }
 
   function saveHistory() {
@@ -321,6 +336,15 @@
         <section class="advanced-panel-content" id="advanced-panel-speed" role="tabpanel" aria-labelledby="advanced-tab-speed" data-adv-panel="speed"${state.activeTab === 'speed' ? '' : ' hidden'}>
           <div class="advanced-panel-heading"><div><h3>${h(tr('speedTitle'))}</h3><p>${h(tr('speedDescription'))}</p></div><button class="advanced-button advanced-button-primary" type="button" data-action="speed-test">${h(tr('speedRun'))}</button></div>
           <p class="advanced-info-note">${h(tr('speedTestNote'))}</p>
+          <div class="advanced-speed-server-controls">
+            <label class="advanced-field" for="advancedSpeedServerSelect"><span>${h(tr('speedServerSelect'))}</span><select id="advancedSpeedServerSelect" data-speed-server-select aria-label="${h(tr('speedServerSelect'))}"><option value="auto">${h(tr('speedAutoOption'))}</option></select></label>
+            <button class="advanced-button" type="button" data-action="refresh-speed-servers">${h(tr('speedRefreshServers'))}</button>
+          </div>
+          <p class="advanced-inline-status advanced-speed-catalog-status" data-speed-server-status aria-live="polite">${h(tr('speedServersChecking'))}</p>
+          <p class="advanced-speed-location" data-speed-location>${h(tr('speedLocationPending'))}</p>
+          <p class="advanced-speed-nearest" data-speed-nearest></p>
+          <p class="advanced-speed-geolocation-note">${h(tr('speedLocationCaveat'))}</p>
+          <p class="advanced-info-note advanced-speed-manual-note">${h(tr('speedManualHint'))}</p>
           <p id="speedStatus" class="advanced-inline-status" aria-live="polite" data-speed-status>${h(tr('speedInitial'))}</p>
           <div id="speedResults" class="advanced-speed-results"></div>
         </section>
@@ -914,6 +938,137 @@
     }
   }
 
+  function getApproximateSpeedLocation() {
+    const location = app.getApproximateLocation?.();
+    if (!location || typeof location !== 'object') return null;
+    return location;
+  }
+
+  function getApproximateSpeedLocationName(location) {
+    if (!location) return '';
+    let country = location.country || '';
+    if (!country && location.countryCode) {
+      try {
+        country = new Intl.DisplayNames([locale()], { type: 'region' }).of(location.countryCode) || location.countryCode;
+      } catch {
+        country = location.countryCode;
+      }
+    }
+    return [location.city, location.region, country].filter(Boolean).join(', ');
+  }
+
+  function getSpeedServerName(server) {
+    if (!server || typeof server !== 'object') return '';
+    const language = app.getLanguage() === 'en' ? 'en' : 'ru';
+    const city = language === 'en' ? (server.city || server.cityRu) : (server.cityRu || server.city);
+    const country = language === 'en' ? (server.country || server.countryRu) : (server.countryRu || server.country);
+    if (city && country && city.trim().toLowerCase() === country.trim().toLowerCase()) return city;
+    return [city, country].filter(Boolean).join(', ') || server.name || '';
+  }
+
+  function getSpeedServerOptionLabel(server) {
+    const name = getSpeedServerName(server);
+    const values = { server: name, latency: number(server.httpLatencyMs) };
+    if (Number.isFinite(server.distanceKm)) {
+      return tr('speedServerOptionDistance', { ...values, distance: number(server.distanceKm, 0) });
+    }
+    return tr('speedServerOptionLatency', values);
+  }
+
+  function renderSpeedServerControls() {
+    const location = getApproximateSpeedLocation();
+    const locationChecked = typeof app.isExternalIpChecked === 'function' ? app.isExternalIpChecked() : true;
+    const locationName = getApproximateSpeedLocationName(location);
+    const locationText = !locationChecked
+      ? tr('speedLocationPending')
+      : (locationName ? tr('speedLocationLabel', { location: locationName }) : tr('speedLocationUnavailable'));
+    document.querySelectorAll('[data-speed-location]').forEach((element) => { element.textContent = locationText; });
+
+    const nearest = state.speedServers[0];
+    let nearestText = '';
+    if (nearest && Number.isFinite(nearest.distanceKm)) {
+      nearestText = tr('speedNearestAvailable', {
+        server: getSpeedServerName(nearest),
+        distance: number(nearest.distanceKm, 0),
+      });
+    } else if (nearest) {
+      nearestText = tr('speedNearestByLatency', {
+        server: getSpeedServerName(nearest),
+        latency: number(nearest.httpLatencyMs),
+      });
+    }
+    document.querySelectorAll('[data-speed-nearest]').forEach((element) => { element.textContent = nearestText; });
+
+    let catalogStatus = '';
+    const selectedIsAvailable = state.speedServers.some((server) => server.id === state.selectedSpeedServerId);
+    if (state.speedServersLoading) catalogStatus = tr('speedServersChecking');
+    else if (state.speedServersError) catalogStatus = tr('speedServersError');
+    else if (state.speedServersCheckedAt && state.selectedSpeedServerId !== 'auto' && !selectedIsAvailable) {
+      catalogStatus = tr('speedManualUnavailable');
+    } else if (state.speedServersCheckedAt && !state.speedServers.length) catalogStatus = tr('speedServersEmpty');
+    else if (!state.speedServersCheckedAt) catalogStatus = tr('speedServersChecking');
+    document.querySelectorAll('[data-speed-server-status]').forEach((element) => {
+      element.textContent = catalogStatus;
+      element.classList.toggle('is-error', Boolean(state.speedServersError || (state.speedServersCheckedAt && state.selectedSpeedServerId !== 'auto' && !selectedIsAvailable)));
+    });
+
+    const automaticOption = `<option value="auto">${h(tr('speedAutoOption'))}</option>`;
+    const missingSelection = state.selectedSpeedServerId !== 'auto' && !selectedIsAvailable
+      ? `<option value="${h(state.selectedSpeedServerId)}" selected disabled>${h(tr(state.speedServersCheckedAt || state.speedServersError ? 'speedManualUnavailable' : 'speedManualUnverified'))}</option>`
+      : '';
+    const serverOptions = state.speedServers.map((server) => `<option value="${h(server.id)}">${h(getSpeedServerOptionLabel(server))}</option>`).join('');
+    document.querySelectorAll('[data-speed-server-select]').forEach((select) => {
+      select.innerHTML = `${automaticOption}${missingSelection}${serverOptions}`;
+      select.value = state.selectedSpeedServerId;
+      if (!select.value) select.value = 'auto';
+      select.disabled = state.speedTestRunning || state.speedServersLoading;
+    });
+    document.querySelectorAll('[data-action="refresh-speed-servers"]').forEach((button) => {
+      button.disabled = state.speedTestRunning || state.speedServersLoading;
+      button.setAttribute('aria-busy', String(state.speedServersLoading));
+    });
+  }
+
+  async function loadSpeedTestServers() {
+    if (state.speedServersLoading) return;
+    const requestId = ++state.speedServerRequestId;
+    const location = getApproximateSpeedLocation();
+    const coordinates = Number.isFinite(location?.latitude) && Number.isFinite(location?.longitude)
+      ? { latitude: location.latitude, longitude: location.longitude }
+      : null;
+    state.speedServersLoading = true;
+    state.speedServersError = false;
+    renderSpeedServerControls();
+    try {
+      const response = await requestJson('/api/speed-test/servers', { location: coordinates }, 30_000);
+      if (requestId !== state.speedServerRequestId) return;
+      state.speedServers = Array.isArray(response.servers)
+        ? response.servers.filter((server) => server && server.available === true && typeof server.id === 'string')
+        : [];
+      state.speedServersCheckedAt = typeof response.checkedAt === 'string' ? response.checkedAt : new Date().toISOString();
+      state.speedServersError = false;
+    } catch {
+      if (requestId !== state.speedServerRequestId) return;
+      state.speedServers = [];
+      state.speedServersCheckedAt = null;
+      state.speedServersError = true;
+    } finally {
+      if (requestId === state.speedServerRequestId) {
+        state.speedServersLoading = false;
+        renderSpeedServerControls();
+      }
+    }
+  }
+
+  function setSelectedSpeedServer(serverId) {
+    const requestedId = typeof serverId === 'string' ? serverId : 'auto';
+    const isAvailable = requestedId === 'auto' || state.speedServers.some((server) => server.id === requestedId);
+    if (!isAvailable) return;
+    state.selectedSpeedServerId = requestedId;
+    saveSpeedServerPreference();
+    renderSpeedServerControls();
+  }
+
   function addSpeedHistory(result) {
     const entry = {
       checkedAt: result.checkedAt || new Date().toISOString(),
@@ -947,12 +1102,17 @@
       : tr('speedPingNoReply');
     const downloadValue = result.downloadMbps == null ? '—' : `${number(result.downloadMbps)} ${tr('speedMbit')}`;
     const uploadValue = result.uploadMbps == null ? '—' : `${number(result.uploadMbps)} ${tr('speedMbit')}`;
-    const serverName = result.serverName || result.provider || '';
+    const serverName = getSpeedServerName(result) || result.serverName || result.provider || '';
     const serverLatency = Number.isFinite(result.serverPingMs) ? result.serverPingMs : result.latencyMs;
     const serverLatencyText = serverLatency == null ? '—' : number(serverLatency);
     const isFallback = result.serverSelection === 'cloudflare-anycast-fallback';
+    const isManual = result.serverSelection === 'manual';
+    const diagnosticNote = tr(isFallback ? 'speedDiagnosticFallback' : (isManual ? 'speedDiagnosticManual' : 'speedDiagnosticAutomatic'));
+    const distanceDetail = Number.isFinite(result.serverDistanceKm)
+      ? `<small>${h(tr('speedServerDistance', { distance: number(result.serverDistanceKm, 0) }))}</small>`
+      : '';
     const serverCard = serverName
-      ? `<article class="advanced-speed-server${isFallback ? ' is-fallback' : ''}"><div class="advanced-speed-server-copy"><span>${h(tr('speedServer'))}</span><strong>${h(serverName)}</strong><small>${h(tr('speedServerDetails', { sponsor: result.serverSponsor || result.provider || '—', latency: serverLatencyText }))}</small></div><span class="advanced-speed-server-badge">${h(tr(isFallback ? 'speedServerFallback' : 'speedServerCommunity'))}</span></article>`
+      ? `<article class="advanced-speed-server${isFallback ? ' is-fallback' : ''}"><div class="advanced-speed-server-copy"><span>${h(tr('speedServer'))}</span><strong>${h(serverName)}</strong><small>${h(tr('speedServerDetails', { sponsor: result.serverSponsor || result.provider || '—', latency: serverLatencyText }))}</small>${distanceDetail}</div><span class="advanced-speed-server-badge">${h(tr(isFallback ? 'speedServerFallback' : (isManual ? 'speedServerManual' : 'speedServerCommunity')))}</span></article>`
       : '';
     const advancedCards = [
       [tr('speedPing'), pingValue, '', pingDetail],
@@ -961,8 +1121,11 @@
       [tr('speedUpload'), uploadValue, result.upload?.error, transferDetail(result.uploadBytes, result.upload)],
     ];
     if (container) {
-      container.innerHTML = `${serverCard}${advancedCards.map(([label, value, error, detail]) => `<article class="advanced-speed-card"><span>${h(label)}</span><strong>${h(value)}</strong>${detail ? `<small class="advanced-speed-detail">${h(detail)}</small>` : ''}${error ? `<small class="advanced-speed-error">${h(tr('speedFailure', { error }))}</small>` : ''}</article>`).join('')}`;
+      container.innerHTML = `${serverCard}<p class="advanced-speed-diagnostic-note">${h(diagnosticNote)}</p>${advancedCards.map(([label, value, error, detail]) => `<article class="advanced-speed-card"><span>${h(label)}</span><strong>${h(value)}</strong>${detail ? `<small class="advanced-speed-detail">${h(detail)}</small>` : ''}${error ? `<small class="advanced-speed-error">${h(tr('speedFailure', { error }))}</small>` : ''}</article>`).join('')}`;
     }
+    document.querySelectorAll('[data-speed-diagnostic-note]').forEach((element) => {
+      element.textContent = serverName ? diagnosticNote : '';
+    });
     if (heroContainer) {
       heroContainer.innerHTML = [
         [tr('speedPing'), pingValue, pingDetail],
@@ -996,19 +1159,33 @@
     $$('[data-action="speed-test"]').forEach((button) => {
       setButtonBusy(button, busy, tr('speedLoading'));
     });
+    renderSpeedServerControls();
   }
 
   async function runSpeedTest(button) {
     if (state.speedTestRunning) return;
+    if (state.selectedSpeedServerId !== 'auto' && state.speedServersCheckedAt
+      && !state.speedServers.some((server) => server.id === state.selectedSpeedServerId)) {
+      setSpeedStatus(tr('speedManualUnavailable'), true);
+      return;
+    }
+    const location = getApproximateSpeedLocation();
+    const coordinates = Number.isFinite(location?.latitude) && Number.isFinite(location?.longitude)
+      ? { latitude: location.latitude, longitude: location.longitude }
+      : null;
     state.speedTestRunning = true;
     setSpeedControlsBusy(true);
     setSpeedStatus(tr('speedLoading'));
     try {
-      const result = await requestJson('/api/speed-test', {}, 150_000);
+      const result = await requestJson('/api/speed-test', {
+        selectedServerId: state.selectedSpeedServerId === 'auto' ? null : state.selectedSpeedServerId,
+        location: coordinates,
+      }, 150_000);
       addSpeedHistory(result);
       setSpeedStatus(tr('speedTestComplete', { time: dateTime(result.checkedAt) }));
     } catch (error) {
       setSpeedStatus(error.message || tr('actionFailed'), true);
+      if (state.selectedSpeedServerId !== 'auto') loadSpeedTestServers();
     } finally {
       state.speedTestRunning = false;
       setSpeedControlsBusy(false);
@@ -1204,14 +1381,23 @@
   root.addEventListener('click', handleClick);
   document.getElementById('heroSpeedTestButton')?.addEventListener('click', (event) => runSpeedTest(event.currentTarget));
   document.addEventListener('click', (event) => {
+    const refreshServers = event.target.closest('[data-action="refresh-speed-servers"]');
+    if (refreshServers) {
+      loadSpeedTestServers();
+      return;
+    }
     if (!event.target.closest('[data-open-secure-dns]')) return;
     setTab('secure');
     root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.addEventListener('change', (event) => {
+    if (event.target.matches('[data-speed-server-select]')) setSelectedSpeedServer(event.target.value);
   });
   root.addEventListener('change', handleChange);
   root.addEventListener('keydown', handleKeyDown);
   window.addEventListener('dnspulse:test-complete', (event) => recordDnsRun(event.detail || {}));
   window.addEventListener('dnspulse:servers-change', renderTraceTargets);
+  window.addEventListener('dnspulse:approximate-location', loadSpeedTestServers);
   window.addEventListener('dnspulse:diagnostics-complete', () => {
     if (!state.pendingReportPreview) return;
     state.pendingReportPreview = false;
@@ -1222,6 +1408,8 @@
     renderSuite();
     renderSecureFormDefaults();
     setTab(current);
+    renderSpeedServerControls();
+    renderSpeedResults();
   });
 
   loadPersistentState();
@@ -1230,6 +1418,8 @@
   const footer = document.querySelector('.page-footer');
   if (footer) footer.before(root);
   else document.querySelector('main')?.append(root);
+  renderSpeedServerControls();
+  if (app.isExternalIpChecked?.()) loadSpeedTestServers();
   if (state.monitor.enabled) {
     const current = app.getSettings();
     if (state.monitor.previousAutoRun === null) state.monitor.previousAutoRun = current.autoRun;

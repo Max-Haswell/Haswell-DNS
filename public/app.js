@@ -63,7 +63,7 @@ const TRANSLATIONS = {
     heroDescription: 'Проверяйте задержку популярных DNS-серверов, добавляйте свои адреса и сравнивайте результаты в одном месте.',
     speedHeroKicker: 'ТЕСТ СКОРОСТИ',
     speedTitle: 'Тест скорости интернета',
-    speedHeroSubtitle: 'Проверяем доступные публичные узлы и выбираем сервер с минимальным HTTP-откликом.',
+    speedHeroSubtitle: 'Авто выбирает доступный узел с минимальным HTTP-откликом; можно выбрать тестовый узел вручную.',
     speedRun: 'Запустить тест',
     speedPing: 'Пинг · ICMP',
     speedPingInitial: 'Проверяется отдельно',
@@ -71,8 +71,28 @@ const TRANSLATIONS = {
     speedUpload: 'Отдача',
     speedMbit: 'Мбит/с',
     speedSelectionHint: 'Сервер будет выбран по отклику из доступных тестовых узлов.',
+    speedServerSelect: 'Тестовый узел',
+    speedServerOptionDistance: '{server} · около {distance} км · HTTP {latency} мс',
+    speedServerOptionLatency: '{server} · HTTP {latency} мс',
+    speedManualUnverified: 'Выбранный узел · проверяем доступность…',
+    speedAutoOption: 'Автоматически · лучший HTTP-отклик',
+    speedLocationPending: 'Определяем приблизительное местоположение по IP…',
+    speedLocationLabel: 'Приблизительное местоположение по IP: {location}',
+    speedLocationUnavailable: 'Приблизительное местоположение по IP не определено.',
+    speedLocationCaveat: 'IP-геолокация приблизительна: VPN/прокси и базы могут указать другой город. Город тестового узла взят из его опубликованного описания; расстояние — оценка по прямой, маршрут может отличаться.',
+    speedServersChecking: 'Проверяем доступность тестовых узлов…',
+    speedServersError: 'Не удалось проверить список узлов. Попробуйте обновить его.',
+    speedServersEmpty: 'Сейчас доступных тестовых узлов нет. Автоматический режим попробует Cloudflare.',
+    speedNearestAvailable: 'Ближайший по приблизительной геолокации доступный узел: {server} · около {distance} км по прямой.',
+    speedNearestByLatency: 'Доступный узел с наименьшим HTTP-откликом: {server} · {latency} мс (геолокация недоступна).',
+    speedRefreshServers: 'Обновить список',
+    speedManualHint: 'В ручном режиме тест запускается на выбранном узле; доступность и калибровка перепроверяются при каждом запуске.',
+    speedManualUnavailable: 'Выбранный узел сейчас недоступен. Обновите список, выберите другой узел или переключитесь на автоматический режим.',
+    speedDiagnosticAutomatic: 'Автоматический режим выбирает доступный узел с минимальной медианной HTTP-задержкой. Низкий результат может отражать маршрут, нагрузку узла, Wi‑Fi или фоновый трафик и сам по себе не доказывает ошибку измерения или скорость тарифа.',
+    speedDiagnosticManual: 'Тест выполнен на выбранном узле. Сравните его с автоматическим режимом или другим доступным узлом: маршрут и нагрузка конкретного сервера могут заметно менять результат.',
+    speedDiagnosticFallback: 'Публичные узлы не прошли проверку или калибровку, поэтому использован Cloudflare Anycast. Результат зависит от маршрута к его узлу и не является гарантированной максимальной скоростью линии.',
     speedHeroNote: 'Выбор по HTTP-отклику; ICMP ping измеряется отдельно и может блокироваться. Тестовый трафик получает оператор сервера.',
-    speedSelectedServer: 'Сервер: {name} · HTTP-отклик выбора {latency} мс',
+    speedSelectedServer: 'Сервер: {name} · HTTP-отклик {latency} мс',
     networkProfileAria: 'Публичный IP, интернет-провайдер, локальный интерфейс и DNS-серверы',
     networkProfileTitle: 'Сетевой профиль',
     refreshNetworkProfile: 'Обновить сетевой профиль',
@@ -512,7 +532,7 @@ const TRANSLATIONS = {
     heroDescription: 'Measure popular DNS servers, add your own addresses, and compare results in one place.',
     speedHeroKicker: 'SPEED TEST',
     speedTitle: 'Internet speed test',
-    speedHeroSubtitle: 'We probe available public nodes and choose the server with the lowest HTTP response time.',
+    speedHeroSubtitle: 'Automatic mode chooses the reachable node with the lowest HTTP response time; you can also select one manually.',
     speedRun: 'Start test',
     speedPing: 'Ping · ICMP',
     speedPingInitial: 'Measured separately',
@@ -520,8 +540,28 @@ const TRANSLATIONS = {
     speedUpload: 'Upload',
     speedMbit: 'Mbps',
     speedSelectionHint: 'A test node will be selected by response time from the available servers.',
+    speedServerSelect: 'Test node',
+    speedServerOptionDistance: '{server} · about {distance} km · HTTP {latency} ms',
+    speedServerOptionLatency: '{server} · HTTP {latency} ms',
+    speedManualUnverified: 'Selected node · checking availability…',
+    speedAutoOption: 'Automatic · lowest measured HTTP latency',
+    speedLocationPending: 'Estimating approximate location from IP…',
+    speedLocationLabel: 'Approximate IP location: {location}',
+    speedLocationUnavailable: 'Approximate IP location is not available.',
+    speedLocationCaveat: 'IP geolocation is approximate: a VPN/proxy or lookup database may show another city. A test node uses its published city label; distance is a straight-line estimate, and network routing can differ.',
+    speedServersChecking: 'Checking test-node availability…',
+    speedServersError: 'Could not check the test-node list. Try refreshing it.',
+    speedServersEmpty: 'No test nodes are currently reachable. Automatic mode will try Cloudflare.',
+    speedNearestAvailable: 'Nearest reachable node by approximate geolocation: {server} · about {distance} km straight-line.',
+    speedNearestByLatency: 'Reachable node with the lowest HTTP response time: {server} · {latency} ms (geolocation unavailable).',
+    speedRefreshServers: 'Refresh list',
+    speedManualHint: 'Manual mode tests the selected node; availability and calibration are checked again on every run.',
+    speedManualUnavailable: 'The selected node is not reachable now. Refresh the list, choose another node, or switch to automatic mode.',
+    speedDiagnosticAutomatic: 'Automatic mode chooses the reachable node with the lowest median HTTP response time. A low result can reflect the route, server load, Wi-Fi, or background traffic; it does not by itself prove a measurement fault or indicate your ISP plan speed.',
+    speedDiagnosticManual: 'This test used the manually selected node. Compare it with automatic mode or another reachable node; the route and load of one server can materially change the result.',
+    speedDiagnosticFallback: 'The public nodes did not pass availability or calibration, so Cloudflare Anycast was used. Results depend on the route to its edge and are not a guaranteed maximum line speed.',
     speedHeroNote: 'Server selection uses HTTP response time; ICMP ping is measured separately and may be blocked. The server operator receives test traffic.',
-    speedSelectedServer: 'Server: {name} · HTTP selection response {latency} ms',
+    speedSelectedServer: 'Server: {name} · HTTP response {latency} ms',
     networkProfileAria: 'Public IP, internet provider, local interface, and DNS resolvers',
     networkProfileTitle: 'Network profile',
     refreshNetworkProfile: 'Refresh network profile',
@@ -983,6 +1023,7 @@ const state = {
   providerDialogCustomAddress: '',
   appVersion: typeof window.DNS_PULSE_VERSION === 'string' ? window.DNS_PULSE_VERSION : '',
   externalIp: null,
+  approximateLocation: null,
   externalIpChecked: false,
   externalProfileError: null,
   internetProvider: null,
@@ -1143,6 +1184,12 @@ function translateBackendError(message) {
     'Не удалось подключиться к DNS-серверу': 'Could not connect to the DNS server.',
     'Утилита ping не найдена': 'The ping utility was not found.',
     'Нет ICMP-ответа': 'No ICMP response.',
+    'Передайте объект с координатами приблизительного местоположения.': 'Provide an object containing the approximate location coordinates.',
+    'Координаты местоположения должны быть широтой от −90 до 90 и долготой от −180 до 180.': 'Location coordinates must use a latitude from −90 to 90 and longitude from −180 to 180.',
+    'Передайте параметры теста скорости в формате JSON.': 'Provide speed-test settings as a JSON object.',
+    'Выберите тестовый узел из списка доступных серверов или режим «Автоматически».': 'Choose a test node from the available-server list or select Automatic.',
+    'Выбранный тестовый узел больше не отвечает на проверку доступности. Обновите список или выберите другой узел.': 'The selected test node no longer responds to availability checks. Refresh the list or choose another node.',
+    'Узел отвечает на проверку, но не прошёл калибровку загрузки и отдачи. Обновите список или выберите другой узел.': 'The node responds to availability checks but could not calibrate download and upload. Refresh the list or choose another node.',
   };
   return messages[message] || message;
 }
@@ -3272,14 +3319,19 @@ function completeNetworkProfileLookups(requestId) {
   if (requestId !== state.profileRequestId) return;
   clearNetworkProfileDeadline(requestId);
   if (!state.networkProfile) state.networkProfile = { error: true };
-  if (!state.externalIpChecked) {
+  const locationLookupTimedOut = !state.externalIpChecked;
+  if (locationLookupTimedOut) {
     state.externalIpChecked = true;
     state.externalIp = null;
+    state.approximateLocation = null;
     state.internetProvider = null;
     state.externalProfileError = { code: 'LOOKUP_TIMEOUT', attempts: [] };
   }
   state.profileLoading = false;
   renderNetworkProfile();
+  if (locationLookupTimedOut && typeof window !== 'undefined' && typeof Event === 'function') {
+    window.dispatchEvent(new Event('dnspulse:approximate-location'));
+  }
 }
 
 async function loadNetworkProfile(requestId = state.profileRequestId) {
@@ -3318,6 +3370,43 @@ function getInternetProviderLabel(profile) {
   return null;
 }
 
+function parseIpGeolocation(profile) {
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return null;
+  const nested = profile.location && typeof profile.location === 'object' && !Array.isArray(profile.location)
+    ? profile.location
+    : {};
+  const coordinatePair = typeof profile.loc === 'string' ? profile.loc.split(',') : [];
+  const toCoordinate = (value, minimum, maximum) => {
+    if (typeof value === 'string' && !value.trim()) return null;
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    const numeric = Number(value);
+    return Number.isFinite(numeric) && numeric >= minimum && numeric <= maximum ? numeric : null;
+  };
+  const latitude = toCoordinate(profile.latitude ?? profile.lat ?? nested.latitude ?? coordinatePair[0], -90, 90);
+  const longitude = toCoordinate(profile.longitude ?? profile.lon ?? nested.longitude ?? coordinatePair[1], -180, 180);
+  const cleanText = (...values) => {
+    for (const value of values) {
+      if (typeof value !== 'string') continue;
+      const cleaned = value.trim().replace(/\s+/g, ' ').slice(0, 120);
+      if (cleaned && !/^(?:unknown|n\/a|not available|none|-)$/i.test(cleaned)) return cleaned;
+    }
+    return null;
+  };
+  const rawCountry = cleanText(profile.country_name, profile.countryName, nested.country_name, nested.country, profile.country);
+  const rawCountryCode = cleanText(profile.country_code, profile.countryCode, nested.country_code, nested.countryCode)
+    || (/^[a-z]{2}$/i.test(rawCountry || '') ? rawCountry : null);
+  const country = rawCountry && !/^[a-z]{2}$/i.test(rawCountry) ? rawCountry : null;
+  const location = {
+    city: cleanText(profile.city, nested.city),
+    region: cleanText(profile.region, profile.region_name, nested.region, nested.region_name, nested.state),
+    country,
+    countryCode: rawCountryCode ? rawCountryCode.toUpperCase().slice(0, 3) : null,
+    latitude,
+    longitude,
+  };
+  return Object.values(location).some((value) => value !== null) ? location : null;
+}
+
 async function lookupExternalNetworkSource(source) {
   try {
     const profile = await fetchExternalJson(source.url, 2200);
@@ -3333,6 +3422,7 @@ async function lookupExternalNetworkSource(source) {
       kind: source.kind,
       address,
       providerName: source.kind === 'provider' ? getInternetProviderLabel(profile) : null,
+      approximateLocation: source.kind === 'provider' ? parseIpGeolocation(profile) : null,
     };
   } catch (error) {
     const isTimeout = error?.name === 'AbortError' || error?.code === 'ETIMEDOUT' || error?.message === t('requestTimedOut');
@@ -3344,6 +3434,7 @@ async function lookupExternalNetworkSource(source) {
 async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
   state.externalIpChecked = false;
   state.externalIp = null;
+  state.approximateLocation = null;
   state.externalProfileError = null;
   state.internetProvider = null;
   renderNetworkProfile();
@@ -3364,25 +3455,34 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
     const lookup = (async () => {
       const primaryResults = await Promise.all(primaryProviderSources.map(lookupExternalNetworkSource));
       const primaryEnriched = primaryResults.find((result) => result.address && result.providerName);
-      if (primaryEnriched) return { candidate: primaryEnriched, providerResults: primaryResults, results: primaryResults };
+      const primaryLocation = primaryEnriched?.approximateLocation
+        || primaryResults.find((result) => result.address === primaryEnriched?.address && result.approximateLocation)?.approximateLocation
+        || null;
+      if (primaryEnriched) {
+        return { candidate: primaryEnriched, providerResults: primaryResults, results: primaryResults, approximateLocation: primaryLocation };
+      }
 
       const secondaryResults = await Promise.all(secondaryProviderSources.map(lookupExternalNetworkSource));
       const providerResults = [...primaryResults, ...secondaryResults];
       const enrichedCandidate = providerResults.find((result) => result.address && result.providerName);
       const providerCandidate = enrichedCandidate || providerResults.find((result) => result.address);
-      if (providerCandidate) return { candidate: providerCandidate, providerResults, results: providerResults };
+      const approximateLocation = providerCandidate?.approximateLocation
+        || providerResults.find((result) => result.address === providerCandidate?.address && result.approximateLocation)?.approximateLocation
+        || null;
+      if (providerCandidate) return { candidate: providerCandidate, providerResults, results: providerResults, approximateLocation };
 
       const ipResults = await Promise.all(ipSources.map(lookupExternalNetworkSource));
       return {
         candidate: ipResults.find((result) => result.address) || null,
         providerResults,
         results: [...providerResults, ...ipResults],
+        approximateLocation,
       };
     })();
     const deadline = new Promise((_, reject) => {
       totalTimer = setTimeout(() => reject(Object.assign(new Error('Public profile lookup timed out.'), { code: 'LOOKUP_TIMEOUT' })), 7000);
     });
-    const { candidate, providerResults, results } = await Promise.race([lookup, deadline]);
+    const { candidate, providerResults, results, approximateLocation } = await Promise.race([lookup, deadline]);
     if (!candidate) {
       const attempts = results.map(({ source, errorCode }) => ({ source, errorCode: errorCode || 'INVALID_RESPONSE' }));
       throw Object.assign(new Error('No public IP lookup source returned a valid address.'), {
@@ -3395,6 +3495,7 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
       .map(({ source, errorCode }) => ({ source, errorCode: errorCode || 'PROVIDER_NOT_RETURNED' }));
     if (requestId === state.profileRequestId) {
       state.externalIp = candidate.address;
+      state.approximateLocation = approximateLocation || candidate.approximateLocation || null;
       state.internetProvider = candidate.providerName || null;
       state.externalProfileError = candidate.providerName
         ? null
@@ -3405,6 +3506,7 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
       const attempts = Array.isArray(error?.attempts) ? error.attempts : [];
       const errorCode = error?.code || 'LOOKUP_FAILED';
       state.externalIp = null;
+      state.approximateLocation = null;
       state.internetProvider = null;
       state.externalProfileError = { code: errorCode, attempts };
     }
@@ -3414,6 +3516,9 @@ async function loadExternalNetworkInfo(requestId = state.profileRequestId) {
       state.externalIpChecked = true;
       renderNetworkProfile();
       if (state.results.length) renderNetworkNotice();
+      if (typeof window !== 'undefined' && typeof Event === 'function') {
+        window.dispatchEvent(new Event('dnspulse:approximate-location'));
+      }
     }
   }
 }
@@ -3424,6 +3529,7 @@ async function refreshNetworkProfile() {
   state.networkProfile = null;
   state.externalIpChecked = false;
   state.externalIp = null;
+  state.approximateLocation = null;
   state.externalProfileError = null;
   state.internetProvider = null;
   renderNetworkProfile();
@@ -3736,6 +3842,8 @@ window.DNSPulse = {
   translateBackendError,
   getProviders: () => PROVIDERS.map((provider) => ({ ...provider, name: getProviderName(provider), addresses: [...provider.addresses], addressesV6: [...(provider.addressesV6 || [])] })),
   getInternetProviderLabel,
+  getApproximateLocation: () => state.approximateLocation ? { ...state.approximateLocation } : null,
+  isExternalIpChecked: () => state.externalIpChecked,
   getSelectedProviderIds: () => [...state.selectedProviders],
   getSelectedServers: () => getSelectedServers().map(({ name, address }) => ({ name, address })),
   getSettings: () => ({ ...readSettings() }),

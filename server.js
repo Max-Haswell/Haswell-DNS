@@ -10,7 +10,12 @@ const dns = dnsModule.promises;
 const dgram = require('node:dgram');
 const tls = require('node:tls');
 const { execFile } = require('node:child_process');
-const { runInternetSpeedTest } = require('./lib/speed-test');
+const {
+  getAvailableSpeedTestServers,
+  normalizeSelectedSpeedServerId,
+  normalizeSpeedTestLocation,
+  runInternetSpeedTest,
+} = require('./lib/speed-test');
 const { domainToASCII } = require('node:url');
 const { createPingResult } = require('./lib/ping-output');
 const { median } = require('./lib/statistics');
@@ -1059,9 +1064,42 @@ async function handleApi(req, res, pathname) {
     return;
   }
 
+  if (pathname === '/api/speed-test/servers' && req.method === 'POST') {
+    const body = await readJson(req);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw badRequest('Передайте объект с координатами приблизительного местоположения.');
+    }
+    const location = body.location == null ? null : normalizeSpeedTestLocation(body.location);
+    if (body.location != null && !location) {
+      throw badRequest('Координаты местоположения должны быть широтой от −90 до 90 и долготой от −180 до 180.');
+    }
+    const servers = await getAvailableSpeedTestServers({ location });
+    json(res, 200, {
+      checkedAt: new Date().toISOString(),
+      ordering: location ? 'approximate-distance' : 'http-response-time',
+      nearestAvailableServerId: servers[0]?.id || null,
+      servers,
+    });
+    return;
+  }
+
   if (pathname === '/api/speed-test' && req.method === 'POST') {
-    await readJson(req);
-    json(res, 200, await runInternetSpeedTest({ pingImpl: pingHost }));
+    const body = await readJson(req);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw badRequest('Передайте параметры теста скорости в формате JSON.');
+    }
+    const location = body.location == null ? null : normalizeSpeedTestLocation(body.location);
+    if (body.location != null && !location) {
+      throw badRequest('Координаты местоположения должны быть широтой от −90 до 90 и долготой от −180 до 180.');
+    }
+    let selectedServerId;
+    try {
+      selectedServerId = normalizeSelectedSpeedServerId(body.selectedServerId);
+    } catch {
+      throw badRequest('Выберите тестовый узел из списка доступных серверов или режим «Автоматически».');
+    }
+    const result = await runInternetSpeedTest({ pingImpl: pingHost, location, selectedServerId });
+    json(res, 200, result);
     return;
   }
 

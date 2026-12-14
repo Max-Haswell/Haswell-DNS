@@ -56,6 +56,14 @@
                 <h2 id="heroSpeedTitle" data-i18n="speedTitle">Тест скорости интернета</h2>
               </div>
               <p class="hero-speed-subtitle" data-i18n="speedHeroSubtitle">Подбираем доступный сервер с минимальным откликом.</p>
+              <div class="hero-speed-server-controls">
+                <label class="hero-speed-server-select" for="heroSpeedServerSelect"><span data-i18n="speedServerSelect">Тестовый узел</span><select id="heroSpeedServerSelect" data-speed-server-select aria-label="Тестовый узел" data-i18n-aria="speedServerSelect"><option value="auto" data-i18n="speedAutoOption">Автоматически · лучший HTTP-отклик</option></select></label>
+                <button class="hero-speed-server-refresh" type="button" data-action="refresh-speed-servers" aria-label="Обновить список узлов" data-i18n-aria="speedRefreshServers" title="Обновить список узлов" data-i18n-title="speedRefreshServers">↻</button>
+              </div>
+              <p id="heroSpeedServerStatus" class="hero-speed-catalog-status" data-speed-server-status aria-live="polite" data-i18n="speedServersChecking">Проверяем доступность тестовых узлов…</p>
+              <p id="heroSpeedLocation" class="hero-speed-location" data-speed-location>Определяем приблизительное местоположение по IP…</p>
+              <p id="heroSpeedNearest" class="hero-speed-nearest" data-speed-nearest></p>
+              <small class="hero-speed-geolocation-note" data-i18n="speedLocationCaveat">IP-геолокация приблизительна: VPN/прокси и базы могут указать другой город. Город тестового узла взят из его опубликованного описания; расстояние — оценка по прямой, маршрут может отличаться.</small>
               <div id="heroSpeedResults" class="hero-speed-results">
                 <article class="hero-speed-metric"><span data-i18n="speedPing">Пинг · ICMP</span><strong>—</strong><small data-i18n="speedPingInitial">Проверяется отдельно</small></article>
                 <article class="hero-speed-metric"><span data-i18n="speedDownload">Загрузка</span><strong>—</strong><small data-i18n="speedMbit">Мбит/с</small></article>
@@ -63,6 +71,7 @@
               </div>
               <p id="heroSpeedStatus" class="hero-speed-status" role="status" aria-live="polite" data-speed-status data-i18n="speedInitial">Тест не запускался.</p>
               <p id="heroSpeedServer" class="hero-speed-server" data-speed-server data-i18n="speedSelectionHint">Сервер будет выбран по отклику из доступных тестовых узлов.</p>
+              <small class="hero-speed-diagnostic-note" data-speed-diagnostic-note></small>
               <small class="hero-speed-note" data-i18n="speedHeroNote">Выбор по HTTP-отклику; ICMP ping измеряется отдельно и может блокироваться. Тестовый трафик получает оператор сервера.</small>
             </div>
           </section>
