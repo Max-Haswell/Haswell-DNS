@@ -32,7 +32,7 @@ function get(port, pathname) {
   });
 }
 
-function postJson(port, pathname, value) {
+function postJson(port, pathname, value, timeoutMs = REQUEST_TIMEOUT_MS) {
   return new Promise((resolve, reject) => {
     const body = JSON.stringify(value);
     const request = http.request({
@@ -53,7 +53,7 @@ function postJson(port, pathname, value) {
         body: Buffer.concat(chunks).toString('utf8'),
       }));
     });
-    request.setTimeout(REQUEST_TIMEOUT_MS, () => request.destroy(new Error(`Timeout requesting ${pathname}`)));
+    request.setTimeout(timeoutMs, () => request.destroy(new Error(`Timeout requesting ${pathname}`)));
     request.on('error', reject);
     request.end(body);
   });
@@ -158,7 +158,7 @@ async function main() {
       stream: true,
       servers: [{ name: 'Timeout smoke test', address: '192.0.2.1' }],
       settings: { domain: 'example.com', recordType: 'A', timeoutMs: 1000, attempts: 1, concurrency: 1, mode: 'dns' },
-    });
+    }, 20_000);
     const streamedEvents = streamedTest.body.trim().split(/\r?\n/).map((line) => JSON.parse(line));
     const infoData = info.statusCode === 200 ? JSON.parse(info.body) : null;
 
