@@ -40,42 +40,72 @@ function loadClientChunk(startName, endName, extraGlobals = {}) {
   return context;
 }
 
-test('DNS tests run all selected servers in parallel without concurrency or warm-up controls', () => {
-  assert.match(INDEX_SOURCE, /id="dnsTransportMode"/);
-  assert.match(INDEX_SOURCE, /value="independent"/);
-  assert.match(INDEX_SOURCE, /id="cacheProbe"/);
-  assert.doesNotMatch(INDEX_SOURCE, /id="concurrency"|id="warmupDns"/);
+test('the measurement-settings card is removed and DNS tests use fixed defaults in parallel', () => {
+  assert.doesNotMatch(INDEX_SOURCE, /class="settings-panel|ПАРАМЕТРЫ ИЗМЕРЕНИЯ|id="settingsTitle|id="queryDomain"|id="recordType"|id="attempts"|id="timeoutMs"|id="testMode"|id="dnsTransportMode"|id="cacheProbe"|id="autoInterval"|id="settingsSummary"|id="resetSettingsButton"/);
+  assert.doesNotMatch(STYLE_SOURCE, /\.settings-panel|\.settings-grid|\.setting-field|\.settings-summary/);
+  assert.match(INDEX_SOURCE, /id="autoRunToggle"/);
   assert.match(APP_SOURCE, /const MAX_PARALLEL_SERVERS = 96/);
+  assert.doesNotMatch(APP_SOURCE, /elements\.(queryDomain|recordType|attempts|timeoutMs|testMode|dnsTransportMode|cacheProbe|autoInterval|resetSettingsButton|settingsSummary)/);
   assert.match(APP_SOURCE, /transportMode: 'fallback'/);
   assert.doesNotMatch(APP_SOURCE, /warmup: true|warmupDns/);
   assert.match(APP_SOURCE, /cacheProbe: false/);
   assert.match(APP_SOURCE, /all selected DNS servers are checked in parallel/);
 
-  const context = loadClientChunk('readSettings', 'getTestSignature', {
-    MAX_PARALLEL_SERVERS: 96,
-    elements: {
-      queryDomain: { value: 'example.test' },
-      recordType: { value: 'AAAA' },
-      attempts: { value: '3' },
-      timeoutMs: { value: '2000' },
-      testMode: { value: 'both' },
-      dnsTransportMode: { value: 'independent' },
-      cacheProbe: { checked: true },
-      autoInterval: { value: '60' },
-      autoRunToggle: { checked: false },
-    },
-  });
-  const settings = context.readSettings();
-  assert.deepEqual(JSON.parse(JSON.stringify(context.readApiSettings(settings))), {
-    domain: 'example.test',
-    recordType: 'AAAA',
-    attempts: 3,
+  const defaults = {
+    domain: 'example.com',
+    recordType: 'A',
+    attempts: 1,
     timeoutMs: 2000,
     mode: 'both',
     concurrency: 96,
+    transportMode: 'fallback',
+    cacheProbe: false,
+    intervalSeconds: 60,
+    autoRun: true,
+  };
+  const context = loadClientChunk('readSettings', 'getTestSignature', {
+    DEFAULT_SETTINGS: defaults,
+    state: { autoRunIntervalSeconds: 60 },
+    elements: { autoRunToggle: { checked: true } },
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(context.readSettings())), defaults);
+  assert.deepEqual(JSON.parse(JSON.stringify(context.readApiSettings())), {
+    domain: 'example.com',
+    recordType: 'A',
+    attempts: 1,
+    timeoutMs: 2000,
+    mode: 'both',
+    concurrency: 96,
+    transportMode: 'fallback',
+    cacheProbe: false,
+  });
+  context.elements.autoRunToggle.checked = false;
+  assert.equal(context.readSettings().autoRun, false);
+});
+
+test('legacy profiles cannot change hidden DNS test settings', () => {
+  const savedSettings = [];
+  const context = loadClientChunk('applySettingsProfile', 'setAutoRun', {
+    state: { autoRunIntervalSeconds: 60 },
+    elements: { autoRunToggle: { checked: true } },
+    saveSettings: (options) => savedSettings.push(options),
+  });
+
+  context.applySettingsProfile({
+    domain: 'other.example',
+    recordType: 'MX',
+    attempts: 5,
+    timeoutMs: 5000,
+    mode: 'dns',
     transportMode: 'independent',
     cacheProbe: true,
+    autoRun: false,
+    intervalSeconds: 30,
   });
+
+  assert.equal(context.elements.autoRunToggle.checked, false);
+  assert.equal(context.state.autoRunIntervalSeconds, 30);
+  assert.deepEqual(JSON.parse(JSON.stringify(savedSettings)), [{ resetAutoTimer: true }]);
 });
 
 test('streamed DNS client timeout includes the default warm-up query and adaptive retries', () => {

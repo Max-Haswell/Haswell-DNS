@@ -1201,6 +1201,7 @@ const SERVER_SELECTION_STORAGE_KEY = 'dns-pulse-selection-v1';
 const state = {
   selectedProviders: new Set(PROVIDERS.map((provider) => provider.id)),
   favoriteProviders: new Set(),
+  autoRunIntervalSeconds: DEFAULT_SETTINGS.intervalSeconds,
   showFavoritesOnly: false,
   resultFilter: 'all',
   customServers: [],
@@ -1341,18 +1342,6 @@ const elements = {
   providerDialogBody: document.getElementById('providerDialogBody'),
   closeProviderDialogButton: document.getElementById('closeProviderDialogButton'),
   toast: document.getElementById('toast'),
-  queryDomain: document.getElementById('queryDomain'),
-  recordType: document.getElementById('recordType'),
-  attempts: document.getElementById('attempts'),
-  timeoutMs: document.getElementById('timeoutMs'),
-  testMode: document.getElementById('testMode'),
-  dnsTransportMode: document.getElementById('dnsTransportMode'),
-  cacheProbe: document.getElementById('cacheProbe'),
-  autoInterval: document.getElementById('autoInterval'),
-  resetSettingsButton: document.getElementById('resetSettingsButton'),
-  settingsSummary: document.getElementById('settingsSummary'),
-  queryRecordFootnote: document.getElementById('queryRecordFootnote'),
-  queryDomainFootnote: document.getElementById('queryDomainFootnote'),
   languageRuButton: document.getElementById('languageRuButton'),
   languageEnButton: document.getElementById('languageEnButton'),
 };
@@ -1560,7 +1549,6 @@ function setLanguage(language) {
     // Language selection remains active for this session if storage is unavailable.
   }
   applyStaticTranslations();
-  updateSettingsSummary();
   renderProviders();
   renderCustomTags();
   updateSelectedCount();
@@ -1593,15 +1581,8 @@ function setLanguage(language) {
 
 function readSettings() {
   return {
-    domain: elements.queryDomain.value.trim(),
-    recordType: elements.recordType.value,
-    attempts: Number(elements.attempts.value),
-    timeoutMs: Number(elements.timeoutMs.value),
-    mode: elements.testMode.value,
-    concurrency: MAX_PARALLEL_SERVERS,
-    transportMode: elements.dnsTransportMode.value,
-    cacheProbe: elements.cacheProbe.checked,
-    intervalSeconds: Number(elements.autoInterval.value),
+    ...DEFAULT_SETTINGS,
+    intervalSeconds: state.autoRunIntervalSeconds,
     autoRun: elements.autoRunToggle.checked,
   };
 }
@@ -1626,54 +1607,24 @@ function getTestSignature(servers = getSelectedServers(), settings = readSetting
 function restoreSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
-    if (typeof saved.domain === 'string' && saved.domain.length <= 253) elements.queryDomain.value = saved.domain;
-    const mappings = [
-      [elements.recordType, 'recordType'],
-      [elements.attempts, 'attempts'],
-      [elements.timeoutMs, 'timeoutMs'],
-      [elements.testMode, 'mode'],
-      [elements.dnsTransportMode, 'transportMode'],
-      [elements.autoInterval, 'intervalSeconds'],
-    ];
-    for (const [select, key] of mappings) {
-      const value = String(saved[key] ?? '');
-      if (Array.from(select.options).some((option) => option.value === value)) select.value = value;
-    }
-    if (typeof saved.cacheProbe === 'boolean') elements.cacheProbe.checked = saved.cacheProbe;
     if (typeof saved.autoRun === 'boolean') elements.autoRunToggle.checked = saved.autoRun;
+    const interval = Number(saved.intervalSeconds);
+    if ([30, 60, 120, 300].includes(interval)) state.autoRunIntervalSeconds = interval;
   } catch {
     // Defaults remain selected if local storage is blocked or corrupted.
   }
-  updateSettingsSummary();
-}
-
-function updateSettingsSummary() {
-  const settings = readSettings();
-  const attempts = `${settings.attempts} ${pluralize(settings.attempts, 'измерение', 'измерения', 'измерений', 'measurement', 'measurements')}`;
-  const interval = settings.autoRun ? ` · ${settings.intervalSeconds} ${t('secondsShort')}` : ` · ${t('autoOffShort')}`;
-  const domain = settings.domain || t('summaryDomainMissing');
-  elements.settingsSummary.textContent = t('summarySettings', {
-    record: settings.recordType,
-    domain,
-    attempts,
-    timeout: settings.timeoutMs / 1000,
-    mode: getModeLabel(settings.mode),
-    transport: t(settings.transportMode === 'independent' ? 'transportIndependentShort' : 'transportFallbackShort'),
-    cache: settings.cacheProbe ? ` · ${t('cacheProbeShort')}` : '',
-    interval,
-  });
-  elements.queryRecordFootnote.textContent = settings.recordType;
-  elements.queryDomainFootnote.textContent = domain;
 }
 
 function saveSettings({ resetAutoTimer = false } = {}) {
   const settings = readSettings();
   try {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+      autoRun: settings.autoRun,
+      intervalSeconds: settings.intervalSeconds,
+    }));
   } catch {
     // The app remains usable when browser storage is unavailable.
   }
-  updateSettingsSummary();
   if (resetAutoTimer) configureAutoRun();
   markSettingsChanged();
 }
@@ -3415,14 +3366,6 @@ async function runTest({ automatic = false, servers: requestedServers, retryOnly
     showToast(t('reduceServersToast'), true);
     return;
   }
-  if (!settings.domain) {
-    elements.queryDomain.setAttribute('aria-invalid', 'true');
-    showToast(t('domainRequired'), true);
-    elements.queryDomain.focus();
-    return;
-  }
-  elements.queryDomain.removeAttribute('aria-invalid');
-
   if (settings.mode === 'ping') state.resultFilter = 'all';
   const previousResults = state.results;
   const previousByAddress = new Map(previousResults.map((result) => [result.address.toLowerCase(), result]));
@@ -3564,10 +3507,6 @@ async function runTest({ automatic = false, servers: requestedServers, retryOnly
       total: servers.length,
       seconds: Math.floor((Date.now() - startedAt) / 1000),
     }));
-    if (!cancelled && /домен|domain/i.test(error?.message || '')) {
-      elements.queryDomain.setAttribute('aria-invalid', 'true');
-      elements.queryDomain.focus();
-    }
     if (!cancelled) showToast(failureMessage, true);
   } finally {
     clearTimeout(requestTimer);
@@ -3617,7 +3556,7 @@ function configureAutoRun() {
   state.autoTimer = null;
   const copy = document.querySelector('.auto-copy');
   if (elements.autoRunToggle.checked) {
-    const interval = Number(elements.autoInterval.value) || DEFAULT_SETTINGS.intervalSeconds;
+    const interval = state.autoRunIntervalSeconds || DEFAULT_SETTINGS.intervalSeconds;
     state.autoTimer = setInterval(() => runTest({ automatic: true }), interval * 1000);
     copy.innerHTML = `<strong>${escapeHtml(t('autoRunEnabled'))}</strong><small>${escapeHtml(t('repeatEvery', { interval: getIntervalLabel(interval) }))}</small>`;
   } else {
@@ -4517,30 +4456,6 @@ function bindEvents() {
     button.addEventListener('click', () => setResultFilter(button.dataset.resultFilter));
   });
   elements.autoRunToggle.addEventListener('change', () => saveSettings({ resetAutoTimer: true }));
-  const settingInputs = [elements.recordType, elements.attempts, elements.timeoutMs, elements.testMode, elements.dnsTransportMode, elements.cacheProbe];
-  settingInputs.forEach((input) => input.addEventListener('change', () => saveSettings()));
-  elements.autoInterval.addEventListener('change', () => saveSettings({ resetAutoTimer: true }));
-  elements.queryDomain.addEventListener('input', () => {
-    elements.queryDomain.removeAttribute('aria-invalid');
-    saveSettings();
-  });
-  elements.queryDomain.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') runTest();
-  });
-  elements.resetSettingsButton.addEventListener('click', () => {
-    elements.queryDomain.value = DEFAULT_SETTINGS.domain;
-    elements.recordType.value = DEFAULT_SETTINGS.recordType;
-    elements.attempts.value = String(DEFAULT_SETTINGS.attempts);
-    elements.timeoutMs.value = String(DEFAULT_SETTINGS.timeoutMs);
-    elements.testMode.value = DEFAULT_SETTINGS.mode;
-    elements.dnsTransportMode.value = DEFAULT_SETTINGS.transportMode;
-    elements.cacheProbe.checked = DEFAULT_SETTINGS.cacheProbe;
-    elements.autoInterval.value = String(DEFAULT_SETTINGS.intervalSeconds);
-    elements.autoRunToggle.checked = DEFAULT_SETTINGS.autoRun;
-    elements.queryDomain.removeAttribute('aria-invalid');
-    saveSettings({ resetAutoTimer: true });
-    showToast(t('resetToast'));
-  });
   elements.sortButton.addEventListener('click', () => setSorting(state.sorting === 'dns' ? 'ping' : 'dns', false));
   elements.sortHeaderButtons.forEach((button) => {
     button.addEventListener('click', () => setSorting(button.dataset.sortKey));
@@ -4649,27 +4564,17 @@ function applyServerProfile(profile) {
   if (profile?.settings && typeof profile.settings === 'object') applySettingsProfile(profile.settings);
 }
 
-function applySettingsProfile(settings) {
-  if (typeof settings.domain === 'string' && settings.domain.length <= 253) elements.queryDomain.value = settings.domain;
-  const mappings = [
-    [elements.recordType, settings.recordType],
-    [elements.attempts, settings.attempts],
-    [elements.timeoutMs, settings.timeoutMs],
-    [elements.testMode, settings.mode],
-    [elements.dnsTransportMode, settings.transportMode],
-    [elements.autoInterval, settings.intervalSeconds],
-  ];
-  for (const [select, value] of mappings) {
-    if (Array.from(select.options).some((option) => option.value === String(value))) select.value = String(value);
-  }
-  if (typeof settings.cacheProbe === 'boolean') elements.cacheProbe.checked = settings.cacheProbe;
+function applySettingsProfile(settings = {}) {
+  if (!settings || typeof settings !== 'object') return;
   if (typeof settings.autoRun === 'boolean') elements.autoRunToggle.checked = settings.autoRun;
+  const interval = Number(settings.intervalSeconds);
+  if ([30, 60, 120, 300].includes(interval)) state.autoRunIntervalSeconds = interval;
   saveSettings({ resetAutoTimer: true });
 }
 
 function setAutoRun(enabled, intervalSeconds) {
   const interval = Number(intervalSeconds);
-  if ([30, 60, 120, 300].includes(interval)) elements.autoInterval.value = String(interval);
+  if ([30, 60, 120, 300].includes(interval)) state.autoRunIntervalSeconds = interval;
   elements.autoRunToggle.checked = Boolean(enabled);
   saveSettings({ resetAutoTimer: true });
 }
