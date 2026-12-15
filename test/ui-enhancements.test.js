@@ -40,15 +40,14 @@ function loadClientChunk(startName, endName, extraGlobals = {}) {
   return context;
 }
 
-test('DNS tests run all selected servers in parallel without a concurrency selector', () => {
+test('DNS tests run all selected servers in parallel without concurrency or warm-up controls', () => {
   assert.match(INDEX_SOURCE, /id="dnsTransportMode"/);
   assert.match(INDEX_SOURCE, /value="independent"/);
-  assert.match(INDEX_SOURCE, /id="warmupDns"/);
   assert.match(INDEX_SOURCE, /id="cacheProbe"/);
-  assert.doesNotMatch(INDEX_SOURCE, /id="concurrency"/);
+  assert.doesNotMatch(INDEX_SOURCE, /id="concurrency"|id="warmupDns"/);
   assert.match(APP_SOURCE, /const MAX_PARALLEL_SERVERS = 96/);
   assert.match(APP_SOURCE, /transportMode: 'fallback'/);
-  assert.match(APP_SOURCE, /warmup: true/);
+  assert.doesNotMatch(APP_SOURCE, /warmup: true|warmupDns/);
   assert.match(APP_SOURCE, /cacheProbe: false/);
   assert.match(APP_SOURCE, /all selected DNS servers are checked in parallel/);
 
@@ -61,7 +60,6 @@ test('DNS tests run all selected servers in parallel without a concurrency selec
       timeoutMs: { value: '2000' },
       testMode: { value: 'both' },
       dnsTransportMode: { value: 'independent' },
-      warmupDns: { checked: false },
       cacheProbe: { checked: true },
       autoInterval: { value: '60' },
       autoRunToggle: { checked: false },
@@ -76,19 +74,18 @@ test('DNS tests run all selected servers in parallel without a concurrency selec
     mode: 'both',
     concurrency: 96,
     transportMode: 'independent',
-    warmup: false,
     cacheProbe: true,
   });
 });
 
-test('streamed DNS client timeout accounts for adaptive retries and the server worst-case budget', () => {
+test('streamed DNS client timeout budgets adaptive retries without a warm-up query', () => {
   const context = loadClientChunk('getDnsTestRequestTimeoutMs', 'cancelCurrentTest');
-  const settings = { mode: 'both', attempts: 1, timeoutMs: 2000, warmup: true, cacheProbe: false };
+  const settings = { mode: 'both', attempts: 1, timeoutMs: 2000, cacheProbe: false };
   const timeoutForSixtyFive = context.getDnsTestRequestTimeoutMs(65, settings);
 
-  assert.equal(timeoutForSixtyFive, 65 * 45_150 + 30_000);
-  assert.ok(timeoutForSixtyFive > 40_750, 'The old batch estimate incorrectly aborted a 65-server run after about 41 seconds.');
-  assert.equal(context.getDnsTestRequestTimeoutMs(1, { ...settings, mode: 'dns', cacheProbe: true }), 116_550);
+  assert.equal(timeoutForSixtyFive, 65 * 35_150 + 30_000);
+  assert.ok(timeoutForSixtyFive > 40_750, 'The request budget must include adaptive timeout and retry bounds.');
+  assert.equal(context.getDnsTestRequestTimeoutMs(1, { ...settings, mode: 'dns', cacheProbe: true }), 96_550);
   assert.match(APP_SOURCE, /x-dns-pulse-test-timeout-ms/);
   assert.match(APP_SOURCE, /armRequestTimeout\(Math\.max\(testTimeoutMs, serverTimeoutMs \+ 15_000\)\)/);
   assert.match(APP_SOURCE, /partialResultCount > 0 \? 'partial' : 'error'/);
@@ -378,7 +375,7 @@ test('DNS result statuses separate successful resolutions, final RCODE replies, 
   assert.equal(statusFor({ responded: false, skipped: true, errorCode: 'NO_ROUTE_FOR_FAMILY' }, { routeAvailable: false }).label, 'IP family unavailable · skipped');
 });
 
-test('independent UDP and TCP details, warm-up, retries and cache probes are visible', () => {
+test('independent UDP and TCP details, legacy warm-up results, retries and cache probes remain renderable', () => {
   const labels = {
     diagStatusTimeout: 'Timed out',
     diagStatusTcpConnectTimeout: 'TCP connection timed out',

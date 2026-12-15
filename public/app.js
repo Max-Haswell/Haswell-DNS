@@ -214,9 +214,6 @@ const TRANSLATIONS = {
     transportFallback: 'UDP · TCP при сбое',
     transportIndependent: 'UDP и TCP отдельно',
     transportHint: 'TCP не считается доступным только потому, что ответил UDP',
-    fieldWarmup: 'Прогрев измерения',
-    warmupEnabled: 'Сделать дополнительный прогревочный запрос',
-    warmupHint: 'Он не входит в RTT и статистику',
     fieldCacheProbe: 'Кэш и рекурсия',
     cacheProbeEnabled: 'Сравнить обычный запрос с уникальным именем',
     cacheProbeHint: 'Добавит проверку cache miss к каждому серверу',
@@ -235,9 +232,8 @@ const TRANSLATIONS = {
     autoOffShort: 'автотест выкл.',
     transportFallbackShort: 'UDP→TCP по сбою',
     transportIndependentShort: 'UDP + TCP',
-    warmupShort: 'прогрев',
     cacheProbeShort: 'кэш + рекурсия',
-    summarySettings: '{record} · {domain} · {attempts} · {timeout} с · {mode} · {transport} · все выбранные параллельно{warmup}{cache}{interval}',
+    summarySettings: '{record} · {domain} · {attempts} · {timeout} с · {mode} · {transport} · все выбранные параллельно{cache}{interval}',
     workspaceAria: 'Проверка DNS-серверов',
     serverListKicker: 'ВЫБОР ЦЕЛЕВЫХ DNS-СЕРВЕРОВ',
     serversTitle: 'Серверы для проверки',
@@ -788,9 +784,6 @@ const TRANSLATIONS = {
     transportFallback: 'UDP · TCP on failure',
     transportIndependent: 'UDP and TCP separately',
     transportHint: 'UDP success does not imply TCP availability',
-    fieldWarmup: 'Measurement warm-up',
-    warmupEnabled: 'Send one additional warm-up query',
-    warmupHint: 'Excluded from RTT statistics',
     fieldCacheProbe: 'Cache and recursion',
     cacheProbeEnabled: 'Compare a normal query with a unique name',
     cacheProbeHint: 'Adds a cache-miss probe for each server',
@@ -809,9 +802,8 @@ const TRANSLATIONS = {
     autoOffShort: 'auto-test off',
     transportFallbackShort: 'UDP→TCP on failure',
     transportIndependentShort: 'UDP + TCP',
-    warmupShort: 'warm-up',
     cacheProbeShort: 'cache + recursion',
-    summarySettings: '{record} · {domain} · {attempts} · {timeout}s · {mode} · {transport} · all selected in parallel{warmup}{cache}{interval}',
+    summarySettings: '{record} · {domain} · {attempts} · {timeout}s · {mode} · {transport} · all selected in parallel{cache}{interval}',
     workspaceAria: 'DNS server testing',
     serverListKicker: 'DNS SERVER SELECTION',
     serversTitle: 'Servers to test',
@@ -1199,7 +1191,6 @@ const DEFAULT_SETTINGS = {
   mode: 'both',
   concurrency: MAX_PARALLEL_SERVERS,
   transportMode: 'fallback',
-  warmup: true,
   cacheProbe: false,
   intervalSeconds: 60,
   autoRun: true,
@@ -1356,7 +1347,6 @@ const elements = {
   timeoutMs: document.getElementById('timeoutMs'),
   testMode: document.getElementById('testMode'),
   dnsTransportMode: document.getElementById('dnsTransportMode'),
-  warmupDns: document.getElementById('warmupDns'),
   cacheProbe: document.getElementById('cacheProbe'),
   autoInterval: document.getElementById('autoInterval'),
   resetSettingsButton: document.getElementById('resetSettingsButton'),
@@ -1610,7 +1600,6 @@ function readSettings() {
     mode: elements.testMode.value,
     concurrency: MAX_PARALLEL_SERVERS,
     transportMode: elements.dnsTransportMode.value,
-    warmup: elements.warmupDns.checked,
     cacheProbe: elements.cacheProbe.checked,
     intervalSeconds: Number(elements.autoInterval.value),
     autoRun: elements.autoRunToggle.checked,
@@ -1626,7 +1615,6 @@ function readApiSettings(settings = readSettings()) {
     mode: settings.mode,
     concurrency: settings.concurrency,
     transportMode: settings.transportMode,
-    warmup: settings.warmup,
     cacheProbe: settings.cacheProbe,
   };
 }
@@ -1651,7 +1639,6 @@ function restoreSettings() {
       const value = String(saved[key] ?? '');
       if (Array.from(select.options).some((option) => option.value === value)) select.value = value;
     }
-    if (typeof saved.warmup === 'boolean') elements.warmupDns.checked = saved.warmup;
     if (typeof saved.cacheProbe === 'boolean') elements.cacheProbe.checked = saved.cacheProbe;
     if (typeof saved.autoRun === 'boolean') elements.autoRunToggle.checked = saved.autoRun;
   } catch {
@@ -1672,7 +1659,6 @@ function updateSettingsSummary() {
     timeout: settings.timeoutMs / 1000,
     mode: getModeLabel(settings.mode),
     transport: t(settings.transportMode === 'independent' ? 'transportIndependentShort' : 'transportFallbackShort'),
-    warmup: settings.warmup ? ` · ${t('warmupShort')}` : '',
     cache: settings.cacheProbe ? ` · ${t('cacheProbeShort')}` : '',
     interval,
   });
@@ -3380,9 +3366,9 @@ function getDnsTestRequestTimeoutMs(serverCount, settings) {
   const resolveTimeoutMs = 3000;
   const dnsTimeoutMs = settings.mode === 'ping'
     ? 0
-    : ((((settings.attempts || 1) + maxTransientRetries + (settings.warmup ? 1 : 0)) * maxAdaptiveTimeoutMs + 700)
+    : (((settings.attempts || 1) + maxTransientRetries) * maxAdaptiveTimeoutMs + 700)
       * 2
-      * (settings.cacheProbe ? 2 : 1));
+      * (settings.cacheProbe ? 2 : 1);
   const pingTimeoutMs = settings.mode === 'dns'
     ? 0
     : (settings.timeoutMs * settings.attempts) + 1000;
@@ -4531,7 +4517,7 @@ function bindEvents() {
     button.addEventListener('click', () => setResultFilter(button.dataset.resultFilter));
   });
   elements.autoRunToggle.addEventListener('change', () => saveSettings({ resetAutoTimer: true }));
-  const settingInputs = [elements.recordType, elements.attempts, elements.timeoutMs, elements.testMode, elements.dnsTransportMode, elements.warmupDns, elements.cacheProbe];
+  const settingInputs = [elements.recordType, elements.attempts, elements.timeoutMs, elements.testMode, elements.dnsTransportMode, elements.cacheProbe];
   settingInputs.forEach((input) => input.addEventListener('change', () => saveSettings()));
   elements.autoInterval.addEventListener('change', () => saveSettings({ resetAutoTimer: true }));
   elements.queryDomain.addEventListener('input', () => {
@@ -4548,7 +4534,6 @@ function bindEvents() {
     elements.timeoutMs.value = String(DEFAULT_SETTINGS.timeoutMs);
     elements.testMode.value = DEFAULT_SETTINGS.mode;
     elements.dnsTransportMode.value = DEFAULT_SETTINGS.transportMode;
-    elements.warmupDns.checked = DEFAULT_SETTINGS.warmup;
     elements.cacheProbe.checked = DEFAULT_SETTINGS.cacheProbe;
     elements.autoInterval.value = String(DEFAULT_SETTINGS.intervalSeconds);
     elements.autoRunToggle.checked = DEFAULT_SETTINGS.autoRun;
@@ -4677,7 +4662,6 @@ function applySettingsProfile(settings) {
   for (const [select, value] of mappings) {
     if (Array.from(select.options).some((option) => option.value === String(value))) select.value = String(value);
   }
-  if (typeof settings.warmup === 'boolean') elements.warmupDns.checked = settings.warmup;
   if (typeof settings.cacheProbe === 'boolean') elements.cacheProbe.checked = settings.cacheProbe;
   if (typeof settings.autoRun === 'boolean') elements.autoRunToggle.checked = settings.autoRun;
   saveSettings({ resetAutoTimer: true });
