@@ -222,7 +222,7 @@ function normalizeTestSettings(value) {
   const concurrency = Number(input.concurrency ?? MAX_SERVERS);
   const mode = String(input.mode ?? 'both');
   const transportMode = String(input.transportMode ?? 'fallback');
-  const warmup = input.warmup === true;
+  const warmup = input.warmup ?? true;
   const cacheProbe = input.cacheProbe === true;
 
   if (!Object.hasOwn(DNS_RECORD_TYPES, recordType)) {

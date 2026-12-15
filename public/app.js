@@ -3366,7 +3366,7 @@ function getDnsTestRequestTimeoutMs(serverCount, settings) {
   const resolveTimeoutMs = 3000;
   const dnsTimeoutMs = settings.mode === 'ping'
     ? 0
-    : (((settings.attempts || 1) + maxTransientRetries) * maxAdaptiveTimeoutMs + 700)
+    : (((settings.attempts || 1) + maxTransientRetries + 1) * maxAdaptiveTimeoutMs + 700)
       * 2
       * (settings.cacheProbe ? 2 : 1);
   const pingTimeoutMs = settings.mode === 'dns'

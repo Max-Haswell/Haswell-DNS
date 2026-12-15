@@ -78,14 +78,14 @@ test('DNS tests run all selected servers in parallel without concurrency or warm
   });
 });
 
-test('streamed DNS client timeout budgets adaptive retries without a warm-up query', () => {
+test('streamed DNS client timeout includes the default warm-up query and adaptive retries', () => {
   const context = loadClientChunk('getDnsTestRequestTimeoutMs', 'cancelCurrentTest');
   const settings = { mode: 'both', attempts: 1, timeoutMs: 2000, cacheProbe: false };
   const timeoutForSixtyFive = context.getDnsTestRequestTimeoutMs(65, settings);
 
-  assert.equal(timeoutForSixtyFive, 65 * 35_150 + 30_000);
-  assert.ok(timeoutForSixtyFive > 40_750, 'The request budget must include adaptive timeout and retry bounds.');
-  assert.equal(context.getDnsTestRequestTimeoutMs(1, { ...settings, mode: 'dns', cacheProbe: true }), 96_550);
+  assert.equal(timeoutForSixtyFive, 65 * 45_150 + 30_000);
+  assert.ok(timeoutForSixtyFive > 40_750, 'The request budget must include the default warm-up, adaptive timeout and retry bounds.');
+  assert.equal(context.getDnsTestRequestTimeoutMs(1, { ...settings, mode: 'dns', cacheProbe: true }), 116_550);
   assert.match(APP_SOURCE, /x-dns-pulse-test-timeout-ms/);
   assert.match(APP_SOURCE, /armRequestTimeout\(Math\.max\(testTimeoutMs, serverTimeoutMs \+ 15_000\)\)/);
   assert.match(APP_SOURCE, /partialResultCount > 0 \? 'partial' : 'error'/);
