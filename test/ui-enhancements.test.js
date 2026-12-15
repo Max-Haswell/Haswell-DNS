@@ -83,6 +83,22 @@ test('the measurement-settings card is removed and DNS tests use fixed defaults 
   assert.equal(context.readSettings().autoRun, false);
 });
 
+test('speed and network-profile helper text uses readable sizes and contrast', () => {
+  const readableRules = [
+    /\.hero-speed-geolocation-note \{[^}]*font-size: 11px/,
+    /\.hero-speed-diagnostic-note \{[^}]*font-size: 11px/,
+    /\.hero-speed-note \{[^}]*font-size: 11px/,
+    /\.hero-speed-metric > small \{[^}]*font-size: 11px/,
+    /\.network-profile-note \{[^}]*font-size: 11px/,
+    /\.network-interface-details \{[^}]*font-size: 11px/,
+    /\.network-interface-note \{[^}]*font-size: 11px/,
+    /\.ip-field-label \{[^}]*font-size: 12px/,
+  ];
+  for (const rule of readableRules) assert.match(STYLE_SOURCE, rule);
+  assert.match(STYLE_SOURCE, /\.hero-speed-geolocation-note \{[^}]*color: #53657f/);
+  assert.match(STYLE_SOURCE, /\.network-interface-note \{[^}]*color: #53657f/);
+});
+
 test('legacy profiles cannot change hidden DNS test settings', () => {
   const savedSettings = [];
   const context = loadClientChunk('applySettingsProfile', 'setAutoRun', {
